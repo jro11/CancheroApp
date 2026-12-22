@@ -10,7 +10,7 @@ let nextFieldId = 0;
   template: `
     <div class="flex flex-col gap-1.5">
       <div class="flex items-baseline justify-between gap-2">
-        <label [for]="controlId()" class="type-small font-semibold text-ink">
+        <label [for]="controlId()" class="text-small font-semibold text-ink">
           {{ label() }}
           @if (required()) {
             <span class="text-danger" aria-hidden="true">*</span>
@@ -23,11 +23,11 @@ let nextFieldId = 0;
       <ng-content />
 
       @if (error()) {
-        <p [id]="errorId()" role="alert" class="type-small font-medium text-danger">
+        <p [id]="errorId()" role="alert" class="text-small font-medium text-danger">
           {{ error() }}
         </p>
       } @else if (help()) {
-        <p [id]="helpId()" class="type-small text-muted">
+        <p [id]="helpId()" class="text-small text-muted">
           {{ help() }}
         </p>
       }

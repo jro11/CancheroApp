@@ -29,7 +29,7 @@ export class InputDirective {
       : 'border-control focus:border-court';
 
     return [
-      'block w-full min-h-[44px] rounded-[var(--radius-control)] border bg-surface px-3 py-2.5 text-[1rem] leading-6 text-ink placeholder:text-muted',
+      'block w-full min-h-[44px] rounded-[var(--radius-control)] border bg-surface px-3 py-2.5 text-body text-ink placeholder:text-muted',
       'transition-[border-color,background-color] duration-[var(--motion-fast)] ease-[var(--motion-ease)]',
       'disabled:cursor-not-allowed disabled:bg-taken disabled:text-muted',
       borderClass,

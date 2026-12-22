@@ -11,7 +11,7 @@ import { ButtonComponent } from '../button/button.component';
       [attr.aria-label]="'a11y.pagination' | transloco"
       class="flex flex-wrap items-center justify-between gap-3 border-t border-line bg-surface px-4 py-3"
     >
-      <p class="type-small tabular-nums text-muted">
+      <p class="text-small tabular-nums text-muted">
         @if (totalItems() > 0) {
           {{ 'ui.pageSummary' | transloco: { from: rangeStart(), to: rangeEnd(), total: totalItems() } }}
         } @else {
@@ -19,8 +19,8 @@ import { ButtonComponent } from '../button/button.component';
         }
       </p>
 
-      <div class="flex items-center gap-2">
-        <span class="type-small tabular-nums text-muted">
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="text-small tabular-nums text-muted">
           {{ 'ui.pageNumber' | transloco: { current: page() + 1, total: totalPages() } }}
         </span>
 

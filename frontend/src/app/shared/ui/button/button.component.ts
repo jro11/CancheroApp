@@ -46,8 +46,7 @@ export class ButtonComponent {
     const base =
       'inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-2 rounded-[var(--radius-control)] font-semibold transition-[background-color,border-color,color] duration-[var(--motion-fast)] ease-[var(--motion-ease)] select-none disabled:cursor-not-allowed disabled:opacity-55';
 
-    const sizeClass =
-      this.size() === 'sm' ? 'px-3 py-2 text-[0.875rem] leading-5' : 'px-4 py-2.5 text-[1rem] leading-6';
+    const sizeClass = this.size() === 'sm' ? 'px-3 py-2 text-small' : 'px-4 py-2.5 text-body';
 
     const widthClass = this.fullWidth() ? 'w-full' : '';
 

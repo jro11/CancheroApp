@@ -41,12 +41,12 @@ export interface DateStripDay {
             [value]="day.date"
             [label]="dayOptionLabel(day)"
             [disabled]="false"
-            class="group relative flex min-h-[64px] min-w-[76px] cursor-pointer flex-col items-center justify-center gap-0.5 px-3 py-2 text-center transition-colors duration-[var(--motion-fast)] select-none hover:bg-bg focus-visible:z-10 aria-selected:bg-court aria-selected:text-surface"
+            class="group relative flex min-h-[72px] min-w-[84px] cursor-pointer flex-col items-center justify-center gap-0.5 px-3 py-2 text-center transition-colors duration-[var(--motion-fast)] select-none hover:bg-bg focus-visible:z-10 aria-selected:bg-court aria-selected:text-surface"
             [class.bg-taken]="day.outsideWindow && selectedDate() !== day.date"
             [class.text-muted]="day.outsideWindow && selectedDate() !== day.date"
           >
             <span
-              class="text-[0.75rem] leading-4 font-semibold tracking-wide uppercase"
+              class="text-small font-semibold uppercase"
               [class.text-surface]="selectedDate() === day.date"
               [class.text-muted]="selectedDate() !== day.date"
             >
@@ -59,12 +59,12 @@ export interface DateStripDay {
               }
             </span>
 
-            <span class="type-slot leading-none">
+            <span class="text-slot leading-none">
               {{ day.dayNumber }}
             </span>
 
             <span
-              class="text-[0.75rem] leading-4"
+              class="text-small"
               [class.text-surface]="selectedDate() === day.date"
               [class.text-muted]="selectedDate() !== day.date"
             >
@@ -73,11 +73,9 @@ export interface DateStripDay {
 
             @if (day.outsideWindow) {
               <span
-                class="mt-0.5 border border-current px-1 text-[0.6875rem] leading-4 font-semibold"
-                [attr.title]="'ui.dateStrip.outsideWindow' | transloco"
+                class="mt-0.5 border-t border-dashed border-current pt-0.5 text-small font-medium whitespace-nowrap"
               >
-                +
-                <span class="sr-only">{{ 'ui.dateStrip.outsideWindow' | transloco }}</span>
+                {{ 'ui.dateStrip.outsideWindow' | transloco }}
               </span>
             }
           </div>

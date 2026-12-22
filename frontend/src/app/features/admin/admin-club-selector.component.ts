@@ -18,7 +18,7 @@ import { StatusTagComponent } from '../../shared/ui/status-tag/status-tag.compon
         >
           <a
             routerLink="/clubes"
-            class="inline-flex min-h-[44px] items-center justify-center rounded-[var(--radius-control)] bg-court px-4 py-2.5 type-body font-semibold text-surface no-underline transition-colors duration-[var(--motion-fast)] hover:bg-court-strong"
+            class="inline-flex min-h-[44px] items-center justify-center rounded-[var(--radius-control)] bg-court px-4 py-2.5 text-body font-semibold text-surface no-underline transition-colors duration-[var(--motion-fast)] hover:bg-court-strong"
           >
             {{ 'admin.backToClubs' | transloco }}
           </a>
@@ -26,8 +26,8 @@ import { StatusTagComponent } from '../../shared/ui/status-tag/status-tag.compon
       } @else {
         <div class="space-y-6">
           <div>
-            <h1 class="type-display text-ink">{{ 'admin.chooseClubTitle' | transloco }}</h1>
-            <p class="mt-1 type-body text-muted">
+            <h1 class="text-display text-ink">{{ 'admin.chooseClubTitle' | transloco }}</h1>
+            <p class="mt-1 text-body text-muted">
               {{ 'admin.chooseClubDescription' | transloco }}
             </p>
           </div>
@@ -40,8 +40,8 @@ import { StatusTagComponent } from '../../shared/ui/status-tag/status-tag.compon
                   class="flex min-h-[64px] items-center justify-between gap-4 px-5 py-4 text-ink no-underline transition-colors duration-[var(--motion-fast)] hover:bg-bg"
                 >
                   <div class="min-w-0">
-                    <p class="type-title truncate text-ink">{{ membership.clubName }}</p>
-                    <p class="type-small text-muted">/c/{{ membership.clubSlug }}</p>
+                    <p class="text-title truncate text-ink">{{ membership.clubName }}</p>
+                    <p class="text-small text-muted">/c/{{ membership.clubSlug }}</p>
                   </div>
                   <app-status-tag
                     [tone]="membership.role === 'OWNER' ? 'info' : 'neutral'"

@@ -38,9 +38,9 @@ let nextCheckboxId = 0;
         </svg>
       </span>
       <span class="flex flex-col gap-0.5">
-        <span class="type-body text-ink">{{ label() }}</span>
+        <span class="text-body text-ink">{{ label() }}</span>
         @if (help()) {
-          <span [id]="helpId()" class="type-small text-muted">{{ help() }}</span>
+          <span [id]="helpId()" class="text-small text-muted">{{ help() }}</span>
         }
       </span>
     </label>

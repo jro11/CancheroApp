@@ -11,7 +11,7 @@ import { SessionService } from '../../../core/session/session.service';
     <div
       role="group"
       [attr.aria-label]="'a11y.languageSelector' | transloco"
-      class="inline-flex rounded-[var(--radius-control)] border p-0.5"
+      class="inline-flex shrink-0 rounded-[var(--radius-control)] border p-0.5"
       [class.border-control]="surface() === 'light'"
       [class.bg-surface]="surface() === 'light'"
       [class.border-surface/40]="surface() === 'dark'"
@@ -21,9 +21,8 @@ import { SessionService } from '../../../core/session/session.service';
         <button
           type="button"
           [attr.aria-pressed]="locale.lang() === code ? 'true' : 'false'"
-          [attr.aria-label]="('lang.' + code + 'Full') | transloco"
           (click)="select(code)"
-          class="min-h-[44px] min-w-[44px] rounded-[2px] px-2.5 type-small font-semibold transition-colors duration-[var(--motion-fast)]"
+          class="min-h-[44px] min-w-[44px] rounded-[2px] px-2.5 text-small font-semibold transition-colors duration-[var(--motion-fast)]"
           [class.bg-court]="surface() === 'light' && locale.lang() === code"
           [class.text-surface]="
             (surface() === 'light' && locale.lang() === code) ||
@@ -35,7 +34,7 @@ import { SessionService } from '../../../core/session/session.service';
           [class.text-court-strong]="surface() === 'dark' && locale.lang() === code"
           [class.hover:bg-court]="surface() === 'dark' && locale.lang() !== code"
         >
-          {{ ('lang.' + code) | transloco }}
+          {{ ('lang.' + code) | transloco }}<span class="sr-only"> ({{ ('lang.' + code + 'Full') | transloco }})</span>
         </button>
       }
     </div>

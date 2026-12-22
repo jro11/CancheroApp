@@ -27,13 +27,13 @@ export type SlotButtonState = 'AVAILABLE' | 'SELECTED' | 'HELD' | 'TAKEN';
         [class.bg-ball]="state() === 'SELECTED'"
       >
         <span class="flex w-full items-baseline justify-between gap-2">
-          <span class="type-slot text-ink">{{ timeLabel() }}</span>
+          <span class="text-slot text-ink">{{ timeLabel() }}</span>
           @if (priceCents() !== null && priceCents() !== undefined) {
-            <span class="type-slot text-ink">{{ priceCents() | money }}</span>
+            <span class="text-slot text-ink">{{ priceCents() | money }}</span>
           }
         </span>
         @if (courtLabel()) {
-          <span class="type-small text-ink/80">{{ courtLabel() }}</span>
+          <span class="text-small text-ink/80">{{ courtLabel() }}</span>
         }
       </button>
     } @else if (state() === 'HELD') {
@@ -42,29 +42,29 @@ export type SlotButtonState = 'AVAILABLE' | 'SELECTED' | 'HELD' | 'TAKEN';
         aria-disabled="true"
       >
         <span class="flex w-full items-baseline justify-between gap-2">
-          <span class="type-slot text-warn">{{ timeLabel() }}</span>
-          <span class="type-small font-semibold text-warn">
+          <span class="text-slot text-warn">{{ timeLabel() }}</span>
+          <span class="text-small font-semibold text-warn">
             {{ 'ui.slot.held' | transloco }}
           </span>
         </span>
         @if (courtLabel()) {
-          <span class="type-small text-warn">{{ courtLabel() }}</span>
+          <span class="text-small text-warn">{{ courtLabel() }}</span>
         }
       </div>
     } @else {
       <div
-        class="flex min-h-[56px] w-full items-center justify-between gap-2 rounded-[var(--radius-control)] border border-line bg-taken px-3 py-2 text-left text-muted"
+        class="flex min-h-[56px] w-full flex-wrap items-center justify-between gap-2 rounded-[var(--radius-control)] border border-line bg-taken px-3 py-2 text-left text-muted"
         aria-disabled="true"
       >
-        <div class="flex flex-col gap-0.5">
-          <span class="flex items-baseline gap-2">
-            <span class="type-slot text-muted line-through decoration-1">{{ timeLabel() }}</span>
-            <span class="type-small font-medium text-muted">
+        <div class="flex min-w-0 flex-col gap-0.5">
+          <span class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+            <span class="text-slot text-muted line-through decoration-1">{{ timeLabel() }}</span>
+            <span class="text-small font-medium text-muted">
               {{ 'ui.slot.taken' | transloco }}
             </span>
           </span>
           @if (courtLabel()) {
-            <span class="type-small text-muted">{{ courtLabel() }}</span>
+            <span class="text-small text-muted">{{ courtLabel() }}</span>
           }
         </div>
 
@@ -72,7 +72,7 @@ export type SlotButtonState = 'AVAILABLE' | 'SELECTED' | 'HELD' | 'TAKEN';
           <button
             type="button"
             (click)="alertRequested.emit()"
-            class="min-h-[44px] shrink-0 rounded-[var(--radius-control)] border border-control bg-surface px-3 py-1.5 type-small font-semibold text-court transition-colors duration-[var(--motion-fast)] hover:border-court hover:bg-court-tint"
+            class="min-h-[44px] shrink-0 rounded-[var(--radius-control)] border border-control bg-surface px-3 py-1.5 text-small font-semibold text-court transition-colors duration-[var(--motion-fast)] hover:border-court hover:bg-court-tint"
           >
             {{ 'ui.slot.notifyMe' | transloco }}
           </button>

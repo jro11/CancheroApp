@@ -79,7 +79,7 @@
       "label": "Elegir día",
       "today": "Hoy",
       "tomorrow": "Mañana",
-      "outsideWindow": "Fuera de ventana"
+      "outsideWindow": "Sin abrir"
     },
     "status": {
       "PENDING_PAYMENT": "Pagando",

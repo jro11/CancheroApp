@@ -22,11 +22,11 @@ import { TranslocoPipe } from '@jsverse/transloco';
       </svg>
 
       <div class="max-w-md space-y-1">
-        <h3 class="type-title text-ink">
+        <h3 class="text-title text-ink">
           {{ title() || ('ui.emptyDefaultTitle' | transloco) }}
         </h3>
         @if (description()) {
-          <p class="type-body text-muted">{{ description() }}</p>
+          <p class="text-body text-muted">{{ description() }}</p>
         }
       </div>
 

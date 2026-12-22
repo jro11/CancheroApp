@@ -44,7 +44,12 @@ export class TableCellDirective<T = unknown> {
     } @else if (rows().length === 0) {
       <app-empty-state [title]="emptyTitle()" [description]="emptyDescription()" />
     } @else {
-      <div class="w-full overflow-x-auto border border-line bg-surface">
+      <div
+        tabindex="0"
+        role="region"
+        [attr.aria-label]="caption() || null"
+        class="w-full overflow-x-auto border border-line bg-surface"
+      >
         <table class="w-full border-collapse text-left">
           @if (caption()) {
             <caption class="sr-only">{{ caption() }}</caption>
@@ -54,9 +59,8 @@ export class TableCellDirective<T = unknown> {
               @for (col of columns(); track col.key) {
                 <th
                   scope="col"
-                  class="px-4 py-3 type-small font-semibold text-muted"
+                  class="px-4 py-3 text-small font-semibold whitespace-nowrap text-muted"
                   [class.text-right]="col.align === 'right'"
-                  [class.whitespace-nowrap]="true"
                 >
                   {{ col.header }}
                 </th>
@@ -68,7 +72,7 @@ export class TableCellDirective<T = unknown> {
               <tr class="transition-colors duration-[var(--motion-fast)] hover:bg-bg/70">
                 @for (col of columns(); track col.key) {
                   <td
-                    class="px-4 py-3 type-small text-ink"
+                    class="px-4 py-3 text-small text-ink"
                     [class.text-right]="col.align === 'right'"
                     [class.tabular-nums]="col.numeric"
                     [class.whitespace-nowrap]="col.numeric"

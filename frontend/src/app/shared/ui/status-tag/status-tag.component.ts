@@ -48,7 +48,7 @@ export class StatusTagComponent {
 
   protected readonly tagClasses = computed(() => {
     const base =
-      'inline-flex items-center gap-1.5 rounded-[var(--radius-control)] border px-2 py-0.5 type-small font-semibold whitespace-nowrap';
+      'inline-flex items-center gap-1.5 rounded-[var(--radius-control)] border px-2 py-0.5 text-small font-semibold whitespace-nowrap';
 
     switch (this.resolvedTone()) {
       case 'success':

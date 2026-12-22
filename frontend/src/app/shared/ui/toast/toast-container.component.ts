@@ -21,9 +21,9 @@ import { ToastItem, ToastService } from '../../../core/ui/toast.service';
           <span [class]="accentClasses(toast)" aria-hidden="true"></span>
           <div class="min-w-0 flex-1 py-2.5 pl-3">
             @if (toast.title) {
-              <p class="type-small font-semibold text-ink">{{ toast.title }}</p>
+              <p class="text-small font-semibold text-ink">{{ toast.title }}</p>
             }
-            <p class="type-small text-ink">{{ toast.message }}</p>
+            <p class="text-small text-ink">{{ toast.message }}</p>
           </div>
           <button
             type="button"

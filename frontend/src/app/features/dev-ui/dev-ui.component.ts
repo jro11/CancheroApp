@@ -82,13 +82,13 @@ interface SampleBookingRow {
   template: `
     <div class="court-container py-8 sm:py-12">
       <header class="border-b border-line pb-6">
-        <p class="type-small font-semibold tracking-wider text-court uppercase">
+        <p class="text-small font-semibold tracking-wider text-court uppercase">
           {{ 'dev-ui.eyebrow' | transloco }}
         </p>
-        <h1 class="mt-2 type-display text-ink">
+        <h1 class="mt-2 text-display text-ink">
           {{ 'dev-ui.heading' | transloco }}
         </h1>
-        <p class="mt-2 max-w-2xl type-body text-muted">
+        <p class="mt-2 max-w-2xl text-body text-muted">
           {{ 'dev-ui.subtitle' | transloco }}
         </p>
       </header>
@@ -96,13 +96,13 @@ interface SampleBookingRow {
       <!-- 01. Tokens & Typography -->
       <section class="border-b border-line py-8" aria-labelledby="sec-tokens">
         <div class="flex items-baseline gap-3">
-          <span class="type-slot text-muted">01</span>
-          <h2 id="sec-tokens" class="type-title text-ink">
+          <span class="text-slot text-muted">01</span>
+          <h2 id="sec-tokens" class="text-title text-ink">
             {{ 'dev-ui.sections.tokens' | transloco }}
           </h2>
         </div>
 
-        <p class="mt-4 type-small font-semibold text-muted">
+        <p class="mt-4 text-small font-semibold text-muted">
           {{ 'dev-ui.tokens.colors' | transloco }}
         </p>
         <div class="mt-2 grid grid-cols-2 border-t border-l border-line sm:grid-cols-4 lg:grid-cols-7">
@@ -113,7 +113,7 @@ interface SampleBookingRow {
                 [style.background-color]="'var(' + swatch.token + ')'"
               >
                 <span
-                  class="text-[0.75rem] font-semibold tabular-nums"
+                  class="text-small font-semibold tabular-nums"
                   [class.text-ink]="swatch.darkText"
                   [class.text-surface]="!swatch.darkText"
                 >
@@ -125,36 +125,36 @@ interface SampleBookingRow {
                 </span>
               </div>
               <div class="p-2">
-                <p class="type-small font-semibold text-ink">{{ swatch.name }}</p>
-                <p class="text-[0.75rem] tabular-nums text-muted">{{ swatch.hex }}</p>
+                <p class="text-small font-semibold text-ink">{{ swatch.name }}</p>
+                <p class="text-small tabular-nums text-muted">{{ swatch.hex }}</p>
               </div>
             </div>
           }
         </div>
 
-        <p class="mt-6 type-small font-semibold text-muted">
+        <p class="mt-6 text-small font-semibold text-muted">
           {{ 'dev-ui.tokens.type' | transloco }}
         </p>
         <div class="mt-2 divide-y divide-line border border-line bg-surface">
-          <div class="grid gap-2 px-4 py-3 sm:grid-cols-[160px_1fr] sm:items-baseline">
-            <span class="type-small tabular-nums text-muted">display · 32/36 · 700</span>
-            <p class="type-display text-ink">{{ 'dev-ui.tokens.displaySample' | transloco }}</p>
+          <div class="grid gap-2 px-4 py-3 sm:grid-cols-[180px_1fr] sm:items-baseline">
+            <span class="text-small tabular-nums text-muted">text-display · 32/36 · 700</span>
+            <p class="text-display text-ink">{{ 'dev-ui.tokens.displaySample' | transloco }}</p>
           </div>
-          <div class="grid gap-2 px-4 py-3 sm:grid-cols-[160px_1fr] sm:items-baseline">
-            <span class="type-small tabular-nums text-muted">title · 20/26 · 650</span>
-            <p class="type-title text-ink">{{ 'dev-ui.tokens.titleSample' | transloco }}</p>
+          <div class="grid gap-2 px-4 py-3 sm:grid-cols-[180px_1fr] sm:items-baseline">
+            <span class="text-small tabular-nums text-muted">text-title · 20/26 · 650</span>
+            <p class="text-title text-ink">{{ 'dev-ui.tokens.titleSample' | transloco }}</p>
           </div>
-          <div class="grid gap-2 px-4 py-3 sm:grid-cols-[160px_1fr] sm:items-baseline">
-            <span class="type-small tabular-nums text-muted">slot · 18/22 · w88</span>
-            <p class="type-slot text-ink">{{ 'dev-ui.tokens.slotSample' | transloco }}</p>
+          <div class="grid gap-2 px-4 py-3 sm:grid-cols-[180px_1fr] sm:items-baseline">
+            <span class="text-small tabular-nums text-muted">text-slot · 18/22 · w88</span>
+            <p class="text-slot text-ink">{{ 'dev-ui.tokens.slotSample' | transloco }}</p>
           </div>
-          <div class="grid gap-2 px-4 py-3 sm:grid-cols-[160px_1fr] sm:items-baseline">
-            <span class="type-small tabular-nums text-muted">body · 16/24 · 400</span>
-            <p class="type-body text-ink">{{ 'dev-ui.tokens.bodySample' | transloco }}</p>
+          <div class="grid gap-2 px-4 py-3 sm:grid-cols-[180px_1fr] sm:items-baseline">
+            <span class="text-small tabular-nums text-muted">text-body · 16/24 · 400</span>
+            <p class="text-body text-ink">{{ 'dev-ui.tokens.bodySample' | transloco }}</p>
           </div>
-          <div class="grid gap-2 px-4 py-3 sm:grid-cols-[160px_1fr] sm:items-baseline">
-            <span class="type-small tabular-nums text-muted">small · 14/20 · 450</span>
-            <p class="type-small text-muted">{{ 'dev-ui.tokens.smallSample' | transloco }}</p>
+          <div class="grid gap-2 px-4 py-3 sm:grid-cols-[180px_1fr] sm:items-baseline">
+            <span class="text-small tabular-nums text-muted">text-small · 14/20 · 450</span>
+            <p class="text-small text-muted">{{ 'dev-ui.tokens.smallSample' | transloco }}</p>
           </div>
         </div>
       </section>
@@ -162,8 +162,8 @@ interface SampleBookingRow {
       <!-- 02. Buttons -->
       <section class="border-b border-line py-8" aria-labelledby="sec-buttons">
         <div class="flex items-baseline gap-3">
-          <span class="type-slot text-muted">02</span>
-          <h2 id="sec-buttons" class="type-title text-ink">
+          <span class="text-slot text-muted">02</span>
+          <h2 id="sec-buttons" class="text-title text-ink">
             {{ 'dev-ui.sections.buttons' | transloco }}
           </h2>
         </div>
@@ -193,8 +193,8 @@ interface SampleBookingRow {
       <!-- 03. Form Fields -->
       <section class="border-b border-line py-8" aria-labelledby="sec-fields">
         <div class="flex items-baseline gap-3">
-          <span class="type-slot text-muted">03</span>
-          <h2 id="sec-fields" class="type-title text-ink">
+          <span class="text-slot text-muted">03</span>
+          <h2 id="sec-fields" class="text-title text-ink">
             {{ 'dev-ui.sections.fields' | transloco }}
           </h2>
         </div>
@@ -251,8 +251,8 @@ interface SampleBookingRow {
       <!-- 04. Date Strip & Slot Buttons -->
       <section class="border-b border-line py-8" aria-labelledby="sec-slots">
         <div class="flex items-baseline gap-3">
-          <span class="type-slot text-muted">04</span>
-          <h2 id="sec-slots" class="type-title text-ink">
+          <span class="text-slot text-muted">04</span>
+          <h2 id="sec-slots" class="text-title text-ink">
             {{ 'dev-ui.sections.slots' | transloco }}
           </h2>
         </div>
@@ -274,7 +274,7 @@ interface SampleBookingRow {
             }
           </div>
 
-          <p class="type-small text-muted" aria-live="polite">
+          <p class="text-small text-muted" aria-live="polite">
             @if (activeSlot(); as current) {
               {{
                 'dev-ui.slots.selectedHint'
@@ -290,8 +290,8 @@ interface SampleBookingRow {
       <!-- 05. Status Tags & Pipes -->
       <section class="border-b border-line py-8" aria-labelledby="sec-status">
         <div class="flex items-baseline gap-3">
-          <span class="type-slot text-muted">05</span>
-          <h2 id="sec-status" class="type-title text-ink">
+          <span class="text-slot text-muted">05</span>
+          <h2 id="sec-status" class="text-title text-ink">
             {{ 'dev-ui.sections.status' | transloco }}
           </h2>
         </div>
@@ -304,46 +304,46 @@ interface SampleBookingRow {
           </div>
 
           <div class="grid gap-6 border-t border-line pt-4 sm:grid-cols-2">
-            <div>
-              <p class="type-small font-semibold text-muted">
+            <div class="min-w-0">
+              <p class="text-small font-semibold break-words text-muted">
                 {{ 'dev-ui.status.moneyLabel' | transloco }}
               </p>
               <dl class="mt-2 divide-y divide-line border border-line">
-                <div class="flex items-baseline justify-between px-3 py-2">
-                  <dt class="type-small text-muted">{{ 'dev-ui.status.moneyShort' | transloco }}</dt>
-                  <dd class="type-slot text-ink">{{ 960000 | money }}</dd>
+                <div class="flex flex-wrap items-baseline justify-between gap-2 px-3 py-2">
+                  <dt class="text-small text-muted">{{ 'dev-ui.status.moneyShort' | transloco }}</dt>
+                  <dd class="text-slot text-ink">{{ 960000 | money }}</dd>
                 </div>
-                <div class="flex items-baseline justify-between px-3 py-2">
-                  <dt class="type-small text-muted">{{ 'dev-ui.status.moneyCurrency' | transloco }}</dt>
-                  <dd class="type-slot text-ink">{{ 960000 | money: 'currency' }}</dd>
+                <div class="flex flex-wrap items-baseline justify-between gap-2 px-3 py-2">
+                  <dt class="text-small text-muted">{{ 'dev-ui.status.moneyCurrency' | transloco }}</dt>
+                  <dd class="text-slot text-ink">{{ 960000 | money: 'currency' }}</dd>
                 </div>
-                <div class="flex items-baseline justify-between px-3 py-2">
-                  <dt class="type-small text-muted">{{ 'dev-ui.status.moneyCents' | transloco }}</dt>
-                  <dd class="type-slot text-ink">{{ 3200050 | money }}</dd>
+                <div class="flex flex-wrap items-baseline justify-between gap-2 px-3 py-2">
+                  <dt class="text-small text-muted">{{ 'dev-ui.status.moneyCents' | transloco }}</dt>
+                  <dd class="text-slot text-ink">{{ 3200050 | money }}</dd>
                 </div>
               </dl>
             </div>
 
-            <div>
-              <p class="type-small font-semibold text-muted">
+            <div class="min-w-0">
+              <p class="text-small font-semibold break-words text-muted">
                 {{ 'dev-ui.status.timeLabel' | transloco }}
               </p>
               <dl class="mt-2 divide-y divide-line border border-line">
-                <div class="flex items-baseline justify-between gap-2 px-3 py-2">
-                  <dt class="type-small text-muted">{{ 'dev-ui.status.timeDateTime' | transloco }}</dt>
-                  <dd class="type-small font-semibold tabular-nums text-ink">
+                <div class="flex flex-wrap items-baseline justify-between gap-2 px-3 py-2">
+                  <dt class="text-small text-muted">{{ 'dev-ui.status.timeDateTime' | transloco }}</dt>
+                  <dd class="text-small font-semibold tabular-nums text-ink">
                     {{ sampleInstant | clubTime: clubTimeZone : 'datetime' }}
                   </dd>
                 </div>
-                <div class="flex items-baseline justify-between gap-2 px-3 py-2">
-                  <dt class="type-small text-muted">{{ 'dev-ui.status.timeOnly' | transloco }}</dt>
-                  <dd class="type-slot text-ink">
+                <div class="flex flex-wrap items-baseline justify-between gap-2 px-3 py-2">
+                  <dt class="text-small text-muted">{{ 'dev-ui.status.timeOnly' | transloco }}</dt>
+                  <dd class="text-slot text-ink">
                     {{ sampleInstant | clubTime: clubTimeZone : 'time' }}
                   </dd>
                 </div>
-                <div class="flex items-baseline justify-between gap-2 px-3 py-2">
-                  <dt class="type-small text-muted">{{ 'dev-ui.status.timeShort' | transloco }}</dt>
-                  <dd class="type-small font-semibold tabular-nums text-ink">
+                <div class="flex flex-wrap items-baseline justify-between gap-2 px-3 py-2">
+                  <dt class="text-small text-muted">{{ 'dev-ui.status.timeShort' | transloco }}</dt>
+                  <dd class="text-small font-semibold tabular-nums text-ink">
                     {{ sampleInstant | clubTime: clubTimeZone : 'shortDate' }}
                   </dd>
                 </div>
@@ -356,8 +356,8 @@ interface SampleBookingRow {
       <!-- 06. Dialog, Drawer & Toasts -->
       <section class="border-b border-line py-8" aria-labelledby="sec-overlays">
         <div class="flex items-baseline gap-3">
-          <span class="type-slot text-muted">06</span>
-          <h2 id="sec-overlays" class="type-title text-ink">
+          <span class="text-slot text-muted">06</span>
+          <h2 id="sec-overlays" class="text-title text-ink">
             {{ 'dev-ui.sections.overlays' | transloco }}
           </h2>
         </div>
@@ -385,7 +385,7 @@ interface SampleBookingRow {
           [title]="'dev-ui.overlays.dialogTitle' | transloco"
           [description]="'dev-ui.overlays.dialogDescription' | transloco"
         >
-          <p class="type-body text-ink">
+          <p class="text-body text-ink">
             {{ 'dev-ui.overlays.dialogBody' | transloco }}
           </p>
 
@@ -405,30 +405,30 @@ interface SampleBookingRow {
         >
           <div class="space-y-4">
             <div class="flex items-center justify-between border-b border-line pb-3">
-              <span class="type-slot text-ink">19:30 – 21:00</span>
+              <span class="text-slot text-ink">19:30 – 21:00</span>
               <app-status-tag bookingStatus="CONFIRMED" />
             </div>
 
             <dl class="divide-y divide-line border border-line">
               <div class="px-3 py-2.5">
-                <dt class="type-small text-muted">{{ 'dev-ui.table.colCourt' | transloco }}</dt>
-                <dd class="type-body font-semibold text-ink">
+                <dt class="text-small text-muted">{{ 'dev-ui.table.colCourt' | transloco }}</dt>
+                <dd class="text-body font-semibold text-ink">
                   {{ 'dev-ui.overlays.drawerCourt' | transloco }}
                 </dd>
               </div>
               <div class="px-3 py-2.5">
-                <dt class="type-small text-muted">{{ 'dev-ui.table.colPlayer' | transloco }}</dt>
-                <dd class="type-body text-ink">
+                <dt class="text-small text-muted">{{ 'dev-ui.table.colPlayer' | transloco }}</dt>
+                <dd class="text-body text-ink">
                   {{ 'dev-ui.overlays.drawerCustomer' | transloco }}
                 </dd>
               </div>
               <div class="px-3 py-2.5">
-                <dt class="type-small text-muted">{{ 'dev-ui.overlays.drawerBalance' | transloco }}</dt>
-                <dd class="type-slot text-ink">{{ 2240000 | money }}</dd>
+                <dt class="text-small text-muted">{{ 'dev-ui.overlays.drawerBalance' | transloco }}</dt>
+                <dd class="text-slot text-ink">{{ 2240000 | money }}</dd>
               </div>
             </dl>
 
-            <p class="type-small text-muted">
+            <p class="text-small text-muted">
               {{ 'dev-ui.overlays.drawerNotes' | transloco }}
             </p>
           </div>
@@ -447,15 +447,15 @@ interface SampleBookingRow {
       <!-- 07. Loading, Empty & Error States -->
       <section class="border-b border-line py-8" aria-labelledby="sec-states">
         <div class="flex items-baseline gap-3">
-          <span class="type-slot text-muted">07</span>
-          <h2 id="sec-states" class="type-title text-ink">
+          <span class="text-slot text-muted">07</span>
+          <h2 id="sec-states" class="text-title text-ink">
             {{ 'dev-ui.sections.states' | transloco }}
           </h2>
         </div>
 
         <div class="mt-4 space-y-6">
           <div class="space-y-2">
-            <p class="type-small font-semibold text-muted">
+            <p class="text-small font-semibold text-muted">
               {{ 'dev-ui.states.loadingHeading' | transloco }}
             </p>
             <app-skeleton variant="slot" [count]="4" />
@@ -478,7 +478,7 @@ interface SampleBookingRow {
                 (retry)="retryCount.set(retryCount() + 1)"
               />
               @if (retryCount() > 0) {
-                <p class="type-small tabular-nums text-muted" aria-live="polite">
+                <p class="text-small tabular-nums text-muted" aria-live="polite">
                   {{ 'dev-ui.states.retryCount' | transloco: { count: retryCount() } }}
                 </p>
               }
@@ -490,8 +490,8 @@ interface SampleBookingRow {
       <!-- 08. Data Table & Pagination -->
       <section class="py-8" aria-labelledby="sec-table">
         <div class="flex items-baseline gap-3">
-          <span class="type-slot text-muted">08</span>
-          <h2 id="sec-table" class="type-title text-ink">
+          <span class="text-slot text-muted">08</span>
+          <h2 id="sec-table" class="text-title text-ink">
             {{ 'dev-ui.sections.table' | transloco }}
           </h2>
         </div>
@@ -505,7 +505,7 @@ interface SampleBookingRow {
             [emptyTitle]="'dev-ui.table.emptyFilter' | transloco"
           >
             <ng-template appTableCell="time" let-row>
-              <span class="type-slot text-ink">{{ row.time }}</span>
+              <span class="text-slot text-ink">{{ row.time }}</span>
             </ng-template>
             <ng-template appTableCell="court" let-row>
               {{ row.courtKey | transloco }}
@@ -543,7 +543,7 @@ export class DevUiComponent {
     { name: 'ink', token: '--color-ink', hex: '#12211D', contrast: '15.3', darkText: false },
     { name: 'muted', token: '--color-muted', hex: '#50625C', contrast: '6.0', darkText: false },
     { name: 'line', token: '--color-line', hex: '#CFD9D5', contrastKey: 'dev-ui.tokens.swatchGrid', darkText: true },
-    { name: 'control', token: '--color-control', hex: '#7C8D87', contrast: '3.5', darkText: false },
+    { name: 'control', token: '--color-control', hex: '#7C8D87', contrast: '3.5', darkText: true },
     { name: 'court', token: '--color-court', hex: '#0A5FA8', contrast: '6.5', darkText: false },
     {
       name: 'court-strong',
