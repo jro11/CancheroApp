@@ -16,6 +16,7 @@ You may create and edit only these paths:
 
 - `backend/src/main/java/com/courtbooking/identity/**`
 - `backend/src/test/java/com/courtbooking/identity/**`
+- `e2e/tests/clubs.spec.ts`, only to remove the exception for the `404` of `/auth/session`
 
 ## Do
 
@@ -24,6 +25,8 @@ You may create and edit only these paths:
 3. The name of the `Authentication` is the id of the user, not the email: `SignedInUser` and the sessions stored by Spring Session depend on it.
 4. The limits per IP use `request.getRemoteAddr()`. Never read `X-Forwarded-For` in the code: T-109 configures which proxy is trusted.
 5. `EmailVerified` event. Messages go to the `Outbox`; the templates are for T-202.
+6. The development seed stores plain BCrypt hashes, without an `{id}` prefix. The `PasswordEncoder` has to accept them, also in databases that are already seeded: log in as `player@example.com` to check it.
+7. Once `/auth/session` answers, remove the exception for its `404` from the end-to-end test.
 
 ## Acceptance criteria
 
@@ -42,5 +45,6 @@ Each one has a test with its id in the name.
 Run it and paste the result in the pull request.
 
 - [ ] `cd backend && ./mvnw verify`
-- [ ] Register, log out and log in with `curl` and a cookie file.
+- [ ] Register, log out and log in with `curl` and a cookie file. Log in with a seeded account too.
+- [ ] `cd e2e && npx playwright test`
 - [ ] The *Definition of done* in `AGENTS.md`
