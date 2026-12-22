@@ -85,6 +85,19 @@ class AnimatedSceneHostComponent {
   imports: [CourtSceneComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
+    <app-court-scene
+      sport="FOOTBALL_5"
+      [animated]="true"
+      [clubSports]="['PADEL', 'FOOTBALL_5', 'TENNIS']"
+    />
+  `,
+})
+class FootballInitialHostComponent {}
+
+@Component({
+  imports: [CourtSceneComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
     <app-court-scene sport="PADEL" [animated]="true" />
     <app-court-scene sport="FOOTBALL_5" [animated]="true" />
     <app-court-scene sport="TENNIS" [animated]="true" />
@@ -109,6 +122,21 @@ function parseBallTransform(transform: string | null): {
     y: tr ? Number(tr[2]) : 0,
     rot: rot ? Number(rot[1]) : 0,
   };
+}
+
+function snapshotImages(el: HTMLElement): { nodes: SVGImageElement[]; hrefs: (string | null)[] } {
+  const nodes = Array.from(el.querySelectorAll('image'));
+  return { nodes, hrefs: nodes.map((img) => img.getAttribute('href')) };
+}
+
+function visibleCourtSports(el: HTMLElement): string[] {
+  const wraps = Array.from(el.querySelectorAll<SVGGElement>('g[data-court-sport]'));
+  return wraps
+    .filter((wrap) => {
+      const clip = wrap.getAttribute('clip-path') ?? '';
+      return !clip.includes('-hidden)');
+    })
+    .map((wrap) => wrap.getAttribute('data-court-sport') ?? '');
 }
 
 describe('CourtSceneComponent', () => {
@@ -149,6 +177,102 @@ describe('CourtSceneComponent', () => {
     return { fixture, el: fixture.nativeElement as HTMLElement };
   }
 
+  it('keeps the exact same <image> nodes and hrefs across full change, interruption, way back, and reduced motion', async () => {
+    const { fixture, el } = await setupHost();
+
+    const initial = snapshotImages(el);
+    // 3 courts (PADEL, FOOTBALL_5, TENNIS) + 2 distinct ball drawings (yellow, football)
+    expect(initial.nodes.length).toBe(5);
+    expect(initial.hrefs).toEqual([
+      '/art/court-padel.svg',
+      '/art/court-football5.svg',
+      '/art/court-tennis.svg',
+      '/art/ball.svg',
+      '/art/ball-football5.svg',
+    ]);
+    expect(visibleCourtSports(el)).toEqual(['PADEL']);
+
+    const assertSameImages = () => {
+      const current = snapshotImages(el);
+      expect(current.nodes.length).toBe(initial.nodes.length);
+      current.nodes.forEach((node, idx) => {
+        expect(node).toBe(initial.nodes[idx]);
+      });
+      expect(current.hrefs).toEqual(initial.hrefs);
+    };
+
+    // 1. Full change: PADEL -> FOOTBALL_5
+    fixture.componentInstance.sport.set('FOOTBALL_5');
+    await fixture.whenStable();
+    clock.advance(315);
+    assertSameImages();
+    expect(visibleCourtSports(el)).toEqual(['PADEL', 'FOOTBALL_5']);
+
+    clock.advance(615);
+    assertSameImages();
+    expect(visibleCourtSports(el)).toEqual(['FOOTBALL_5']);
+
+    // 2. Interrupted change: FOOTBALL_5 -> TENNIS, interrupted at 200ms -> PADEL
+    fixture.componentInstance.sport.set('TENNIS');
+    await fixture.whenStable();
+    clock.advance(200);
+    assertSameImages();
+
+    fixture.componentInstance.sport.set('PADEL');
+    await fixture.whenStable();
+    clock.advance(300);
+    assertSameImages();
+    clock.advance(650);
+    assertSameImages();
+    expect(visibleCourtSports(el)).toEqual(['PADEL']);
+
+    // 3. Way back: PADEL -> TENNIS -> PADEL
+    fixture.componentInstance.sport.set('TENNIS');
+    await fixture.whenStable();
+    clock.advance(950);
+    assertSameImages();
+    expect(visibleCourtSports(el)).toEqual(['TENNIS']);
+
+    fixture.componentInstance.sport.set('PADEL');
+    await fixture.whenStable();
+    clock.advance(950);
+    assertSameImages();
+    expect(visibleCourtSports(el)).toEqual(['PADEL']);
+
+    // 4. Reduced motion: PADEL -> FOOTBALL_5 -> TENNIS
+    mockMql.setMatches(true);
+    fixture.componentInstance.sport.set('FOOTBALL_5');
+    await fixture.whenStable();
+    assertSameImages();
+    expect(visibleCourtSports(el)).toEqual(['FOOTBALL_5']);
+
+    fixture.componentInstance.sport.set('TENNIS');
+    await fixture.whenStable();
+    assertSameImages();
+    expect(visibleCourtSports(el)).toEqual(['TENNIS']);
+
+    // None of the waiting layers use display: none
+    const courtWraps = Array.from(el.querySelectorAll<SVGGElement>('g[data-court-sport]'));
+    for (const wrap of courtWraps) {
+      expect(wrap.style.display).not.toBe('none');
+    }
+  });
+
+  it('shows football on first paint when initialized on FOOTBALL_5', async () => {
+    await TestBed.configureTestingModule({
+      imports: [FootballInitialHostComponent],
+      providers: [{ provide: COURT_SCENE_SCHEDULER, useValue: clock }],
+    }).compileComponents();
+
+    const fixture = TestBed.createComponent(FootballInitialHostComponent);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+
+    expect(visibleCourtSports(el)).toEqual(['FOOTBALL_5']);
+    const footballLayer = el.querySelector('g[data-court-layer="FOOTBALL_5"]') as Element;
+    expect(footballLayer.getAttribute('transform') || '').toBe('');
+  });
+
   it('pans courts and jumps ball in the right direction for Padel -> Football 5 and back for Tennis -> Padel', async () => {
     const { fixture, el } = await setupHost();
 
@@ -159,19 +283,13 @@ describe('CourtSceneComponent', () => {
 
     // Mid-jump (t = 315ms, p = 0.5)
     clock.advance(315);
-    const images = el.querySelectorAll('image');
-    expect(images[0].getAttribute('href')).toBe('/art/court-padel.svg');
-    expect(images[1].getAttribute('href')).toBe('/art/court-football5.svg');
-    expect(images[2].getAttribute('href')).toBe('/art/ball.svg');
-    expect(images[3].getAttribute('href')).toBe('/art/ball-football5.svg');
+    const padelLayer = el.querySelector('g[data-court-layer="PADEL"]') as Element;
+    const footballLayer = el.querySelector('g[data-court-layer="FOOTBALL_5"]') as Element;
+    expect(parseTranslateX(padelLayer.getAttribute('transform'))).toBeLessThan(0);
+    expect(parseTranslateX(footballLayer.getAttribute('transform'))).toBeGreaterThan(0);
 
-    const courtA = images[0].parentElement as Element;
-    const courtB = images[1].parentElement as Element;
-    expect(parseTranslateX(courtA.getAttribute('transform'))).toBeLessThan(0);
-    expect(parseTranslateX(courtB.getAttribute('transform'))).toBeGreaterThan(0);
-
-    const ballA = images[2].parentElement as Element;
-    const midBall = parseBallTransform(ballA.getAttribute('transform'));
+    const yellowBall = el.querySelector('g[data-ball-layer="yellow"]') as Element;
+    const midBall = parseBallTransform(yellowBall.getAttribute('transform'));
     expect(midBall.y).toBeLessThan(250); // high in the air
     expect(midBall.rot).toBeGreaterThan(0); // clockwise spin
 
@@ -181,8 +299,7 @@ describe('CourtSceneComponent', () => {
     // Settle at t = 930ms
     clock.advance(615);
     expect(clock.pending.size).toBe(0);
-    expect(images[0].getAttribute('href')).toBe('/art/court-football5.svg');
-    expect(images[2].getAttribute('href')).toBe('/art/ball-football5.svg');
+    expect(visibleCourtSports(el)).toEqual(['FOOTBALL_5']);
     expect(divider.getAttribute('opacity')).toBe('0');
 
     // Switch to TENNIS and settle, then reverse TENNIS -> PADEL (dir = -1)
@@ -194,9 +311,10 @@ describe('CourtSceneComponent', () => {
     await fixture.whenStable();
     clock.advance(315);
 
-    expect(parseTranslateX(courtA.getAttribute('transform'))).toBeGreaterThan(0);
-    expect(parseTranslateX(courtB.getAttribute('transform'))).toBeLessThan(0);
-    const revBall = parseBallTransform(ballA.getAttribute('transform'));
+    const tennisLayer = el.querySelector('g[data-court-layer="TENNIS"]') as Element;
+    expect(parseTranslateX(tennisLayer.getAttribute('transform'))).toBeGreaterThan(0);
+    expect(parseTranslateX(padelLayer.getAttribute('transform'))).toBeLessThan(0);
+    const revBall = parseBallTransform(yellowBall.getAttribute('transform'));
     expect(revBall.rot).toBeLessThan(0); // counter-clockwise spin
   });
 
@@ -215,15 +333,13 @@ describe('CourtSceneComponent', () => {
     expect(clock.pending.size).toBe(1);
 
     clock.advance(300);
-    const images = el.querySelectorAll('image');
     // Starts directly from last chosen sport (FOOTBALL_5) to TENNIS
-    expect(images[0].getAttribute('href')).toBe('/art/court-football5.svg');
-    expect(images[1].getAttribute('href')).toBe('/art/court-tennis.svg');
+    expect(visibleCourtSports(el)).toEqual(['FOOTBALL_5', 'TENNIS']);
 
     // Finish cleanly on TENNIS
     clock.advance(650);
     expect(clock.pending.size).toBe(0);
-    expect(images[0].getAttribute('href')).toBe('/art/court-tennis.svg');
+    expect(visibleCourtSports(el)).toEqual(['TENNIS']);
 
     // Start another transition and destroy mid-flight: cancels frame, leaves nothing pending
     fixture.componentInstance.sport.set('PADEL');
@@ -241,9 +357,7 @@ describe('CourtSceneComponent', () => {
     await fixture.whenStable();
 
     expect(clock.pending.size).toBe(0);
-    const images = el.querySelectorAll('image');
-    expect(images[0].getAttribute('href')).toBe('/art/court-football5.svg');
-    expect(images[2].getAttribute('href')).toBe('/art/ball-football5.svg');
+    expect(visibleCourtSports(el)).toEqual(['FOOTBALL_5']);
 
     // Turn reduced motion off, start transition, then turn reduced motion back on mid-flight
     mockMql.setMatches(false);
@@ -254,8 +368,7 @@ describe('CourtSceneComponent', () => {
 
     mockMql.setMatches(true);
     expect(clock.pending.size).toBe(0);
-    expect(images[0].getAttribute('href')).toBe('/art/court-tennis.svg');
-    expect(images[2].getAttribute('href')).toBe('/art/ball.svg');
+    expect(visibleCourtSports(el)).toEqual(['TENNIS']);
   });
 
   it('cycles to next sport of the club on ball click, bounces in place for 1 sport, and stays hidden from tab/a11y', async () => {
@@ -265,7 +378,7 @@ describe('CourtSceneComponent', () => {
     expect(svg.getAttribute('aria-hidden')).toBe('true');
     expect(svg.getAttribute('focusable')).toBe('false');
 
-    const ballHit = el.querySelector('g.court-scene-hit') as SVGGElement;
+    const ballHit = el.querySelector('g[data-ball-layer="yellow"].court-scene-hit') as SVGGElement;
     expect(ballHit.getAttribute('tabindex')).toBeNull();
     expect(ballHit.getAttribute('role')).toBeNull();
 
@@ -305,7 +418,7 @@ describe('CourtSceneComponent', () => {
     const ids = Array.from(
       (fixture.nativeElement as HTMLElement).querySelectorAll('clipPath'),
     ).map((cp) => cp.id);
-    expect(ids.length).toBe(6);
-    expect(new Set(ids).size).toBe(6);
+    expect(ids.length).toBeGreaterThanOrEqual(6);
+    expect(new Set(ids).size).toBe(ids.length);
   });
 });
