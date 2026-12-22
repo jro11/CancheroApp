@@ -45,6 +45,7 @@ Each one has a test with its id in the name.
 - **AC-03-12** Given a wrong token, then the same response as for a reference that does not exist.
 - **AC-03-13** Given a server in UTC and a club in Córdoba, when it is 22:30 local, then "today" is the local date.
 - **AC-03-15** Given a reference and an email that do not match, when asking for the link, then 204 and no email.
+- **AC-03-16** Given a club that changes its cancellation deadline, then bookings created before keep the moment they were shown.
 
 ## Verify
 
