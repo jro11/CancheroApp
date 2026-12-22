@@ -1,32 +1,44 @@
+# Production-safe configuration. Nothing here has a default for a secret or for a value
+# that depends on the environment: the application must not start without it.
+# Development values are in application-dev.yml.
 spring:
   application:
     name: ${APP_NAME:Canchero}
-  config:
-    import:
-      - optional:file:../.env[.properties]
-      - optional:file:.env[.properties]
   datasource:
-    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/courtbooking}
-    username: ${SPRING_DATASOURCE_USERNAME:courtbooking}
-    password: ${SPRING_DATASOURCE_PASSWORD:courtbooking}
+    hikari:
+      data-source-properties:
+        # Keeps row values (emails, phones) out of exception messages and logs.
+        logServerErrorDetail: false
   jpa:
     open-in-view: false
     hibernate:
       ddl-auto: validate
+    properties:
+      # JSON columns use Jackson 3, like the rest of the application. Without this,
+      # Hibernate picks Jackson 2 wherever it finds it, and tests have it.
+      hibernate.type.json_format_mapper: org.hibernate.type.format.jackson.Jackson3JsonFormatMapper
   flyway:
     enabled: true
   session:
-    store-type: jdbc
+    # Spec 01: a session ends after 30 days without activity.
+    timeout: 30d
     jdbc:
+      # Flyway creates the session tables (V2).
       initialize-schema: never
-  mail:
-    host: ${SPRING_MAIL_HOST:localhost}
-    port: ${SPRING_MAIL_PORT:1025}
-    username: ${SPRING_MAIL_USERNAME:}
-    password: ${SPRING_MAIL_PASSWORD:}
 
 server:
   port: ${BACKEND_PORT:8080}
+  servlet:
+    session:
+      cookie:
+        name: SESSION
+        http-only: true
+        secure: true
+        same-site: lax
+        # The server decides when a session ends. The cookie only has to outlive it,
+        # otherwise closing the browser would log the person out. 400 days is the
+        # longest a browser keeps a cookie.
+        max-age: 400d
 
 management:
   endpoints:
@@ -38,12 +50,19 @@ management:
       probes:
         enabled: true
 
+logging:
+  pattern:
+    correlation: "[%X{requestId:-}] "
+
 app:
   name: ${APP_NAME:Canchero}
-  base-url: ${APP_BASE_URL:http://localhost:4200}
-  manage-token-secret: ${APP_MANAGE_TOKEN_SECRET:dev-only-change-me-32-bytes-secret!!}
+  base-url: ${APP_BASE_URL:}
+  manage-token-secret: ${APP_MANAGE_TOKEN_SECRET:}
   demo-enabled: ${APP_DEMO_ENABLED:false}
   mail:
-    from: ${APP_MAIL_FROM:no-reply@canchero.local}
+    from: ${APP_MAIL_FROM:}
   payments:
-    provider: ${APP_PAYMENTS_PROVIDER:fake}
+    provider: ${APP_PAYMENTS_PROVIDER:}
+    mercadopago:
+      access-token: ${MP_ACCESS_TOKEN:}
+      webhook-secret: ${MP_WEBHOOK_SECRET:}

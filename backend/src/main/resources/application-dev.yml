@@ -1,0 +1,31 @@
+# Local development only. `./mvnw spring-boot:run` activates this profile.
+# Values from the worktree's .env (see .env.example) win over the defaults below.
+spring:
+  config:
+    import:
+      - optional:file:../.env[.properties]
+      - optional:file:.env[.properties]
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/courtbooking}
+    username: ${SPRING_DATASOURCE_USERNAME:courtbooking}
+    password: ${SPRING_DATASOURCE_PASSWORD:courtbooking}
+  mail:
+    host: ${SPRING_MAIL_HOST:localhost}
+    port: ${SPRING_MAIL_PORT:1025}
+    username: ${SPRING_MAIL_USERNAME:}
+    password: ${SPRING_MAIL_PASSWORD:}
+
+server:
+  servlet:
+    session:
+      cookie:
+        # Local development runs on plain http.
+        secure: false
+
+app:
+  base-url: ${APP_BASE_URL:http://localhost:4200}
+  manage-token-secret: ${APP_MANAGE_TOKEN_SECRET:local-development-only-secret-not-for-production}
+  mail:
+    from: ${APP_MAIL_FROM:no-reply@canchero.local}
+  payments:
+    provider: ${APP_PAYMENTS_PROVIDER:fake}
