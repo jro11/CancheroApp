@@ -30,29 +30,27 @@ Java 25 · Spring Boot 4 · PostgreSQL 18 · Angular 22 · TypeScript · Tailwin
 
 Requirements: Java 25, Node.js 22.22+ (or 24.15+), and Docker.
 
-1. Copy the example environment file:
-
-   ```bash
-   cp .env.example .env
-   ```
-
-2. Start PostgreSQL 18 and Mailpit:
+1. Start PostgreSQL 18 and Mailpit:
 
    ```bash
    docker compose up -d
    ```
 
-3. Run the backend (generates API interfaces from `docs/contracts/openapi.yaml` automatically):
+2. Run the backend (activates the `dev` profile, generates API interfaces from `docs/contracts/openapi.yaml`, runs Flyway migrations, and seeds **Club Demo** and **Club Norte**):
 
    ```bash
    cd backend && ./mvnw spring-boot:run
    ```
 
-4. Install frontend dependencies and start the app (generates the API client automatically):
+3. Install frontend dependencies and start the app (generates the API client automatically):
 
    ```bash
    cd frontend && npm ci && npm start
    ```
+
+Open `http://localhost:4200/clubes` to see the seeded clubs (**Club Demo** and **Club Norte**). Development accounts: `owner@example.com`, `staff@example.com`, and `player@example.com` (password: `demo-password`).
+
+Optional: copy `.env.example` to `.env` if you want custom ports (for example, when running multiple worktrees in parallel).
 
 To run the frontend against the Prism mock API instead of the backend:
 
@@ -65,6 +63,7 @@ To run the verification checks:
 ```bash
 cd backend && ./mvnw verify
 cd frontend && npm run check
+cd e2e && npm ci && npx playwright install chromium && npx playwright test
 ```
 
 ## How it is built

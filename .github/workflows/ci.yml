@@ -31,8 +31,17 @@ jobs:
         with:
           distribution: temurin
           java-version: '25'
-          cache: maven
-          cache-dependency-path: backend/pom.xml
+
+      # Read-only restore so Contract never races Backend to write an incomplete ~/.m2
+      # cache missing test/verify plugins (e.g. maven-surefire-plugin).
+      - uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
+          key: maven-verify-v1-${{ runner.os }}-${{ hashFiles('backend/pom.xml', 'backend/.mvn/wrapper/maven-wrapper.properties') }}
+          restore-keys: |
+            maven-verify-v1-${{ runner.os }}-
 
       - name: Lint OpenAPI contract
         working-directory: frontend
@@ -49,7 +58,7 @@ jobs:
 
       - name: Generate and compile backend API interfaces
         working-directory: backend
-        run: ./mvnw test-compile -B
+        run: ./mvnw test-compile -B -ntp
 
   backend:
     name: Backend
@@ -62,12 +71,21 @@ jobs:
         with:
           distribution: temurin
           java-version: '25'
-          cache: maven
-          cache-dependency-path: backend/pom.xml
+
+      # Sole writer of the Maven cache: ./mvnw verify resolves compile, test, surefire,
+      # and packaging plugins so restored caches do not hit Maven Central again.
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
+          key: maven-verify-v1-${{ runner.os }}-${{ hashFiles('backend/pom.xml', 'backend/.mvn/wrapper/maven-wrapper.properties') }}
+          restore-keys: |
+            maven-verify-v1-${{ runner.os }}-
 
       - name: Verify backend
         working-directory: backend
-        run: ./mvnw verify -B
+        run: ./mvnw verify -B -ntp
 
   frontend:
     name: Frontend
@@ -87,6 +105,94 @@ jobs:
         run: |
           npm ci
           npm run check
+
+  e2e:
+    name: E2E
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:18.7-alpine
+        env:
+          POSTGRES_DB: courtbooking
+          POSTGRES_USER: courtbooking
+          POSTGRES_PASSWORD: courtbooking
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U courtbooking -d courtbooking"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
+          key: maven-verify-v1-${{ runner.os }}-${{ hashFiles('backend/pom.xml', 'backend/.mvn/wrapper/maven-wrapper.properties') }}
+          restore-keys: |
+            maven-verify-v1-${{ runner.os }}-
+
+      - name: Package backend
+        working-directory: backend
+        run: ./mvnw package -DskipTests -B -ntp
+
+      - name: Install frontend dependencies and generate API client
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run api:generate
+
+      - name: Cache Playwright browsers
+        id: playwright-cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('e2e/package-lock.json') }}
+
+      - name: Install E2E dependencies and Chromium
+        working-directory: e2e
+        run: |
+          npm ci
+          if [ "${{ steps.playwright-cache.outputs.cache-hit }}" = "true" ]; then
+            npx playwright install-deps chromium
+          else
+            npx playwright install --with-deps chromium
+          fi
+
+      - name: Run Playwright smoke tests
+        working-directory: e2e
+        env:
+          POSTGRES_PORT: '5432'
+          BACKEND_PORT: '8080'
+          FRONTEND_PORT: '4200'
+          APP_PAYMENTS_PROVIDER: fake
+          E2E_BACKEND_JAR: backend/target/backend-0.0.1-SNAPSHOT.jar
+        run: npx playwright test --grep @smoke
+
+      - name: Upload Playwright report on failure
+        if: ${{ !cancelled() && failure() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: |
+            e2e/playwright-report
+            e2e/test-results
+          retention-days: 7
 
   security:
     name: Security
