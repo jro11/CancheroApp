@@ -1,15 +1,16 @@
 {
   "list": {
     "title": "Clubes",
-    "heading": "Clubes disponibles",
-    "subtitle": "Elegí un club para ver los horarios disponibles.",
+    "heading": "¿Dónde jugás?",
     "loading": "Cargando clubes",
     "emptyTitle": "Todavía no hay clubes disponibles",
     "emptyDescription": "Cuando un club abra sus horarios, va a aparecer acá.",
+    "emptySportTitle": "No encontramos clubes para este deporte",
+    "emptySportDescription": "Probá con otro deporte o mirá todos los clubes.",
     "errorTitle": "No pudimos cargar los clubes",
     "errorDescription": "Hubo un problema al consultar los clubes. Probá de nuevo.",
-    "fromPrice": "Desde",
-    "viewTimes": "Ver horarios"
+    "fromPrice": "Turnos desde {{price}}",
+    "and": "y"
   },
   "sports": {
     "PADEL": "Pádel",

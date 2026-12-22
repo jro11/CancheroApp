@@ -10,13 +10,14 @@ import {
   TranslocoLoader,
   TranslocoService,
 } from '@jsverse/transloco';
-import { Observable, of } from 'rxjs';
+import { firstValueFrom, Observable, of } from 'rxjs';
 import clubEn from '../../../../public/i18n/club/en.json';
 import clubEs from '../../../../public/i18n/club/es.json';
 import commonEn from '../../../../public/i18n/common/en.json';
 import commonEs from '../../../../public/i18n/common/es.json';
 import { provideApiConfiguration } from '../../api/api-configuration';
 import { ClubSummary } from '../../api/models/club-summary';
+import { LocaleService } from '../../core/i18n/locale.service';
 import { ClubListPageComponent } from './club-list-page.component';
 
 @Injectable()
@@ -85,13 +86,14 @@ describe('ClubListPageComponent', () => {
     }).compileComponents();
 
     httpMock = TestBed.inject(HttpTestingController);
+    await firstValueFrom(TestBed.inject(TranslocoService).load('es'));
   });
 
   afterEach(() => {
     httpMock.verify();
   });
 
-  it('shows skeleton while loading and renders clubs in es and en on success', async () => {
+  it('AC-07-08: shows skeleton while loading, renders clubs as single links with CourtPlan, and switches language', async () => {
     const fixture = TestBed.createComponent(ClubListPageComponent);
     fixture.detectChanges();
 
@@ -103,34 +105,70 @@ describe('ClubListPageComponent', () => {
     await settle(fixture);
 
     const textEs = fixture.nativeElement.textContent as string;
-    expect(textEs).toContain('Clubes disponibles');
+    expect(textEs).toContain('¿Dónde jugás?');
     expect(textEs).toContain('Club Demo');
     expect(textEs).toContain('Club Norte');
-    expect(textEs).toContain('Pádel');
-    expect(textEs).toContain('Fútbol 5');
-    expect(textEs).toContain('Tenis');
+    expect(textEs).toContain('Córdoba. Pádel y fútbol 5');
+    expect(textEs).toContain('Córdoba. Pádel y tenis');
+    expect(textEs).toContain('Turnos desde');
     expect(textEs).toContain('24.000');
     expect(textEs).toContain('28.000');
 
-    const links = Array.from(fixture.nativeElement.querySelectorAll('a')) as HTMLAnchorElement[];
+    const links = Array.from(fixture.nativeElement.querySelectorAll('ul a')) as HTMLAnchorElement[];
     expect(links.map((link) => link.getAttribute('href'))).toEqual([
       '/c/club-demo',
       '/c/club-norte',
     ]);
+    expect(fixture.nativeElement.querySelectorAll('app-court-plan').length).toBe(4);
 
-    const transloco = TestBed.inject(TranslocoService);
-    transloco.setActiveLang('en');
+    const locale = TestBed.inject(LocaleService);
+    await locale.setLang('en', { persist: false, syncProfile: false });
     await settle(fixture);
 
     const textEn = fixture.nativeElement.textContent as string;
-    expect(textEn).toContain('Available clubs');
-    expect(textEn).toContain('Padel');
-    expect(textEn).toContain('5-a-side football');
-    expect(textEn).toContain('Tennis');
-    expect(textEn).toContain('View time slots');
+    expect(textEn).toContain('Where are you playing?');
+    expect(textEn).toContain('Córdoba. Padel and 5-a-side football');
+    expect(textEn).toContain('Córdoba. Padel and tennis');
+    expect(textEn).toContain('Slots from');
   });
 
-  it('renders the empty state when the backend returns no clubs', async () => {
+  it('filters clubs with SportTabs using the sport parameter of listClubs', async () => {
+    const fixture = TestBed.createComponent(ClubListPageComponent);
+    fixture.detectChanges();
+
+    httpMock.expectOne('/api/v1/clubs').flush(SEEDED_CLUBS);
+    await settle(fixture);
+
+    const tabs = Array.from(
+      fixture.nativeElement.querySelectorAll('app-sport-tabs button'),
+    ) as HTMLButtonElement[];
+    expect(tabs.map((tab) => tab.textContent?.trim())).toEqual([
+      'Todos',
+      'Pádel',
+      'Fútbol 5',
+      'Tenis',
+    ]);
+
+    tabs[2].click();
+    fixture.detectChanges();
+
+    const filteredReq = httpMock.expectOne('/api/v1/clubs?sport=FOOTBALL_5');
+    expect(filteredReq.request.method).toBe('GET');
+    filteredReq.flush([SEEDED_CLUBS[0]]);
+    await settle(fixture);
+
+    expect(fixture.nativeElement.textContent).toContain('Club Demo');
+    expect(fixture.nativeElement.textContent).not.toContain('Club Norte');
+
+    tabs[0].click();
+    fixture.detectChanges();
+
+    httpMock.expectOne('/api/v1/clubs').flush(SEEDED_CLUBS);
+    await settle(fixture);
+    expect(fixture.nativeElement.textContent).toContain('Club Norte');
+  });
+
+  it('AC-07-08: renders the empty state when the backend returns no clubs', async () => {
     const fixture = TestBed.createComponent(ClubListPageComponent);
     fixture.detectChanges();
 
@@ -141,7 +179,7 @@ describe('ClubListPageComponent', () => {
     expect(fixture.nativeElement.textContent).toContain('Todavía no hay clubes disponibles');
   });
 
-  it('renders the error state and recovers when retry is clicked', async () => {
+  it('AC-07-08: renders the error state and recovers when retry is clicked', async () => {
     const fixture = TestBed.createComponent(ClubListPageComponent);
     fixture.detectChanges();
 

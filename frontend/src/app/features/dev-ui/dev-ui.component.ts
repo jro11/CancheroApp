@@ -1,12 +1,16 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { TranslocoPipe, TranslocoService, translateSignal } from '@jsverse/transloco';
 import { BookingStatus } from '../../api/models/booking-status';
+import { Sport } from '../../api/models/sport';
 import { LocaleService } from '../../core/i18n/locale.service';
 import { ClubTimePipe } from '../../core/pipes/club-time.pipe';
-import { MoneyPipe } from '../../core/pipes/money.pipe';
+import { formatMoney, MoneyPipe } from '../../core/pipes/money.pipe';
 import { ToastService } from '../../core/ui/toast.service';
+import { BookingBarComponent } from '../../shared/ui/booking-bar/booking-bar.component';
 import { ButtonComponent } from '../../shared/ui/button/button.component';
 import { CheckboxComponent } from '../../shared/ui/checkbox/checkbox.component';
+import { ClubHeroComponent } from '../../shared/ui/club-hero/club-hero.component';
+import { CourtPlanComponent } from '../../shared/ui/court-plan/court-plan.component';
 import {
   DataTableColumn,
   DataTableComponent,
@@ -26,24 +30,28 @@ import {
   SlotButtonComponent,
   SlotButtonState,
 } from '../../shared/ui/slot-button/slot-button.component';
+import { SportTabsComponent } from '../../shared/ui/sport-tabs/sport-tabs.component';
 import { StatusTagComponent } from '../../shared/ui/status-tag/status-tag.component';
 
 interface ColorSwatch {
   readonly name: string;
   readonly token: string;
-  readonly hex: string;
   readonly contrast?: string;
   readonly contrastKey?: string;
   readonly darkText: boolean;
 }
 
-interface SampleSlot {
+interface PreviewSlot {
   readonly id: string;
-  readonly time: string;
   readonly courtKey: string;
   readonly priceCents: number;
   readonly baseState: Exclude<SlotButtonState, 'SELECTED'>;
   readonly showAlert?: boolean;
+}
+
+interface PreviewHourRow {
+  readonly time: string;
+  readonly slots: readonly PreviewSlot[];
 }
 
 interface SampleBookingRow {
@@ -55,12 +63,101 @@ interface SampleBookingRow {
   readonly status: BookingStatus;
 }
 
+const PREVIEW_ROWS_BY_SPORT: Record<Sport, readonly PreviewHourRow[]> = {
+  PADEL: [
+    {
+      time: '16:30',
+      slots: [
+        { id: 'padel-1630-1', courtKey: 'dev-ui.preview.court1', priceCents: 2_400_000, baseState: 'AVAILABLE' },
+        { id: 'padel-1630-2', courtKey: 'dev-ui.preview.court2', priceCents: 2_400_000, baseState: 'AVAILABLE' },
+      ],
+    },
+    {
+      time: '18:00',
+      slots: [
+        { id: 'padel-1800-1', courtKey: 'dev-ui.preview.court1', priceCents: 3_200_000, baseState: 'TAKEN' },
+        { id: 'padel-1800-2', courtKey: 'dev-ui.preview.court2', priceCents: 3_200_000, baseState: 'AVAILABLE' },
+      ],
+    },
+    {
+      time: '19:30',
+      slots: [
+        { id: 'padel-1930-1', courtKey: 'dev-ui.preview.court1', priceCents: 3_200_000, baseState: 'AVAILABLE' },
+        { id: 'padel-1930-2', courtKey: 'dev-ui.preview.court2', priceCents: 3_200_000, baseState: 'HELD' },
+      ],
+    },
+    {
+      time: '21:00',
+      slots: [
+        { id: 'padel-2100-1', courtKey: 'dev-ui.preview.court1', priceCents: 3_200_000, baseState: 'AVAILABLE' },
+        { id: 'padel-2100-2', courtKey: 'dev-ui.preview.court2', priceCents: 3_200_000, baseState: 'TAKEN', showAlert: true },
+      ],
+    },
+  ],
+  FOOTBALL_5: [
+    {
+      time: '18:00',
+      slots: [
+        { id: 'f5-1800-3', courtKey: 'dev-ui.preview.court3', priceCents: 4_500_000, baseState: 'TAKEN' },
+      ],
+    },
+    {
+      time: '19:00',
+      slots: [
+        { id: 'f5-1900-3', courtKey: 'dev-ui.preview.court3', priceCents: 4_500_000, baseState: 'AVAILABLE' },
+      ],
+    },
+    {
+      time: '20:00',
+      slots: [
+        { id: 'f5-2000-3', courtKey: 'dev-ui.preview.court3', priceCents: 4_500_000, baseState: 'HELD' },
+      ],
+    },
+    {
+      time: '21:00',
+      slots: [
+        { id: 'f5-2100-3', courtKey: 'dev-ui.preview.court3', priceCents: 4_500_000, baseState: 'AVAILABLE' },
+      ],
+    },
+  ],
+  TENNIS: [
+    {
+      time: '17:00',
+      slots: [
+        { id: 'ten-1700-4', courtKey: 'dev-ui.preview.court4', priceCents: 2_800_000, baseState: 'AVAILABLE' },
+      ],
+    },
+    {
+      time: '18:30',
+      slots: [
+        { id: 'ten-1830-4', courtKey: 'dev-ui.preview.court4', priceCents: 2_800_000, baseState: 'AVAILABLE' },
+      ],
+    },
+    {
+      time: '20:00',
+      slots: [
+        { id: 'ten-2000-4', courtKey: 'dev-ui.preview.court4', priceCents: 3_000_000, baseState: 'TAKEN', showAlert: true },
+      ],
+    },
+  ],
+};
+
+const DEFAULT_SLOT_BY_SPORT: Record<Sport, string> = {
+  PADEL: 'padel-1930-1',
+  FOOTBALL_5: 'f5-1900-3',
+  TENNIS: 'ten-1830-4',
+};
+
 @Component({
   selector: 'app-dev-ui',
   imports: [
     TranslocoPipe,
     MoneyPipe,
     ClubTimePipe,
+    ClubHeroComponent,
+    CourtPlanComponent,
+    SportTabsComponent,
+    BookingBarComponent,
     ButtonComponent,
     FieldComponent,
     InputDirective,
@@ -81,31 +178,145 @@ interface SampleBookingRow {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="court-container py-8 sm:py-12">
-      <header class="border-b border-line pb-6">
-        <p class="text-small font-semibold tracking-wider text-court uppercase">
+      <header class="border-b-[3px] border-ink pb-6">
+        <p class="text-small font-bold tracking-wider text-court uppercase">
           {{ 'dev-ui.eyebrow' | transloco }}
         </p>
-        <h1 class="mt-2 text-display text-ink">
+        <h1 class="mt-2 text-hero-long text-ink">
           {{ 'dev-ui.heading' | transloco }}
         </h1>
-        <p class="mt-2 max-w-2xl text-body text-muted">
+        <p class="mt-3 max-w-2xl text-body text-muted">
           {{ 'dev-ui.subtitle' | transloco }}
         </p>
       </header>
 
-      <!-- 01. Tokens & Typography -->
+      <!-- 01. Interactive Color-by-Sport Club Preview -->
+      <section class="border-b-[3px] border-ink py-8" aria-labelledby="sec-preview">
+        <div class="flex items-baseline gap-3">
+          <span class="text-hour text-muted">01</span>
+          <h2 id="sec-preview" class="text-title text-ink">
+            {{ 'dev-ui.sections.clubPreview' | transloco }}
+          </h2>
+        </div>
+
+        <div
+          [attr.data-sport]="previewSport()"
+          class="mt-6 grid grid-cols-1 border-[3px] border-ink bg-surface min-[700px]:grid-cols-[40%_minmax(0,1fr)]"
+        >
+          <app-club-hero
+            [name]="'dev-ui.preview.clubName' | transloco"
+            [subtitle]="'dev-ui.preview.clubAddress' | transloco"
+            [sport]="previewSport()"
+            [headingLevel]="2"
+          />
+
+          <div class="flex min-w-0 flex-col bg-surface">
+            <div class="flex flex-col gap-3.5 px-4 pt-4">
+              <app-date-strip [days]="sampleDays()" [(selectedDate)]="selectedDate" />
+              <app-sport-tabs
+                [sports]="allSports"
+                [selected]="previewSport()"
+                [ariaLabel]="'dev-ui.preview.sportLabel' | transloco"
+                (selectedChange)="onPreviewSportChange($event)"
+              />
+            </div>
+
+            <div class="flex-1 px-4 pt-1 pb-4">
+              @for (row of previewRows(); track row.time) {
+                <div
+                  class="grid grid-cols-[4.625rem_minmax(0,1fr)] items-center gap-2.5 py-2"
+                >
+                  <time class="text-hour text-ink">{{ row.time }}</time>
+                  <div class="grid grid-cols-[repeat(auto-fit,minmax(7rem,1fr))] items-stretch gap-2">
+                    @for (slot of row.slots; track slot.id) {
+                      <app-slot-button
+                        [timeLabel]="row.time"
+                        [courtLabel]="slot.courtKey | transloco"
+                        [priceCents]="slot.priceCents"
+                        [state]="slotState(slot)"
+                        [showAlertAction]="slot.showAlert ?? false"
+                        (selected)="toggleSlot(slot.id)"
+                        (alertRequested)="requestAlert(row.time, slot)"
+                      />
+                    }
+                  </div>
+                </div>
+              }
+            </div>
+
+            @if (selectedSlotContext(); as ctx) {
+              <app-booking-bar
+                [sticky]="false"
+                [summary]="
+                  'dev-ui.preview.bookingSummary'
+                    | transloco
+                      : {
+                          court: (ctx.courtKey | transloco),
+                          day: ctx.dayText,
+                          time: ctx.time
+                        }
+                "
+                [detail]="
+                  'dev-ui.preview.bookingDetail'
+                    | transloco: { deposit: ctx.depositText, balance: ctx.balanceText }
+                "
+                [actionLabel]="'dev-ui.preview.bookingAction' | transloco"
+                [ariaLabel]="'dev-ui.preview.bookingBarLabel' | transloco"
+                (action)="triggerPreviewBooking(ctx)"
+              />
+            } @else {
+              <p class="border-t border-line px-4 py-3 text-small text-muted" aria-live="polite">
+                {{ 'dev-ui.preview.noneSelected' | transloco }}
+              </p>
+            }
+          </div>
+        </div>
+      </section>
+
+      <!-- 02. Court Plans -->
+      <section class="border-b border-line py-8" aria-labelledby="sec-plans">
+        <div class="flex items-baseline gap-3">
+          <span class="text-hour text-muted">02</span>
+          <h2 id="sec-plans" class="text-title text-ink">
+            {{ 'dev-ui.sections.courtPlans' | transloco }}
+          </h2>
+        </div>
+
+        <div class="mt-4 grid gap-6 sm:grid-cols-2">
+          <div class="flex gap-1">
+            @for (sport of allSports; track sport) {
+              <app-court-plan [sport]="sport" class="h-[10.625rem] flex-1" />
+            }
+          </div>
+
+          <div class="flex flex-col justify-between border border-line bg-surface p-4">
+            <div class="flex gap-2">
+              @for (sport of allSports; track sport) {
+                <app-court-plan [sport]="sport" [monochrome]="true" class="h-24 flex-1" />
+              }
+            </div>
+            <p class="mt-2 text-small text-muted">
+              {{ 'dev-ui.preview.monochromeLabel' | transloco }}
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 03. Tokens & Typography -->
       <section class="border-b border-line py-8" aria-labelledby="sec-tokens">
         <div class="flex items-baseline gap-3">
-          <span class="text-slot text-muted">01</span>
+          <span class="text-hour text-muted">03</span>
           <h2 id="sec-tokens" class="text-title text-ink">
             {{ 'dev-ui.sections.tokens' | transloco }}
           </h2>
         </div>
 
-        <p class="mt-4 text-small font-semibold text-muted">
+        <p class="mt-4 text-small font-bold text-muted">
           {{ 'dev-ui.tokens.colors' | transloco }}
         </p>
-        <div class="mt-2 grid grid-cols-2 border-t border-l border-line sm:grid-cols-4 lg:grid-cols-7">
+        <div
+          class="mt-2 grid grid-cols-2 border-t border-l border-line sm:grid-cols-4 lg:grid-cols-6"
+        >
           @for (swatch of swatches; track swatch.name) {
             <div class="border-r border-b border-line bg-surface">
               <div
@@ -113,7 +324,7 @@ interface SampleBookingRow {
                 [style.background-color]="'var(' + swatch.token + ')'"
               >
                 <span
-                  class="text-small font-semibold tabular-nums"
+                  class="text-small font-bold tabular-nums"
                   [class.text-ink]="swatch.darkText"
                   [class.text-surface]="!swatch.darkText"
                 >
@@ -125,44 +336,64 @@ interface SampleBookingRow {
                 </span>
               </div>
               <div class="p-2">
-                <p class="text-small font-semibold text-ink">{{ swatch.name }}</p>
-                <p class="text-small tabular-nums text-muted">{{ swatch.hex }}</p>
+                <p class="text-small font-bold text-ink">{{ swatch.name }}</p>
+                <p class="text-small text-muted">{{ swatch.token }}</p>
               </div>
             </div>
           }
         </div>
 
-        <p class="mt-6 text-small font-semibold text-muted">
+        <p class="mt-6 text-small font-bold text-muted">
           {{ 'dev-ui.tokens.type' | transloco }}
         </p>
         <div class="mt-2 divide-y divide-line border border-line bg-surface">
-          <div class="grid gap-2 px-4 py-3 sm:grid-cols-[180px_1fr] sm:items-baseline">
-            <span class="text-small tabular-nums text-muted">text-display · 32/36 · 700</span>
-            <p class="text-display text-ink">{{ 'dev-ui.tokens.displaySample' | transloco }}</p>
+          <div class="grid gap-2 px-4 py-3 sm:grid-cols-[12.5rem_1fr] sm:items-baseline">
+            <span class="text-small text-muted">text-hero · 900 · w122</span>
+            <p class="text-hero text-ink">{{ 'dev-ui.tokens.heroSample' | transloco }}</p>
           </div>
-          <div class="grid gap-2 px-4 py-3 sm:grid-cols-[180px_1fr] sm:items-baseline">
-            <span class="text-small tabular-nums text-muted">text-title · 20/26 · 650</span>
+          <div class="grid gap-2 px-4 py-3 sm:grid-cols-[12.5rem_1fr] sm:items-baseline">
+            <span class="text-small text-muted">text-hero-long · 900 · w122</span>
+            <p class="text-hero-long text-ink">{{ 'dev-ui.tokens.heroLongSample' | transloco }}</p>
+          </div>
+          <div class="grid gap-2 px-4 py-3 sm:grid-cols-[12.5rem_1fr] sm:items-baseline">
+            <span class="text-small text-muted">text-title · 850 · w112</span>
             <p class="text-title text-ink">{{ 'dev-ui.tokens.titleSample' | transloco }}</p>
           </div>
-          <div class="grid gap-2 px-4 py-3 sm:grid-cols-[180px_1fr] sm:items-baseline">
-            <span class="text-small tabular-nums text-muted">text-slot · 18/22 · w88</span>
-            <p class="text-slot text-ink">{{ 'dev-ui.tokens.slotSample' | transloco }}</p>
+          <div class="grid gap-2 px-4 py-3 sm:grid-cols-[12.5rem_1fr] sm:items-baseline">
+            <span class="text-small text-muted">text-hour · 850 · w84</span>
+            <p class="text-hour text-ink">{{ 'dev-ui.tokens.hourSample' | transloco }}</p>
           </div>
-          <div class="grid gap-2 px-4 py-3 sm:grid-cols-[180px_1fr] sm:items-baseline">
-            <span class="text-small tabular-nums text-muted">text-body · 16/24 · 400</span>
+          <div class="grid gap-2 px-4 py-3 sm:grid-cols-[12.5rem_1fr] sm:items-baseline">
+            <span class="text-small text-muted">text-price · 800 · w100</span>
+            <p class="text-price text-ink">{{ 'dev-ui.tokens.priceSample' | transloco }}</p>
+          </div>
+          <div class="grid gap-2 px-4 py-3 sm:grid-cols-[12.5rem_1fr] sm:items-baseline">
+            <span class="text-small text-muted">text-lead · 850 · w100</span>
+            <p class="text-lead text-ink">{{ 'dev-ui.tokens.leadSample' | transloco }}</p>
+          </div>
+          <div class="grid gap-2 px-4 py-3 sm:grid-cols-[12.5rem_1fr] sm:items-baseline">
+            <span class="text-small text-muted">text-action · 800 · w100</span>
+            <p class="text-action text-ink">{{ 'dev-ui.tokens.actionSample' | transloco }}</p>
+          </div>
+          <div class="grid gap-2 px-4 py-3 sm:grid-cols-[12.5rem_1fr] sm:items-baseline">
+            <span class="text-small text-muted">text-tab · 750 · w100</span>
+            <p class="text-tab text-ink">{{ 'dev-ui.tokens.tabSample' | transloco }}</p>
+          </div>
+          <div class="grid gap-2 px-4 py-3 sm:grid-cols-[12.5rem_1fr] sm:items-baseline">
+            <span class="text-small text-muted">text-body · 400 · w100</span>
             <p class="text-body text-ink">{{ 'dev-ui.tokens.bodySample' | transloco }}</p>
           </div>
-          <div class="grid gap-2 px-4 py-3 sm:grid-cols-[180px_1fr] sm:items-baseline">
-            <span class="text-small tabular-nums text-muted">text-small · 14/20 · 450</span>
+          <div class="grid gap-2 px-4 py-3 sm:grid-cols-[12.5rem_1fr] sm:items-baseline">
+            <span class="text-small text-muted">text-small · 550 · w100</span>
             <p class="text-small text-muted">{{ 'dev-ui.tokens.smallSample' | transloco }}</p>
           </div>
         </div>
       </section>
 
-      <!-- 02. Buttons -->
+      <!-- 04. Buttons -->
       <section class="border-b border-line py-8" aria-labelledby="sec-buttons">
         <div class="flex items-baseline gap-3">
-          <span class="text-slot text-muted">02</span>
+          <span class="text-hour text-muted">04</span>
           <h2 id="sec-buttons" class="text-title text-ink">
             {{ 'dev-ui.sections.buttons' | transloco }}
           </h2>
@@ -190,10 +421,10 @@ interface SampleBookingRow {
         </div>
       </section>
 
-      <!-- 03. Form Fields -->
+      <!-- 05. Form Fields -->
       <section class="border-b border-line py-8" aria-labelledby="sec-fields">
         <div class="flex items-baseline gap-3">
-          <span class="text-slot text-muted">03</span>
+          <span class="text-hour text-muted">05</span>
           <h2 id="sec-fields" class="text-title text-ink">
             {{ 'dev-ui.sections.fields' | transloco }}
           </h2>
@@ -232,10 +463,7 @@ interface SampleBookingRow {
             [label]="'dev-ui.fields.sportLabel' | transloco"
             [help]="'dev-ui.fields.sportHelp' | transloco"
           >
-            <app-select
-              [options]="sportOptions()"
-              [(value)]="selectedSport"
-            />
+            <app-select [options]="sportOptions()" [(value)]="selectedSport" />
           </app-field>
 
           <div class="flex items-center">
@@ -248,49 +476,10 @@ interface SampleBookingRow {
         </div>
       </section>
 
-      <!-- 04. Date Strip & Slot Buttons -->
-      <section class="border-b border-line py-8" aria-labelledby="sec-slots">
-        <div class="flex items-baseline gap-3">
-          <span class="text-slot text-muted">04</span>
-          <h2 id="sec-slots" class="text-title text-ink">
-            {{ 'dev-ui.sections.slots' | transloco }}
-          </h2>
-        </div>
-
-        <div class="mt-4 space-y-4">
-          <app-date-strip [days]="sampleDays()" [(selectedDate)]="selectedDate" />
-
-          <div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-            @for (slot of sampleSlots; track slot.id) {
-              <app-slot-button
-                [timeLabel]="slot.time"
-                [priceCents]="slot.priceCents"
-                [courtLabel]="slot.courtKey | transloco"
-                [state]="slotState(slot)"
-                [showAlertAction]="slot.showAlert ?? false"
-                (selected)="toggleSlot(slot.id)"
-                (alertRequested)="requestAlert(slot)"
-              />
-            }
-          </div>
-
-          <p class="text-small text-muted" aria-live="polite">
-            @if (activeSlot(); as current) {
-              {{
-                'dev-ui.slots.selectedHint'
-                  | transloco: { time: current.time, court: (current.courtKey | transloco) }
-              }}
-            } @else {
-              {{ 'dev-ui.slots.noneSelected' | transloco }}
-            }
-          </p>
-        </div>
-      </section>
-
-      <!-- 05. Status Tags & Pipes -->
+      <!-- 06. Status Tags & Pipes -->
       <section class="border-b border-line py-8" aria-labelledby="sec-status">
         <div class="flex items-baseline gap-3">
-          <span class="text-slot text-muted">05</span>
+          <span class="text-hour text-muted">06</span>
           <h2 id="sec-status" class="text-title text-ink">
             {{ 'dev-ui.sections.status' | transloco }}
           </h2>
@@ -305,45 +494,45 @@ interface SampleBookingRow {
 
           <div class="grid gap-6 border-t border-line pt-4 sm:grid-cols-2">
             <div class="min-w-0">
-              <p class="text-small font-semibold break-words text-muted">
+              <p class="text-small font-bold break-words text-muted">
                 {{ 'dev-ui.status.moneyLabel' | transloco }}
               </p>
               <dl class="mt-2 divide-y divide-line border border-line">
                 <div class="flex flex-wrap items-baseline justify-between gap-2 px-3 py-2">
                   <dt class="text-small text-muted">{{ 'dev-ui.status.moneyShort' | transloco }}</dt>
-                  <dd class="text-slot text-ink">{{ 960000 | money }}</dd>
+                  <dd class="text-price text-ink">{{ 960000 | money }}</dd>
                 </div>
                 <div class="flex flex-wrap items-baseline justify-between gap-2 px-3 py-2">
                   <dt class="text-small text-muted">{{ 'dev-ui.status.moneyCurrency' | transloco }}</dt>
-                  <dd class="text-slot text-ink">{{ 960000 | money: 'currency' }}</dd>
+                  <dd class="text-price text-ink">{{ 960000 | money: 'currency' }}</dd>
                 </div>
                 <div class="flex flex-wrap items-baseline justify-between gap-2 px-3 py-2">
                   <dt class="text-small text-muted">{{ 'dev-ui.status.moneyCents' | transloco }}</dt>
-                  <dd class="text-slot text-ink">{{ 3200050 | money }}</dd>
+                  <dd class="text-price text-ink">{{ 3200050 | money }}</dd>
                 </div>
               </dl>
             </div>
 
             <div class="min-w-0">
-              <p class="text-small font-semibold break-words text-muted">
+              <p class="text-small font-bold break-words text-muted">
                 {{ 'dev-ui.status.timeLabel' | transloco }}
               </p>
               <dl class="mt-2 divide-y divide-line border border-line">
                 <div class="flex flex-wrap items-baseline justify-between gap-2 px-3 py-2">
                   <dt class="text-small text-muted">{{ 'dev-ui.status.timeDateTime' | transloco }}</dt>
-                  <dd class="text-small font-semibold tabular-nums text-ink">
+                  <dd class="text-small font-bold tabular-nums text-ink">
                     {{ sampleInstant | clubTime: clubTimeZone : 'datetime' }}
                   </dd>
                 </div>
                 <div class="flex flex-wrap items-baseline justify-between gap-2 px-3 py-2">
                   <dt class="text-small text-muted">{{ 'dev-ui.status.timeOnly' | transloco }}</dt>
-                  <dd class="text-slot text-ink">
+                  <dd class="text-hour text-ink">
                     {{ sampleInstant | clubTime: clubTimeZone : 'time' }}
                   </dd>
                 </div>
                 <div class="flex flex-wrap items-baseline justify-between gap-2 px-3 py-2">
                   <dt class="text-small text-muted">{{ 'dev-ui.status.timeShort' | transloco }}</dt>
-                  <dd class="text-small font-semibold tabular-nums text-ink">
+                  <dd class="text-small font-bold tabular-nums text-ink">
                     {{ sampleInstant | clubTime: clubTimeZone : 'shortDate' }}
                   </dd>
                 </div>
@@ -353,10 +542,10 @@ interface SampleBookingRow {
         </div>
       </section>
 
-      <!-- 06. Dialog, Drawer & Toasts -->
+      <!-- 07. Dialog, Drawer & Toasts -->
       <section class="border-b border-line py-8" aria-labelledby="sec-overlays">
         <div class="flex items-baseline gap-3">
-          <span class="text-slot text-muted">06</span>
+          <span class="text-hour text-muted">07</span>
           <h2 id="sec-overlays" class="text-title text-ink">
             {{ 'dev-ui.sections.overlays' | transloco }}
           </h2>
@@ -405,14 +594,14 @@ interface SampleBookingRow {
         >
           <div class="space-y-4">
             <div class="flex items-center justify-between border-b border-line pb-3">
-              <span class="text-slot text-ink">19:30 – 21:00</span>
+              <span class="text-hour text-ink">19:30 – 21:00</span>
               <app-status-tag bookingStatus="CONFIRMED" />
             </div>
 
             <dl class="divide-y divide-line border border-line">
               <div class="px-3 py-2.5">
                 <dt class="text-small text-muted">{{ 'dev-ui.table.colCourt' | transloco }}</dt>
-                <dd class="text-body font-semibold text-ink">
+                <dd class="text-body font-bold text-ink">
                   {{ 'dev-ui.overlays.drawerCourt' | transloco }}
                 </dd>
               </div>
@@ -424,7 +613,7 @@ interface SampleBookingRow {
               </div>
               <div class="px-3 py-2.5">
                 <dt class="text-small text-muted">{{ 'dev-ui.overlays.drawerBalance' | transloco }}</dt>
-                <dd class="text-slot text-ink">{{ 2240000 | money }}</dd>
+                <dd class="text-price text-ink">{{ 2240000 | money }}</dd>
               </div>
             </dl>
 
@@ -444,10 +633,10 @@ interface SampleBookingRow {
         </app-drawer>
       </section>
 
-      <!-- 07. Loading, Empty & Error States -->
+      <!-- 08. Loading, Empty & Error States -->
       <section class="border-b border-line py-8" aria-labelledby="sec-states">
         <div class="flex items-baseline gap-3">
-          <span class="text-slot text-muted">07</span>
+          <span class="text-hour text-muted">08</span>
           <h2 id="sec-states" class="text-title text-ink">
             {{ 'dev-ui.sections.states' | transloco }}
           </h2>
@@ -455,7 +644,7 @@ interface SampleBookingRow {
 
         <div class="mt-4 space-y-6">
           <div class="space-y-2">
-            <p class="text-small font-semibold text-muted">
+            <p class="text-small font-bold text-muted">
               {{ 'dev-ui.states.loadingHeading' | transloco }}
             </p>
             <app-skeleton variant="slot" [count]="4" />
@@ -463,6 +652,7 @@ interface SampleBookingRow {
 
           <div class="grid gap-4 lg:grid-cols-2">
             <app-empty-state
+              [sport]="previewSport()"
               [title]="'dev-ui.states.emptyTitle' | transloco"
               [description]="'dev-ui.states.emptyDescription' | transloco"
             >
@@ -487,10 +677,10 @@ interface SampleBookingRow {
         </div>
       </section>
 
-      <!-- 08. Data Table & Pagination -->
+      <!-- 09. Data Table & Pagination -->
       <section class="py-8" aria-labelledby="sec-table">
         <div class="flex items-baseline gap-3">
-          <span class="text-slot text-muted">08</span>
+          <span class="text-hour text-muted">09</span>
           <h2 id="sec-table" class="text-title text-ink">
             {{ 'dev-ui.sections.table' | transloco }}
           </h2>
@@ -505,13 +695,13 @@ interface SampleBookingRow {
             [emptyTitle]="'dev-ui.table.emptyFilter' | transloco"
           >
             <ng-template appTableCell="time" let-row>
-              <span class="text-slot text-ink">{{ row.time }}</span>
+              <span class="text-hour text-ink">{{ row.time }}</span>
             </ng-template>
             <ng-template appTableCell="court" let-row>
               {{ row.courtKey | transloco }}
             </ng-template>
             <ng-template appTableCell="deposit" let-row>
-              <span class="font-semibold tabular-nums">{{ row.depositCents | money }}</span>
+              <span class="font-bold tabular-nums">{{ row.depositCents | money }}</span>
             </ng-template>
             <ng-template appTableCell="status" let-row>
               <app-status-tag [bookingStatus]="row.status" />
@@ -536,28 +726,26 @@ export class DevUiComponent {
 
   protected readonly clubTimeZone = 'America/Argentina/Cordoba';
   protected readonly sampleInstant = '2027-01-10T22:30:00Z';
+  protected readonly allSports: readonly Sport[] = ['PADEL', 'FOOTBALL_5', 'TENNIS'];
 
   protected readonly swatches: readonly ColorSwatch[] = [
-    { name: 'bg', token: '--color-bg', hex: '#F4F6F5', contrastKey: 'dev-ui.tokens.swatchPage', darkText: true },
-    { name: 'surface', token: '--color-surface', hex: '#FFFFFF', contrastKey: 'dev-ui.tokens.swatchPanel', darkText: true },
-    { name: 'ink', token: '--color-ink', hex: '#12211D', contrast: '15.3', darkText: false },
-    { name: 'muted', token: '--color-muted', hex: '#50625C', contrast: '6.0', darkText: false },
-    { name: 'line', token: '--color-line', hex: '#CFD9D5', contrastKey: 'dev-ui.tokens.swatchGrid', darkText: true },
-    { name: 'control', token: '--color-control', hex: '#7C8D87', contrast: '3.5', darkText: true },
-    { name: 'court', token: '--color-court', hex: '#0A5FA8', contrast: '6.5', darkText: false },
-    {
-      name: 'court-strong',
-      token: '--color-court-strong',
-      hex: '#074579',
-      contrast: '9.8',
-      darkText: false,
-    },
-    { name: 'ball', token: '--color-ball', hex: '#D9F045', contrast: '13.1', darkText: true },
-    { name: 'turf', token: '--color-turf', hex: '#1C7048', contrast: '6.1', darkText: false },
-    { name: 'held', token: '--color-held', hex: '#FFF1D6', contrast: '5.8', darkText: true },
-    { name: 'warn', token: '--color-warn', hex: '#855300', contrast: '5.8', darkText: false },
-    { name: 'danger', token: '--color-danger', hex: '#B3261E', contrast: '6.5', darkText: false },
-    { name: 'taken', token: '--color-taken', hex: '#E6EBE9', contrast: '5.4', darkText: true },
+    { name: 'surface', token: '--color-surface', contrastKey: 'dev-ui.tokens.swatchPage', darkText: true },
+    { name: 'bg', token: '--color-bg', contrastKey: 'dev-ui.tokens.swatchPanel', darkText: true },
+    { name: 'ink', token: '--color-ink', contrast: '16.2', darkText: false },
+    { name: 'muted', token: '--color-muted', contrast: '6.6', darkText: false },
+    { name: 'line', token: '--color-line', contrastKey: 'dev-ui.tokens.swatchGrid', darkText: true },
+    { name: 'control', token: '--color-control', contrast: '3.9', darkText: true },
+    { name: 'court', token: '--color-court', contrast: '6.6', darkText: false },
+    { name: 'court-strong', token: '--color-court-strong', contrast: '10.6', darkText: false },
+    { name: 'ball', token: '--color-ball', contrast: '12.2', darkText: true },
+    { name: 'taken', token: '--color-taken', contrast: '5.7', darkText: true },
+    { name: 'turf', token: '--color-turf', contrast: '6.1', darkText: false },
+    { name: 'turf-strong', token: '--color-turf-strong', contrast: '9.5', darkText: false },
+    { name: 'clay', token: '--color-clay', contrast: '5.8', darkText: false },
+    { name: 'clay-strong', token: '--color-clay-strong', contrast: '9.1', darkText: false },
+    { name: 'held', token: '--color-held', contrast: '5.8', darkText: true },
+    { name: 'warn', token: '--color-warn', contrast: '5.8', darkText: false },
+    { name: 'danger', token: '--color-danger', contrast: '6.5', darkText: false },
   ];
 
   protected readonly bookingStatuses: readonly BookingStatus[] = [
@@ -569,14 +757,16 @@ export class DevUiComponent {
     'EXPIRED',
   ];
 
+  protected readonly previewSport = signal<Sport>('PADEL');
+  protected readonly selectedDate = signal('2027-01-10');
+  protected readonly selectedSlotId = signal<string | null>(DEFAULT_SLOT_BY_SPORT.PADEL);
+
   protected readonly demoBusy = signal(false);
   protected readonly nameValue = signal('');
   protected readonly emailValue = signal('ana@');
   protected readonly selectedSport = signal<string | null>('PADEL');
   protected readonly acceptedPolicy = signal(true);
 
-  protected readonly selectedDate = signal('2027-01-10');
-  protected readonly selectedSlotId = signal<string | null>('slot-1930');
   protected readonly dialogOpen = signal(false);
   protected readonly drawerOpen = signal(false);
   protected readonly retryCount = signal(0);
@@ -613,73 +803,61 @@ export class DevUiComponent {
       timeZone: this.clubTimeZone,
     });
 
-    return Array.from({ length: 9 }, (_, offset) => {
+    return Array.from({ length: 7 }, (_, offset) => {
       const date = new Date(base.getTime() + offset * 86_400_000);
       const iso = date.toISOString().slice(0, 10);
+      const rawWeekday = weekdayFmt.format(date).replace(/\.$/, '');
+      const weekdayLabel = rawWeekday.charAt(0).toUpperCase() + rawWeekday.slice(1);
       return {
         date: iso,
-        weekdayLabel: weekdayFmt.format(date).replace(/\.$/, ''),
+        weekdayLabel,
         dayNumber: String(10 + offset),
         monthLabel: monthFmt.format(date).replace(/\.$/, ''),
         isToday: offset === 0,
-        isTomorrow: offset === 1,
-        outsideWindow: offset >= 7,
       };
     });
   });
 
-  protected readonly sampleSlots: readonly SampleSlot[] = [
-    {
-      id: 'slot-1800',
-      time: '18:00',
-      courtKey: 'dev-ui.slots.court1',
-      priceCents: 2400000,
-      baseState: 'AVAILABLE',
-    },
-    {
-      id: 'slot-1930',
-      time: '19:30',
-      courtKey: 'dev-ui.slots.court1',
-      priceCents: 3200000,
-      baseState: 'AVAILABLE',
-    },
-    {
-      id: 'slot-2100',
-      time: '21:00',
-      courtKey: 'dev-ui.slots.court2',
-      priceCents: 3200000,
-      baseState: 'HELD',
-    },
-    {
-      id: 'slot-2230',
-      time: '22:30',
-      courtKey: 'dev-ui.slots.court2',
-      priceCents: 3200000,
-      baseState: 'TAKEN',
-      showAlert: false,
-    },
-    {
-      id: 'slot-2000',
-      time: '20:00',
-      courtKey: 'dev-ui.slots.court3',
-      priceCents: 4500000,
-      baseState: 'TAKEN',
-      showAlert: true,
-    },
-    {
-      id: 'slot-2130',
-      time: '21:30',
-      courtKey: 'dev-ui.slots.court3',
-      priceCents: 4500000,
-      baseState: 'AVAILABLE',
-    },
-  ];
+  protected readonly previewRows = computed(() => PREVIEW_ROWS_BY_SPORT[this.previewSport()]);
+
+  protected readonly selectedSlotContext = computed(() => {
+    const lang = this.locale.lang();
+    const localeTag = lang === 'en' ? 'en-US' : 'es-AR';
+    const chosenId = this.selectedSlotId();
+    if (!chosenId) {
+      return null;
+    }
+
+    for (const row of this.previewRows()) {
+      for (const slot of row.slots) {
+        if (slot.id === chosenId && slot.baseState === 'AVAILABLE') {
+          const date = new Date(`${this.selectedDate()}T15:00:00Z`);
+          const dayText = new Intl.DateTimeFormat(localeTag, {
+            weekday: 'long',
+            day: 'numeric',
+            timeZone: this.clubTimeZone,
+          }).format(date);
+          const deposit = Math.round(slot.priceCents * 0.3);
+          const balance = slot.priceCents - deposit;
+
+          return {
+            courtKey: slot.courtKey,
+            time: row.time,
+            dayText,
+            depositText: formatMoney(deposit),
+            balanceText: formatMoney(balance),
+          };
+        }
+      }
+    }
+    return null;
+  });
 
   protected readonly allRows: readonly SampleBookingRow[] = [
     {
       reference: 'K7M2QX9P',
       time: '18:00',
-      courtKey: 'dev-ui.slots.court1',
+      courtKey: 'dev-ui.preview.court1',
       player: 'Ana Pérez',
       depositCents: 720000,
       status: 'CONFIRMED',
@@ -687,7 +865,7 @@ export class DevUiComponent {
     {
       reference: 'M4N8RT2V',
       time: '19:30',
-      courtKey: 'dev-ui.slots.court1',
+      courtKey: 'dev-ui.preview.court1',
       player: 'Lucas Gómez',
       depositCents: 960000,
       status: 'PENDING_PAYMENT',
@@ -695,7 +873,7 @@ export class DevUiComponent {
     {
       reference: 'P9W3HK6D',
       time: '20:00',
-      courtKey: 'dev-ui.slots.court3',
+      courtKey: 'dev-ui.preview.court3',
       player: 'Martín Ruiz',
       depositCents: 1350000,
       status: 'COMPLETED',
@@ -703,7 +881,7 @@ export class DevUiComponent {
     {
       reference: 'Q2B5YF8L',
       time: '21:00',
-      courtKey: 'dev-ui.slots.court2',
+      courtKey: 'dev-ui.preview.court2',
       player: 'Sofía Díaz',
       depositCents: 960000,
       status: 'CANCELLED',
@@ -711,7 +889,7 @@ export class DevUiComponent {
     {
       reference: 'R6C9ZN4S',
       time: '21:30',
-      courtKey: 'dev-ui.slots.court3',
+      courtKey: 'dev-ui.preview.court3',
       player: 'Diego Torres',
       depositCents: 1350000,
       status: 'NO_SHOW',
@@ -719,7 +897,7 @@ export class DevUiComponent {
     {
       reference: 'T8J4VP7X',
       time: '22:30',
-      courtKey: 'dev-ui.slots.court2',
+      courtKey: 'dev-ui.preview.court2',
       player: 'Valentina Sosa',
       depositCents: 960000,
       status: 'EXPIRED',
@@ -727,7 +905,7 @@ export class DevUiComponent {
     {
       reference: 'W3K7LM5N',
       time: '16:30',
-      courtKey: 'dev-ui.slots.court1',
+      courtKey: 'dev-ui.preview.court1',
       player: 'Camila Vera',
       depositCents: 720000,
       status: 'CONFIRMED',
@@ -735,9 +913,9 @@ export class DevUiComponent {
     {
       reference: 'X5P2QR8T',
       time: '17:00',
-      courtKey: 'dev-ui.slots.court3',
+      courtKey: 'dev-ui.preview.court4',
       player: 'Nicolás Paz',
-      depositCents: 1080000,
+      depositCents: 840000,
       status: 'CONFIRMED',
     },
   ];
@@ -764,13 +942,17 @@ export class DevUiComponent {
     return this.allRows.slice(start, start + this.pageSize);
   });
 
-  protected readonly activeSlot = computed(
-    () => this.sampleSlots.find((s) => s.id === this.selectedSlotId()) ?? null,
-  );
-
   protected readonly trackBooking = (_index: number, row: SampleBookingRow) => row.reference;
 
-  protected slotState(slot: SampleSlot): SlotButtonState {
+  protected onPreviewSportChange(sport: Sport | null): void {
+    if (!sport) {
+      return;
+    }
+    this.previewSport.set(sport);
+    this.selectedSlotId.set(DEFAULT_SLOT_BY_SPORT[sport]);
+  }
+
+  protected slotState(slot: PreviewSlot): SlotButtonState {
     if (slot.baseState === 'AVAILABLE' && this.selectedSlotId() === slot.id) {
       return 'SELECTED';
     }
@@ -781,13 +963,19 @@ export class DevUiComponent {
     this.selectedSlotId.set(this.selectedSlotId() === id ? null : id);
   }
 
-  protected requestAlert(slot: SampleSlot): void {
+  protected requestAlert(time: string, slot: PreviewSlot): void {
     const court = this.transloco.translate(slot.courtKey);
-    const msg = this.transloco.translate('dev-ui.slots.alertRequested', {
-      time: slot.time,
-      court,
-    });
+    const msg = this.transloco.translate('dev-ui.preview.alertRequested', { time, court });
     this.toast.info(msg);
+  }
+
+  protected triggerPreviewBooking(ctx: { courtKey: string; time: string }): void {
+    const court = this.transloco.translate(ctx.courtKey);
+    const msg = this.transloco.translate('dev-ui.preview.bookingTriggered', {
+      court,
+      time: ctx.time,
+    });
+    this.toast.success(msg);
   }
 
   protected onNameInput(event: Event): void {
@@ -806,7 +994,14 @@ export class DevUiComponent {
           ? 'dev-ui.overlays.toastErrorMsg'
           : 'dev-ui.overlays.toastInfoMsg';
     const message = this.transloco.translate(key);
-    this.toast.show({ tone, message });
+
+    if (tone === 'success') {
+      this.toast.success(message);
+    } else if (tone === 'error') {
+      this.toast.error(message);
+    } else {
+      this.toast.info(message);
+    }
   }
 
   protected confirmDialog(): void {
@@ -816,6 +1011,6 @@ export class DevUiComponent {
 
   protected drawerAction(): void {
     this.drawerOpen.set(false);
-    this.showToast('info');
+    this.showToast('success');
   }
 }
