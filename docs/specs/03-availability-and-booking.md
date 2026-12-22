@@ -32,7 +32,7 @@
 
 **Repeated key while the first request is still with the provider.** The booking exists but has no checkout URL yet. The second request waits for it outside any transaction, 30 seconds at most, and gives the same answer as the first, also if that is `PAYMENT_PROVIDER_UNAVAILABLE`. It never creates a second booking or a second order.
 
-**Repeated key later.** The first answer is given again only while it is useful: the booking is confirmed (or later), or its hold is still valid. If the booking is `EXPIRED` or its hold ran out, the answer is `PAYMENT_PROVIDER_UNAVAILABLE`, even if the order appeared afterwards: nobody is sent to pay for a slot that is gone. After that error the client uses a new key.
+**Repeated key later.** The first answer is given again only while it is useful: the booking is confirmed (or later), or its hold is still valid. If the booking is `EXPIRED`, was cancelled before it was confirmed, or its hold ran out, the answer is `PAYMENT_PROVIDER_UNAVAILABLE`, even if the order appeared afterwards: nobody is sent to pay for a slot that is gone. After that error the client uses a new key.
 
 **Every** write that occupies a court takes that same lock first: online, manual, series, blocks and late payments. The lock puts them in a queue, so each one can clean up, check and write without surprises. The constraint is the guarantee if someone forgets the lock. Neither replaces the other.
 
