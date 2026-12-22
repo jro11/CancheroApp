@@ -44,12 +44,21 @@ class CreateBookingApiTest extends BookingScenario {
             assertThat(payment.amountCents()).isEqualTo(DEPOSIT);
             assertThat(payment.currency()).isEqualTo("ARS");
         });
-        assertThat(payments.checkouts).containsExactly(new CheckoutDetails("Cancha 1, 09/01 18:00",
+        assertThat(payments.checkouts).containsExactly(new CheckoutDetails("Seña Cancha 1, 09/01 18:00",
                 "ana@example.com", Duration.ofMinutes(10), answer.read("$.reference")));
         assertThat(events.of(BookingCreated.class)).singleElement().satisfies(event -> {
             assertThat(event.courtId()).isEqualTo(court);
             assertThat(event.localDate()).isEqualTo(TODAY.plusDays(1));
         });
+    }
+
+    @Test
+    void thePaymentPageSaysInTheLanguageOfTheBookingThatItIsADeposit() {
+        send(bookingRequest(UUID.randomUUID(), body(court, SIX_PM, "Ann", "ann@example.com")
+                .replace("\"locale\": \"es\"", "\"locale\": \"en\"")));
+
+        assertThat(payments.checkouts).extracting(CheckoutDetails::title)
+                .containsExactly("Deposit Cancha 1, 09/01 18:00");
     }
 
     @Test

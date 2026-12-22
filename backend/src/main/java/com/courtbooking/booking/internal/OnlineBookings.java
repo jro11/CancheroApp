@@ -22,7 +22,6 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.Locale;
 import java.util.Optional;
@@ -74,9 +73,6 @@ class OnlineBookings {
     private static final Duration LONGEST_WAIT_FOR_CHECKOUT = Duration.ofSeconds(30);
     private static final Duration BETWEEN_LOOKS = Duration.ofMillis(200);
 
-    /** Numbers and the name of the court only: it needs no translation. */
-    private static final DateTimeFormatter TITLE_TIME = DateTimeFormatter.ofPattern("dd/MM HH:mm");
-
     private final ClubDirectory directory;
     private final SlotCatalog catalog;
     private final PlayerTermsCalculator terms;
@@ -84,6 +80,7 @@ class OnlineBookings {
     private final BookingLifecycle lifecycle;
     private final CourtLock courtLock;
     private final Payments payments;
+    private final CheckoutTitles titles;
     private final ManageTokens tokens;
     private final SignedInUser signedInUser;
     private final Clock clock;
@@ -91,8 +88,8 @@ class OnlineBookings {
     private final SecureRandom random = new SecureRandom();
 
     OnlineBookings(ClubDirectory directory, SlotCatalog catalog, PlayerTermsCalculator terms, BookingStore store,
-            BookingLifecycle lifecycle, CourtLock courtLock, Payments payments, ManageTokens tokens,
-            SignedInUser signedInUser, Clock clock, PlatformTransactionManager transactionManager) {
+            BookingLifecycle lifecycle, CourtLock courtLock, Payments payments, CheckoutTitles titles,
+            ManageTokens tokens, SignedInUser signedInUser, Clock clock, PlatformTransactionManager transactionManager) {
         this.directory = directory;
         this.catalog = catalog;
         this.terms = terms;
@@ -100,6 +97,7 @@ class OnlineBookings {
         this.lifecycle = lifecycle;
         this.courtLock = courtLock;
         this.payments = payments;
+        this.titles = titles;
         this.tokens = tokens;
         this.signedInUser = signedInUser;
         this.clock = clock;
@@ -165,7 +163,8 @@ class OnlineBookings {
         String url;
         try {
             url = payments.checkout(paymentId, new CheckoutDetails(
-                    court.name() + ", " + TITLE_TIME.format(booking.startsAt().atZone(club.zone())),
+                    titles.of(booking.customer().locale(), court.name(),
+                            booking.startsAt().atZone(club.zone())),
                     booking.customer().email().toLowerCase(Locale.ROOT),
                     Duration.between(clock.instant(), booking.holdExpiresAt()),
                     booking.reference())).url();

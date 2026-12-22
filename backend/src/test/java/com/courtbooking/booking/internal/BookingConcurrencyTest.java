@@ -79,7 +79,7 @@ class BookingConcurrencyTest extends BookingScenario {
         UUID otherCourt = data.court(club).insert();
         CountDownLatch providerAnswers = new CountDownLatch(1);
         payments.onCheckout = details -> {
-            if (details.title().startsWith("Cancha 1,")) {
+            if (details.title().startsWith("Seña Cancha 1,")) {
                 awaitLatch(providerAnswers);
             }
         };
