@@ -188,7 +188,8 @@ class OnlineBookings {
     }
 
     /**
-     * The answer of the first request with this key. If that one is still with the provider,
+     * The answer of the first request with this key, while it is still useful: the booking was
+     * confirmed, or its hold is still valid. If the first request is still with the provider,
      * waits for it, holding no database connection between one look and the next.
      */
     private Held answerAgain(ClubInfo club, BookingStore.SameKey earlier) {
@@ -196,11 +197,16 @@ class OnlineBookings {
             throw new ApiException(ErrorCode.CONFLICT);
         }
         UUID id = earlier.booking().id();
-        long deadline = System.nanoTime() + LONGEST_WAIT_FOR_CHECKOUT.toNanos();
+        Instant deadline = clock.instant().plus(LONGEST_WAIT_FOR_CHECKOUT);
         while (true) {
-            // The booking first, the checkout second: a booking that is no longer pending
-            // and then has no checkout will never have one.
+            // The booking first, the checkout second: the first request stores its checkout
+            // before anything it does can change the booking.
             BookingRow booking = store.find(id).orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND));
+            boolean pending = booking.status() == BookingStatus.PENDING_PAYMENT;
+            // The payment may still get a checkout later, but nobody must pay for a dead booking.
+            if (booking.neverConfirmed() && (!pending || booking.holdRanOut(clock.instant()))) {
+                throw new ApiException(ErrorCode.PAYMENT_PROVIDER_UNAVAILABLE);
+            }
             Optional<String> url = payments.ofBooking(id).map(PaymentView::checkoutUrl);
             if (url.isPresent()) {
                 // A confirmed booking has no hold any more; this is the one the first answer gave.
@@ -209,8 +215,7 @@ class OnlineBookings {
                         : booking.createdAt().plus(holdOf(club));
                 return new Held(booking.reference(), tokens.of(id), url.get(), holdExpiresAt);
             }
-            if (booking.status() != BookingStatus.PENDING_PAYMENT || booking.holdRanOut(clock.instant())
-                    || System.nanoTime() >= deadline) {
+            if (!pending || !clock.instant().isBefore(deadline)) {
                 throw new ApiException(ErrorCode.PAYMENT_PROVIDER_UNAVAILABLE);
             }
             pause();

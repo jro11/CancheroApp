@@ -6,6 +6,8 @@ import static org.awaitility.Awaitility.await;
 import com.courtbooking.booking.BookingCancelled;
 import com.courtbooking.booking.BookingConfirmed;
 import com.courtbooking.booking.LatePaymentRefunded;
+import com.courtbooking.payment.RefundReason;
+import com.courtbooking.shared.CourtLock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
@@ -24,6 +26,9 @@ class BookingConcurrencyTest extends BookingScenario {
 
     @Autowired
     private BookingMaintenance maintenance;
+
+    @Autowired
+    private CourtLock courtLock;
 
     @RepeatedTest(10)
     void ac_03_01_fiftyRequestsForOneSlotSellItOnce() {
@@ -97,6 +102,73 @@ class BookingConcurrencyTest extends BookingScenario {
         }
         assertThat(repeated.get(30, TimeUnit.SECONDS)).allSatisfy(answer -> assertThat(answer.status())
                 .isEqualTo(201));
+    }
+
+    /** The clock stands still until the test moves it, so no real time has to pass. */
+    @Test
+    void ac_03_07_aRepeatedKeyStopsWaitingForTheCheckoutAfterThirtySeconds() throws Exception {
+        UUID key = UUID.randomUUID();
+        CountDownLatch providerAnswers = new CountDownLatch(1);
+        payments.onCheckout = details -> awaitLatch(providerAnswers);
+        CompletableFuture<Answer> first = CompletableFuture.supplyAsync(() -> book(key, court, SIX_PM));
+        try {
+            await().atMost(Duration.ofSeconds(10)).until(() -> !payments.checkouts.isEmpty());
+            CompletableFuture<Answer> repeated = CompletableFuture.supplyAsync(() -> book(key, court, SIX_PM));
+            await().atMost(Duration.ofSeconds(10)).until(() -> payments.lookups.get() > 0);
+
+            clock.advance(Duration.ofSeconds(29));
+            int looks = payments.lookups.get();
+            await().atMost(Duration.ofSeconds(10)).until(() -> payments.lookups.get() > looks + 1);
+            assertThat(repeated).isNotDone();
+            clock.advance(Duration.ofSeconds(1));
+
+            Answer gaveUp = repeated.get(10, TimeUnit.SECONDS);
+            assertThat(gaveUp.status()).isEqualTo(502);
+            assertThat(gaveUp.code()).isEqualTo("PAYMENT_PROVIDER_UNAVAILABLE");
+        } finally {
+            providerAnswers.countDown();
+        }
+        assertThat(first.get(10, TimeUnit.SECONDS).status()).isEqualTo(201);
+    }
+
+    /**
+     * A rival has inserted its booking and not committed yet. Without the court lock the
+     * late payment would not see it, fail on booking_no_overlap and be rolled back.
+     */
+    @Test
+    void ac_03_06_aLatePaymentWaitsForWhoeverHoldsTheCourt() throws Exception {
+        Held late = hold(SIX_PM);
+        clock.advance(Duration.ofMinutes(11));
+        maintenance.expireRunOutHolds();
+        CountDownLatch inserted = new CountDownLatch(1);
+        CountDownLatch commit = new CountDownLatch(1);
+        CompletableFuture<Void> rival = CompletableFuture.runAsync(() -> inTransaction(() -> {
+            courtLock.acquire(court);
+            data.booking(club, court).between(SIX_PM, SIX_PM.plus(Duration.ofMinutes(90))).insert();
+            inserted.countDown();
+            awaitLatch(commit);
+        }));
+        CompletableFuture<Void> approval;
+        try {
+            awaitLatch(inserted);
+            approval = CompletableFuture.runAsync(() -> approve(late.id()));
+            await().atMost(Duration.ofSeconds(10)).until(() -> waitingForALock() > 0);
+        } finally {
+            commit.countDown();
+        }
+        rival.get(10, TimeUnit.SECONDS);
+        approval.get(10, TimeUnit.SECONDS);
+
+        assertThat(status(late.id())).isEqualTo("EXPIRED");
+        assertThat(payments.refunds)
+                .containsExactly(new FakePayments.Refund(late.id(), RefundReason.LATE_PAYMENT));
+    }
+
+    private long waitingForALock() {
+        return jdbc.sql("""
+                SELECT count(*) FROM pg_stat_activity
+                WHERE wait_event_type = 'Lock' AND datname = current_database()
+                """).query(Long.class).single();
     }
 
     @RepeatedTest(5)

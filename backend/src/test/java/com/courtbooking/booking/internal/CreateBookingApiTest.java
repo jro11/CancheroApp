@@ -13,8 +13,11 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 import org.springframework.beans.factory.annotation.Autowired;
 
+// A repeated key waits by the clock of the application, which stands still here: fail, do not hang.
+@Timeout(30)
 class CreateBookingApiTest extends BookingScenario {
 
     private static final Instant SIX_PM = tomorrowAt("18:00");
@@ -121,6 +124,44 @@ class CreateBookingApiTest extends BookingScenario {
     }
 
     @Test
+    void ac_03_07_aRepeatedKeyNeverSendsThePlayerToPayForAnExpiredBooking() {
+        payments.providerIsDown();
+        UUID key = UUID.randomUUID();
+        book(key, court, SIX_PM);
+        payments.findsTheCheckoutLater(jdbc.sql("SELECT id FROM booking").query(UUID.class).single());
+
+        Answer again = book(key, court, SIX_PM);
+
+        assertThat(again.status()).isEqualTo(502);
+        assertThat(again.code()).isEqualTo("PAYMENT_PROVIDER_UNAVAILABLE");
+    }
+
+    @Test
+    void ac_03_07_aRepeatedKeyGetsTheCheckoutOfAPendingBookingOnlyWhileItsHoldIsValid() {
+        class ProcessDied extends Error {
+        }
+        payments.onCheckout = details -> {
+            throw new ProcessDied();
+        };
+        UUID key = UUID.randomUUID();
+        assertThatThrownBy(() -> onlineBookings.create(new OnlineBookings.Request(SLUG, key, court, SIX_PM,
+                "Ana Pérez", "ana@example.com", "+54 351 555 0000", "es"))).isInstanceOf(ProcessDied.class);
+        payments.findsTheCheckoutLater(jdbc.sql("SELECT id FROM booking").query(UUID.class).single());
+
+        clock.advance(Duration.ofMinutes(10).minusSeconds(1));
+        Answer held = book(key, court, SIX_PM);
+        clock.advance(Duration.ofSeconds(1));
+        Answer ranOut = book(key, court, SIX_PM);
+
+        assertThat(held.status()).isEqualTo(201);
+        assertThat(held.<String>read("$.checkoutUrl")).startsWith("/dev/checkout/");
+        assertThat(ranOut.status()).isEqualTo(502);
+        assertThat(ranOut.code()).isEqualTo("PAYMENT_PROVIDER_UNAVAILABLE");
+        // Nothing expired it yet: the answer comes from the end of the hold, not from the status.
+        assertThat(jdbc.sql("SELECT status FROM booking").query(String.class).single()).isEqualTo("PENDING_PAYMENT");
+    }
+
+    @Test
     void aStartOutsideAnyCalendarIsNotBookable() {
         String body = body(court, SIX_PM, "Ana", "ana@example.com")
                 .replace(SIX_PM.toString(), "+999999-01-01T18:00:00Z");
@@ -141,7 +182,11 @@ class CreateBookingApiTest extends BookingScenario {
                 book(key, otherCourt, SIX_PM),
                 book(key, court, tomorrowAt("19:30")),
                 send(bookingRequest(key, body(court, SIX_PM, "Ana Pérez", "other@example.com"))),
-                send(bookingRequest(key, body(court, SIX_PM, "Another Name", "ana@example.com"))));
+                send(bookingRequest(key, body(court, SIX_PM, "Another Name", "ana@example.com"))),
+                send(bookingRequest(key, body(court, SIX_PM, "Ana Pérez", "ana@example.com")
+                        .replace("555 0000", "555 0001"))),
+                send(bookingRequest(key, body(court, SIX_PM, "Ana Pérez", "ana@example.com")
+                        .replace("\"locale\": \"es\"", "\"locale\": \"en\""))));
 
         assertThat(others).allSatisfy(answer -> {
             assertThat(answer.status()).isEqualTo(409);

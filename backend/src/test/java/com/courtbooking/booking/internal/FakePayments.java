@@ -78,6 +78,12 @@ class FakePayments implements Payments {
         };
     }
 
+    /** As the reconciliation does when it finds the order whose answer was lost. */
+    void findsTheCheckoutLater(UUID bookingId) {
+        Payment payment = byBooking.get(bookingId);
+        payment.checkoutUrl = "/dev/checkout/" + payment.id;
+    }
+
     void markPaid(UUID bookingId) {
         byBooking.get(bookingId).status = PaymentStatus.PAID;
     }
