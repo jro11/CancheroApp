@@ -23,6 +23,7 @@ You may create and edit only these paths:
 1. Sending job, listeners for the events and all templates in both languages (HTML and text).
 2. .ics attachment.
 3. Tests against Mailpit in a container.
+4. Remove the tokens of finished messages (rule 10), with a test for each final status.
 
 ## Acceptance criteria
 

@@ -4,14 +4,14 @@
 
 ## Rules
 
-1. Emails are stored in lowercase and are unique. Passwords have 10 to 72 characters and are hashed with BCrypt.
+1. Emails are stored in lowercase and are unique. Passwords have 10 to 72 characters and are hashed with BCrypt, which reads at most 72 bytes: a letter like `ñ` takes two. A longer one is `VALIDATION_FAILED`.
 2. Registering logs the person in at once and sends a verification email. An unverified account can book; it cannot see earlier guest bookings or use slot alerts (spec 09).
 3. The session is a server-side session in PostgreSQL with an HttpOnly cookie. It lasts 30 days without activity. Logging in changes the session id.
 4. `getSession` always answers 200, also for guests, and sets the CSRF cookie. The frontend calls it once at startup.
 5. Tokens for verification (48 h) and password reset (1 h) are random, 32 bytes, single-use and stored as SHA-256. A new one invalidates the earlier ones of the same purpose.
 6. A password reset ends every other session of that user.
 7. Nothing reveals whether an email is registered, except registration itself: `forgotPassword` always answers 204, and a wrong email and a wrong password give the same `INVALID_CREDENTIALS` in a similar time.
-8. Limits: 10 failed logins per email and 30 per IP every 15 minutes; 5 registrations and 5 reset requests per IP every hour. Above that, `RATE_LIMITED`.
+8. Limits: 10 failed logins per email and 30 per IP every 15 minutes; 5 registrations and 5 reset requests per IP every hour. Above that, `RATE_LIMITED`. The limits hold with parallel requests too.
 9. Roles belong to a club: `OWNER` does everything; `STAFF` handles bookings and reads settings, but does not change settings, prices or team, and does not see statistics.
 10. Other modules ask `ClubAccess.require(clubId, role)`. If the user is not in the club: `NOT_FOUND`. If the role is not enough: `FORBIDDEN`.
 
