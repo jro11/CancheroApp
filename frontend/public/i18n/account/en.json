@@ -1,0 +1,18 @@
+{
+  "bookings": {
+    "title": "My bookings",
+    "heading": "My bookings"
+  },
+  "favorites": {
+    "title": "Favourite clubs",
+    "heading": "Favourite clubs"
+  },
+  "alerts": {
+    "title": "Slot alerts",
+    "heading": "Tell me if it frees up"
+  },
+  "profile": {
+    "title": "My profile",
+    "heading": "Account details"
+  }
+}

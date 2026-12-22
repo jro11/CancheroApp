@@ -1,0 +1,64 @@
+@theme {
+  /* Colors */
+  --color-bg: #F4F6F5;
+  --color-surface: #FFFFFF;
+  --color-ink: #12211D;
+  --color-muted: #50625C;
+  --color-line: #CFD9D5;
+  --color-control: #7C8D87;
+  --color-court: #0A5FA8;
+  --color-court-strong: #074579;
+  --color-ball: #D9F045;
+  --color-turf: #1C7048;
+  --color-warn: #855300;
+  --color-held: #FFF1D6;
+  --color-danger: #B3261E;
+  --color-taken: #E6EBE9;
+
+  /* Derived tints (no extra hex palette) */
+  --color-danger-tint: color-mix(in srgb, #B3261E 10%, #FFFFFF);
+  --color-turf-tint: color-mix(in srgb, #1C7048 10%, #FFFFFF);
+  --color-court-tint: color-mix(in srgb, #0A5FA8 8%, #FFFFFF);
+
+  /* Typography */
+  --font-sans: 'Archivo Variable', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+
+  /* Shape & elevation */
+  --radius-grid: 0px;
+  --radius-control: 4px;
+  --radius-dialog: 8px;
+  --shadow-float: 0 8px 24px color-mix(in srgb, #12211D 14%, transparent),
+    0 2px 6px color-mix(in srgb, #12211D 8%, transparent);
+}
+
+:root {
+  --color-ink-hover: color-mix(in srgb, var(--color-ink) 6%, transparent);
+  --color-backdrop: color-mix(in srgb, var(--color-ink) 48%, transparent);
+
+  /* Spacing (4px scale) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+
+  /* Layout */
+  --container-player: 1120px;
+  --touch-target: 44px;
+
+  /* Motion */
+  --motion-fast: 120ms;
+  --motion-base: 150ms;
+  --motion-slow: 180ms;
+  --motion-ease: cubic-bezier(0.2, 0, 0, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-fast: 0ms;
+    --motion-base: 0ms;
+    --motion-slow: 0ms;
+  }
+}

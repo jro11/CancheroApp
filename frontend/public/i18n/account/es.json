@@ -1,0 +1,18 @@
+{
+  "bookings": {
+    "title": "Mis reservas",
+    "heading": "Mis reservas"
+  },
+  "favorites": {
+    "title": "Clubes favoritos",
+    "heading": "Clubes favoritos"
+  },
+  "alerts": {
+    "title": "Alertas de horarios",
+    "heading": "Avisame si se libera"
+  },
+  "profile": {
+    "title": "Mi perfil",
+    "heading": "Datos de tu cuenta"
+  }
+}

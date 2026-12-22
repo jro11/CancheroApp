@@ -2,5 +2,111 @@
   "app": {
     "name": "Canchero",
     "tagline": "Book your court in a minute."
+  },
+  "a11y": {
+    "skipToContent": "Skip to content",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu",
+    "close": "Close",
+    "loading": "Loading",
+    "mainNavigation": "Main navigation",
+    "adminNavigation": "Club navigation",
+    "pagination": "Pagination",
+    "languageSelector": "Choose language"
+  },
+  "nav": {
+    "clubs": "Clubs",
+    "account": "My account",
+    "signIn": "Sign in",
+    "admin": "Club admin",
+    "demo": "Try demo",
+    "devUi": "UI kit"
+  },
+  "footer": {
+    "legalNavigation": "Legal links",
+    "privacy": "Privacy",
+    "terms": "Terms",
+    "regretButton": "Botón de arrepentimiento",
+    "copyright": "Canchero · Court booking"
+  },
+  "admin": {
+    "panelTitle": "Club panel",
+    "switchClub": "Switch club",
+    "viewPublicPage": "View public page",
+    "readOnly": "Read-only",
+    "chooseClubTitle": "Choose a club",
+    "chooseClubDescription": "Select the club you want to manage.",
+    "noClubsTitle": "You don't manage any club yet",
+    "noClubsDescription": "If you are part of a club team, ask the owner to add your email.",
+    "backToClubs": "Browse clubs",
+    "roles": {
+      "OWNER": "Owner",
+      "STAFF": "Staff"
+    },
+    "nav": {
+      "agenda": "Agenda",
+      "bookings": "Bookings",
+      "series": "Recurring bookings",
+      "stats": "Statistics",
+      "settings": "Settings",
+      "settingsClub": "Club & policy",
+      "settingsCourts": "Courts",
+      "settingsHours": "Opening hours",
+      "settingsPrices": "Prices",
+      "settingsTeam": "Team"
+    }
+  },
+  "ui": {
+    "retry": "Try again",
+    "cancel": "Cancel",
+    "confirm": "Confirm",
+    "previous": "Previous",
+    "next": "Next",
+    "selectPlaceholder": "Choose an option",
+    "required": "Required",
+    "emptyDefaultTitle": "No data yet",
+    "errorDefaultTitle": "We couldn't load this section",
+    "pageSummary": "{{from}}–{{to}} of {{total}}",
+    "pageNumber": "Page {{current}} of {{total}}",
+    "slot": {
+      "available": "Available",
+      "selected": "Selected",
+      "held": "Being booked",
+      "taken": "Taken",
+      "notifyMe": "Tell me"
+    },
+    "dateStrip": {
+      "label": "Choose a day",
+      "today": "Today",
+      "tomorrow": "Tomorrow",
+      "outsideWindow": "Not open"
+    },
+    "status": {
+      "PENDING_PAYMENT": "Paying",
+      "CONFIRMED": "Confirmed",
+      "COMPLETED": "Completed",
+      "NO_SHOW": "No-show",
+      "CANCELLED": "Cancelled",
+      "EXPIRED": "Expired"
+    },
+    "placeholder": {
+      "badge": "Screen in progress",
+      "description": "This route is registered and ready for its feature implementation."
+    }
+  },
+  "errors": {
+    "network": "We couldn't connect. Check your connection and try again."
+  },
+  "notFound": {
+    "title": "Page not found",
+    "heading": "We couldn't find that page",
+    "description": "The link may be mistyped or no longer available.",
+    "action": "Browse clubs"
+  },
+  "lang": {
+    "es": "ES",
+    "en": "EN",
+    "esFull": "Español",
+    "enFull": "English"
   }
 }

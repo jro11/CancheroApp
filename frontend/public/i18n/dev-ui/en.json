@@ -1,0 +1,109 @@
+{
+  "title": "Design system",
+  "eyebrow": "Development only · /dev/ui",
+  "heading": "Canchero Design System",
+  "subtitle": "A court at night: calm surroundings, sharp lines, one lit focus. Every shared component in all its states.",
+  "sections": {
+    "tokens": "Tokens & typography",
+    "buttons": "Buttons",
+    "fields": "Form fields",
+    "slots": "Date strip & time slots",
+    "status": "Status tags & pipes",
+    "overlays": "Dialog, drawer & toasts",
+    "states": "Loading, empty & error states",
+    "table": "Data table & pagination"
+  },
+  "tokens": {
+    "colors": "Contrast-verified palette",
+    "swatchPage": "Page",
+    "swatchPanel": "Panel",
+    "swatchGrid": "Grid",
+    "type": "Type scale (Archivo Variable)",
+    "displaySample": "Club General Paz",
+    "titleSample": "Today's time slots",
+    "slotSample": "19:30 · $ 32.000",
+    "bodySample": "Pick an available time slot and pay the deposit to secure your court.",
+    "smallSample": "You can cancel with a full refund until Saturday, January 9, 19:30."
+  },
+  "buttons": {
+    "primary": "Pay $ 9.600 deposit",
+    "secondary": "View details",
+    "quiet": "Cancel",
+    "danger": "Cancel booking",
+    "busy": "Processing payment",
+    "disabled": "Unavailable",
+    "toggleBusy": "Toggle busy state"
+  },
+  "fields": {
+    "nameLabel": "Full name",
+    "namePlaceholder": "Ana Pérez",
+    "nameHelp": "Used to register your booking at the club desk.",
+    "emailLabel": "Email",
+    "emailPlaceholder": "ana@example.com",
+    "emailError": "Enter a valid email to receive your confirmation.",
+    "sportLabel": "Sport",
+    "sportHelp": "Choose a sport using the keyboard or pointer.",
+    "sportPadel": "Padel",
+    "sportFootball5": "5-a-side football",
+    "sportTennis": "Tennis",
+    "termsLabel": "I accept the club's cancellation policy",
+    "termsHelp": "Full refund when cancelled at least 24 hours ahead.",
+    "selectedSport": "Selected: {{sport}}"
+  },
+  "slots": {
+    "selectedHint": "Selected time slot: {{time}} · {{court}}",
+    "noneSelected": "Pick an available slot to light it up in ball yellow.",
+    "alertRequested": "We'll let you know if {{time}} on {{court}} frees up.",
+    "court1": "Court 1 · Padel",
+    "court2": "Court 2 · Padel",
+    "court3": "5-a-side football"
+  },
+  "status": {
+    "moneyLabel": "Amounts (MoneyPipe)",
+    "moneyShort": "Short",
+    "moneyCurrency": "With currency",
+    "moneyCents": "With cents",
+    "timeLabel": "Times in club time zone (America/Argentina/Cordoba)",
+    "timeDateTime": "Date and time",
+    "timeOnly": "Time",
+    "timeShort": "Short date"
+  },
+  "overlays": {
+    "openDialog": "Open confirmation dialog",
+    "openDrawer": "Open booking drawer",
+    "toastSuccess": "Success toast",
+    "toastError": "Error toast",
+    "toastInfo": "Info toast",
+    "dialogTitle": "Cancel booking K7M2QX9P",
+    "dialogDescription": "If you cancel now we will refund the full $ 9.600 deposit to your original payment method.",
+    "dialogBody": "The 19:30 slot on Court 1 becomes available again right away.",
+    "dialogConfirm": "Yes, cancel booking",
+    "drawerTitle": "Booking K7M2QX9P",
+    "drawerCourt": "Court 1 · Indoor padel",
+    "drawerCustomer": "Ana Pérez · +54 351 555 0100",
+    "drawerBalance": "Balance paid at the club",
+    "drawerNotes": "Bringing new balls.",
+    "drawerAction": "Mark balance paid",
+    "toastSuccessMsg": "Deposit paid. Your court is confirmed.",
+    "toastErrorMsg": "Someone just booked that time slot. Pick another one.",
+    "toastInfoMsg": "Today's availability was refreshed."
+  },
+  "states": {
+    "loadingHeading": "Loading (Skeleton)",
+    "emptyTitle": "No time slots for this day",
+    "emptyDescription": "The club is closed on Mondays. Try Tuesday 12.",
+    "emptyAction": "Go to next open day",
+    "errorTitle": "We couldn't load time slots",
+    "errorMessage": "Check your connection and try again.",
+    "retryCount": "Retries: {{count}}"
+  },
+  "table": {
+    "caption": "Today's bookings",
+    "colTime": "Time",
+    "colCourt": "Court",
+    "colPlayer": "Player",
+    "colDeposit": "Deposit",
+    "colStatus": "Status",
+    "emptyFilter": "No bookings on this page."
+  }
+}

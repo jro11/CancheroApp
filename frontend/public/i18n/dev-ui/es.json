@@ -1,0 +1,109 @@
+{
+  "title": "Sistema de diseño",
+  "eyebrow": "Solo desarrollo · /dev/ui",
+  "heading": "Sistema de diseño Canchero",
+  "subtitle": "La cancha de noche: fondo calmo, líneas netas, un solo foco encendido. Todos los componentes en sus estados.",
+  "sections": {
+    "tokens": "Tokens y tipografía",
+    "buttons": "Botones",
+    "fields": "Campos de formulario",
+    "slots": "Franja de días y horarios",
+    "status": "Etiquetas de estado y pipes",
+    "overlays": "Diálogo, panel lateral y avisos",
+    "states": "Estados de carga, vacío y error",
+    "table": "Tabla de datos y paginación"
+  },
+  "tokens": {
+    "colors": "Paleta con contraste verificado",
+    "swatchPage": "Página",
+    "swatchPanel": "Panel",
+    "swatchGrid": "Línea",
+    "type": "Escala tipográfica (Archivo Variable)",
+    "displaySample": "Club General Paz",
+    "titleSample": "Horarios para hoy",
+    "slotSample": "19:30 · $ 32.000",
+    "bodySample": "Elegí un horario disponible y pagá la seña para asegurar tu cancha.",
+    "smallSample": "Podés cancelar con devolución hasta el sábado 9 a las 19:30."
+  },
+  "buttons": {
+    "primary": "Pagar seña de $ 9.600",
+    "secondary": "Ver detalles",
+    "quiet": "Cancelar",
+    "danger": "Cancelar reserva",
+    "busy": "Procesando pago",
+    "disabled": "No disponible",
+    "toggleBusy": "Probar estado ocupado"
+  },
+  "fields": {
+    "nameLabel": "Nombre y apellido",
+    "namePlaceholder": "Ana Pérez",
+    "nameHelp": "Lo usamos para anotarte en la planilla del club.",
+    "emailLabel": "Email",
+    "emailPlaceholder": "ana@ejemplo.com",
+    "emailError": "Ingresá un email válido para recibir tu comprobante.",
+    "sportLabel": "Deporte",
+    "sportHelp": "Elegí el deporte con el teclado o haciendo clic.",
+    "sportPadel": "Pádel",
+    "sportFootball5": "Fútbol 5",
+    "sportTennis": "Tenis",
+    "termsLabel": "Acepto la política de cancelación del club",
+    "termsHelp": "Devolución total si cancelás hasta 24 horas antes.",
+    "selectedSport": "Elegiste: {{sport}}"
+  },
+  "slots": {
+    "selectedHint": "Horario elegido: {{time}} · {{court}}",
+    "noneSelected": "Elegí un horario disponible para encender el foco en amarillo pelota.",
+    "alertRequested": "Te avisamos si se libera {{time}} en {{court}}.",
+    "court1": "Cancha 1 · Pádel",
+    "court2": "Cancha 2 · Pádel",
+    "court3": "Fútbol 5"
+  },
+  "status": {
+    "moneyLabel": "Importes (MoneyPipe)",
+    "moneyShort": "Corto",
+    "moneyCurrency": "Con moneda",
+    "moneyCents": "Con centavos",
+    "timeLabel": "Horarios en zona del club (America/Argentina/Cordoba)",
+    "timeDateTime": "Fecha y hora",
+    "timeOnly": "Hora",
+    "timeShort": "Fecha corta"
+  },
+  "overlays": {
+    "openDialog": "Abrir diálogo de confirmación",
+    "openDrawer": "Abrir panel lateral de reserva",
+    "toastSuccess": "Aviso de éxito",
+    "toastError": "Aviso de error",
+    "toastInfo": "Aviso informativo",
+    "dialogTitle": "Cancelar reserva K7M2QX9P",
+    "dialogDescription": "Si cancelás ahora te devolvemos la seña completa de $ 9.600 al medio de pago original.",
+    "dialogBody": "El horario de las 19:30 en Cancha 1 vuelve a quedar disponible de inmediato.",
+    "dialogConfirm": "Sí, cancelar reserva",
+    "drawerTitle": "Reserva K7M2QX9P",
+    "drawerCourt": "Cancha 1 · Pádel cubierta",
+    "drawerCustomer": "Ana Pérez · +54 351 555 0100",
+    "drawerBalance": "Saldo a pagar en el club",
+    "drawerNotes": "Trae pelotas nuevas.",
+    "drawerAction": "Registrar saldo cobrado",
+    "toastSuccessMsg": "Seña pagada. Tu cancha ya quedó confirmada.",
+    "toastErrorMsg": "Alguien reservó ese horario recién. Elegí otro.",
+    "toastInfoMsg": "Actualizamos la disponibilidad del día."
+  },
+  "states": {
+    "loadingHeading": "Cargando (Skeleton)",
+    "emptyTitle": "No hay turnos para este día",
+    "emptyDescription": "El club está cerrado los lunes. Probá con el martes 12.",
+    "emptyAction": "Ir al próximo día abierto",
+    "errorTitle": "No pudimos cargar los horarios",
+    "errorMessage": "Revisá tu conexión y volvé a intentar.",
+    "retryCount": "Reintentos: {{count}}"
+  },
+  "table": {
+    "caption": "Reservas del día",
+    "colTime": "Horario",
+    "colCourt": "Cancha",
+    "colPlayer": "Jugador",
+    "colDeposit": "Seña",
+    "colStatus": "Estado",
+    "emptyFilter": "No hay reservas en esta página."
+  }
+}

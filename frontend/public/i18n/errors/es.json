@@ -1,0 +1,22 @@
+{
+  "VALIDATION_FAILED": "Revisá los datos marcados y probá de nuevo.",
+  "UNAUTHENTICATED": "Tenés que iniciar sesión para continuar.",
+  "FORBIDDEN": "No tenés permiso para hacer esto.",
+  "NOT_FOUND": "No encontramos lo que buscabas.",
+  "CONFLICT": "Hubo un cambio recién. Actualizá e intentá de nuevo.",
+  "RATE_LIMITED": "Hiciste demasiados intentos seguidos. Esperá unos minutos y probá de nuevo.",
+  "INTERNAL_ERROR": "Algo falló de nuestro lado. Probá de nuevo en un momento.",
+  "EMAIL_ALREADY_REGISTERED": "Ya existe una cuenta con ese email. Iniciá sesión o recuperá tu clave.",
+  "INVALID_CREDENTIALS": "El email o la clave no coinciden. Revisalos y probá de nuevo.",
+  "TOKEN_INVALID": "El enlace venció o ya fue usado. Pedí uno nuevo.",
+  "EMAIL_NOT_VERIFIED": "Confirmá tu email primero para usar esta función.",
+  "SLOT_TAKEN": "Alguien reservó ese horario recién. Elegí otro.",
+  "SLOT_NOT_BOOKABLE": "Ese horario no se puede reservar. Elegí otro disponible.",
+  "OUTSIDE_BOOKING_WINDOW": "Ese día todavía no está habilitado para reservar. Elegí una fecha más cercana.",
+  "CANCELLATION_NOT_ALLOWED": "Ya no se puede cancelar esta reserva.",
+  "INVALID_STATUS_TRANSITION": "No se puede cambiar la reserva a ese estado.",
+  "SERIES_CONFLICT": "Algunos horarios del turno fijo ya están ocupados. Revisá los choques o creá los demás.",
+  "PAYMENT_PROVIDER_UNAVAILABLE": "No pudimos conectar con el medio de pago. Probá de nuevo en unos minutos.",
+  "LAST_OWNER": "El club necesita al menos un dueño. Agregá otro antes de quitar este.",
+  "USER_NOT_FOUND": "No encontramos una cuenta registrada con ese email."
+}

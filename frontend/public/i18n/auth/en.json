@@ -1,0 +1,22 @@
+{
+  "login": {
+    "title": "Sign in",
+    "heading": "Sign in to your account"
+  },
+  "register": {
+    "title": "Create account",
+    "heading": "Create your account"
+  },
+  "forgotPassword": {
+    "title": "Forgot password",
+    "heading": "Reset your password"
+  },
+  "resetPassword": {
+    "title": "Set new password",
+    "heading": "Choose a new password"
+  },
+  "verifyEmail": {
+    "title": "Verify email",
+    "heading": "Email verification"
+  }
+}

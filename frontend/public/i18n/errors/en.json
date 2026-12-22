@@ -1,0 +1,22 @@
+{
+  "VALIDATION_FAILED": "Check the highlighted fields and try again.",
+  "UNAUTHENTICATED": "Sign in to continue.",
+  "FORBIDDEN": "You don't have permission to do that.",
+  "NOT_FOUND": "We couldn't find what you were looking for.",
+  "CONFLICT": "Something just changed. Refresh and try again.",
+  "RATE_LIMITED": "Too many attempts in a row. Wait a few minutes and try again.",
+  "INTERNAL_ERROR": "Something went wrong on our side. Try again in a moment.",
+  "EMAIL_ALREADY_REGISTERED": "An account with that email already exists. Sign in or reset your password.",
+  "INVALID_CREDENTIALS": "The email or password doesn't match. Check them and try again.",
+  "TOKEN_INVALID": "That link expired or was already used. Request a new one.",
+  "EMAIL_NOT_VERIFIED": "Verify your email first to use this feature.",
+  "SLOT_TAKEN": "Someone just booked that time slot. Pick another one.",
+  "SLOT_NOT_BOOKABLE": "That time slot can't be booked. Pick another available one.",
+  "OUTSIDE_BOOKING_WINDOW": "That date isn't open for booking yet. Pick an earlier date.",
+  "CANCELLATION_NOT_ALLOWED": "This booking can no longer be cancelled.",
+  "INVALID_STATUS_TRANSITION": "This booking can't be moved to that status.",
+  "SERIES_CONFLICT": "Some dates in the recurring booking are already taken. Review the clashes or create the rest.",
+  "PAYMENT_PROVIDER_UNAVAILABLE": "We couldn't reach the payment provider. Try again in a few minutes.",
+  "LAST_OWNER": "The club needs at least one owner. Add another before removing this one.",
+  "USER_NOT_FOUND": "We couldn't find an account registered with that email."
+}

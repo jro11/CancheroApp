@@ -1,0 +1,22 @@
+{
+  "club": {
+    "title": "Configuración del club",
+    "heading": "Datos y política del club"
+  },
+  "courts": {
+    "title": "Canchas",
+    "heading": "Canchas del club"
+  },
+  "hours": {
+    "title": "Horarios",
+    "heading": "Horarios de apertura"
+  },
+  "prices": {
+    "title": "Precios",
+    "heading": "Reglas de precios"
+  },
+  "team": {
+    "title": "Equipo",
+    "heading": "Equipo del club"
+  }
+}

@@ -2,5 +2,111 @@
   "app": {
     "name": "Canchero",
     "tagline": "Reservá tu cancha en un minuto."
+  },
+  "a11y": {
+    "skipToContent": "Saltar al contenido",
+    "openMenu": "Abrir menú",
+    "closeMenu": "Cerrar menú",
+    "close": "Cerrar",
+    "loading": "Cargando",
+    "mainNavigation": "Navegación principal",
+    "adminNavigation": "Navegación del club",
+    "pagination": "Paginación",
+    "languageSelector": "Elegir idioma"
+  },
+  "nav": {
+    "clubs": "Clubes",
+    "account": "Mi cuenta",
+    "signIn": "Ingresar",
+    "admin": "Panel del club",
+    "demo": "Probar demo",
+    "devUi": "Diseño UI"
+  },
+  "footer": {
+    "legalNavigation": "Enlaces legales",
+    "privacy": "Privacidad",
+    "terms": "Términos",
+    "regretButton": "Botón de arrepentimiento",
+    "copyright": "Canchero · Reservas de canchas"
+  },
+  "admin": {
+    "panelTitle": "Panel del club",
+    "switchClub": "Cambiar club",
+    "viewPublicPage": "Ver página pública",
+    "readOnly": "Solo lectura",
+    "chooseClubTitle": "Elegí un club",
+    "chooseClubDescription": "Seleccioná el club que querés administrar.",
+    "noClubsTitle": "Todavía no administrás ningún club",
+    "noClubsDescription": "Si sos parte del equipo de un club, pedile al dueño que te agregue con tu email.",
+    "backToClubs": "Ver clubes",
+    "roles": {
+      "OWNER": "Dueño",
+      "STAFF": "Equipo"
+    },
+    "nav": {
+      "agenda": "Agenda",
+      "bookings": "Reservas",
+      "series": "Turnos fijos",
+      "stats": "Estadísticas",
+      "settings": "Configuración",
+      "settingsClub": "Club y política",
+      "settingsCourts": "Canchas",
+      "settingsHours": "Horarios",
+      "settingsPrices": "Precios",
+      "settingsTeam": "Equipo"
+    }
+  },
+  "ui": {
+    "retry": "Reintentar",
+    "cancel": "Cancelar",
+    "confirm": "Confirmar",
+    "previous": "Anterior",
+    "next": "Siguiente",
+    "selectPlaceholder": "Elegí una opción",
+    "required": "Obligatorio",
+    "emptyDefaultTitle": "Todavía no hay datos",
+    "errorDefaultTitle": "No pudimos cargar esta sección",
+    "pageSummary": "{{from}}–{{to}} de {{total}}",
+    "pageNumber": "Página {{current}} de {{total}}",
+    "slot": {
+      "available": "Disponible",
+      "selected": "Seleccionado",
+      "held": "Reservándose",
+      "taken": "Ocupado",
+      "notifyMe": "Avisame"
+    },
+    "dateStrip": {
+      "label": "Elegir día",
+      "today": "Hoy",
+      "tomorrow": "Mañana",
+      "outsideWindow": "Sin abrir"
+    },
+    "status": {
+      "PENDING_PAYMENT": "Pagando",
+      "CONFIRMED": "Confirmada",
+      "COMPLETED": "Completada",
+      "NO_SHOW": "Ausente",
+      "CANCELLED": "Cancelada",
+      "EXPIRED": "Vencida"
+    },
+    "placeholder": {
+      "badge": "Pantalla en preparación",
+      "description": "Esta ruta ya está registrada y lista para su implementación."
+    }
+  },
+  "errors": {
+    "network": "No pudimos conectarnos. Revisá tu conexión y probá de nuevo."
+  },
+  "notFound": {
+    "title": "Página no encontrada",
+    "heading": "No encontramos esta página",
+    "description": "El enlace puede estar mal escrito o ya no existir.",
+    "action": "Ver clubes"
+  },
+  "lang": {
+    "es": "ES",
+    "en": "EN",
+    "esFull": "Español",
+    "enFull": "English"
   }
 }
