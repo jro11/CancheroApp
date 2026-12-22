@@ -4,8 +4,9 @@ import {
   CdkOverlayOrigin,
   ConnectedPosition,
 } from '@angular/cdk/overlay';
-import { DOCUMENT } from '@angular/common';
 import {
+  afterNextRender,
+  afterRenderEffect,
   ChangeDetectionStrategy,
   Component,
   computed,
@@ -13,12 +14,14 @@ import {
   effect,
   ElementRef,
   inject,
+  Injector,
   input,
   model,
   signal,
   viewChild,
 } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { OverlayLayerHandle, OverlayStackService } from '../../../core/ui/overlay-stack.service';
 import { FieldComponent } from '../field/field.component';
 
 export interface SelectOption<T = string> {
@@ -100,11 +103,16 @@ let nextSelectId = 0;
               [value]="option.value"
               [label]="option.label"
               [disabled]="option.disabled ?? false"
-              class="flex min-h-[44px] cursor-pointer items-center justify-between gap-2 px-3 py-2 text-[1rem] leading-6 text-ink transition-colors duration-[var(--motion-fast)] hover:bg-bg focus-visible:bg-court-tint focus-visible:outline-none aria-disabled:cursor-not-allowed aria-disabled:text-muted aria-disabled:opacity-60 aria-selected:bg-court-tint aria-selected:font-semibold aria-selected:text-court-strong"
+              class="flex min-h-[44px] cursor-pointer items-center justify-between gap-2 px-3 py-2 text-body text-ink transition-colors duration-[var(--motion-fast)] hover:bg-bg focus-visible:bg-court-tint focus-visible:outline-none aria-disabled:cursor-not-allowed aria-disabled:text-muted aria-disabled:opacity-60 aria-selected:bg-court-tint aria-selected:font-semibold aria-selected:text-court-strong"
             >
               <span class="truncate">{{ option.label }}</span>
               @if (value() === option.value) {
-                <svg aria-hidden="true" class="h-4 w-4 shrink-0 text-court" viewBox="0 0 16 16" fill="none">
+                <svg
+                  aria-hidden="true"
+                  class="h-4 w-4 shrink-0 text-court"
+                  viewBox="0 0 16 16"
+                  fill="none"
+                >
                   <path
                     d="M3.5 8.5L6.5 11.5L12.5 4.5"
                     stroke="currentColor"
@@ -121,13 +129,12 @@ let nextSelectId = 0;
   `,
 })
 export class SelectComponent<T = string> {
-  private readonly document = inject(DOCUMENT);
+  private readonly overlayStack = inject(OverlayStackService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly injector = inject(Injector);
   private readonly field = inject(FieldComponent, { optional: true });
   private readonly triggerBtn = viewChild<ElementRef<HTMLButtonElement>>('triggerBtn');
   private readonly listbox = viewChild<Listbox<T>>('listbox');
-
-  private escapeListener: ((event: KeyboardEvent) => void) | null = null;
 
   private readonly uid = ++nextSelectId;
   protected readonly listboxId = `canchero-listbox-${this.uid}`;
@@ -142,6 +149,9 @@ export class SelectComponent<T = string> {
 
   protected readonly open = signal(false);
   protected readonly panelWidth = signal<number>(240);
+
+  private layerHandle: OverlayLayerHandle | null = null;
+  private focusScheduled = false;
 
   protected readonly controlId = computed(
     () => this.id() || this.field?.controlId() || `canchero-select-${this.uid}`,
@@ -181,7 +191,7 @@ export class SelectComponent<T = string> {
       : 'border-control focus:border-court';
 
     return [
-      'flex min-h-[44px] w-full items-center justify-between gap-2 rounded-[var(--radius-control)] border bg-surface px-3 py-2.5 text-left text-[1rem] leading-6 text-ink',
+      'flex min-h-[44px] w-full items-center justify-between gap-2 rounded-[var(--radius-control)] border bg-surface px-3 py-2.5 text-left text-body text-ink',
       'transition-[border-color,background-color] duration-[var(--motion-fast)] ease-[var(--motion-ease)]',
       'disabled:cursor-not-allowed disabled:bg-taken disabled:text-muted',
       borderClass,
@@ -190,26 +200,36 @@ export class SelectComponent<T = string> {
 
   constructor() {
     effect(() => {
-      if (this.open()) {
-        if (!this.escapeListener) {
-          this.escapeListener = (event: KeyboardEvent) => {
-            if (event.key === 'Escape') {
-              event.preventDefault();
-              this.close(true);
-            }
-          };
-          this.document.addEventListener('keydown', this.escapeListener);
-        }
-      } else if (this.escapeListener) {
-        this.document.removeEventListener('keydown', this.escapeListener);
-        this.escapeListener = null;
+      const isOpen = this.open();
+      if (isOpen && !this.layerHandle) {
+        this.layerHandle = this.overlayStack.push({
+          lockScroll: false,
+          restoreFocusTo: this.triggerBtn()?.nativeElement ?? null,
+          close: () => this.close(true),
+        });
+      } else if (!isOpen && this.layerHandle) {
+        const handle = this.layerHandle;
+        this.layerHandle = null;
+        handle.pop(false);
+      }
+    });
+
+    afterRenderEffect(() => {
+      const isOpen = this.open();
+      const lb = this.listbox();
+      if (isOpen && lb && !this.focusScheduled) {
+        this.focusScheduled = true;
+        this.focusActiveOption(lb);
+      } else if (!isOpen) {
+        this.focusScheduled = false;
       }
     });
 
     this.destroyRef.onDestroy(() => {
-      if (this.escapeListener) {
-        this.document.removeEventListener('keydown', this.escapeListener);
-        this.escapeListener = null;
+      if (this.layerHandle) {
+        const handle = this.layerHandle;
+        this.layerHandle = null;
+        handle.pop(false);
       }
     });
   }
@@ -231,30 +251,18 @@ export class SelectComponent<T = string> {
       this.panelWidth.set(Math.max(el.getBoundingClientRect().width, 180));
     }
     this.open.set(true);
-    queueMicrotask(() => {
-      const lb = this.listbox();
-      if (!lb) {
-        return;
-      }
-      const selectedIdx = this.options().findIndex((opt) => opt.value === this.value());
-      if (selectedIdx >= 0) {
-        lb.gotoIndex(selectedIdx);
-      } else {
-        lb.gotoFirst();
-      }
-      const focusTarget =
-        lb.element.querySelector<HTMLElement>('[tabindex="0"]') ??
-        lb.element.querySelector<HTMLElement>('[role="option"]:not([aria-disabled="true"])');
-      focusTarget?.focus();
-    });
   }
 
   protected close(restoreFocus: boolean): void {
     if (!this.open()) {
       return;
     }
+    const handle = this.layerHandle;
+    this.layerHandle = null;
     this.open.set(false);
-    if (restoreFocus) {
+    if (handle) {
+      handle.pop(restoreFocus);
+    } else if (restoreFocus) {
       queueMicrotask(() => this.triggerBtn()?.nativeElement.focus());
     }
   }
@@ -262,31 +270,55 @@ export class SelectComponent<T = string> {
   protected onListboxValueChange(values: T[]): void {
     if (values.length > 0) {
       this.value.set(values[0]);
-      this.close(true);
     }
+    // Single-select listbox toggles off when confirming the already-selected option:
+    // keep the existing value and close cleanly in both cases.
+    this.close(true);
   }
 
   protected onTriggerKeydown(event: KeyboardEvent): void {
     if (this.disabled()) {
       return;
     }
-    if (event.key === 'ArrowDown' || event.key === 'ArrowUp' || event.key === 'Enter' || event.key === ' ') {
+    if (
+      event.key === 'ArrowDown' ||
+      event.key === 'ArrowUp' ||
+      event.key === 'Enter' ||
+      event.key === ' '
+    ) {
       event.preventDefault();
       if (!this.open()) {
         this.openPanel();
       }
-    } else if (event.key === 'Escape' && this.open()) {
-      event.preventDefault();
-      this.close(true);
     }
   }
 
   protected onOverlayKeydown(event: KeyboardEvent): void {
-    if (event.key === 'Escape') {
-      event.preventDefault();
-      this.close(true);
-    } else if (event.key === 'Tab') {
+    if (event.key === 'Tab') {
       this.close(false);
     }
+  }
+
+  private focusActiveOption(lb: Listbox<T>): void {
+    const selectedIdx = this.options().findIndex((opt) => opt.value === this.value());
+    if (selectedIdx >= 0) {
+      lb.gotoIndex(selectedIdx);
+    } else {
+      lb.gotoFirst();
+    }
+
+    afterNextRender(
+      () => {
+        if (!this.open()) {
+          return;
+        }
+        const focusTarget =
+          lb.element.querySelector<HTMLElement>('[data-active="true"]') ??
+          lb.element.querySelector<HTMLElement>('[tabindex="0"]') ??
+          lb.element.querySelector<HTMLElement>('[role="option"]:not([aria-disabled="true"])');
+        focusTarget?.focus();
+      },
+      { injector: this.injector },
+    );
   }
 }

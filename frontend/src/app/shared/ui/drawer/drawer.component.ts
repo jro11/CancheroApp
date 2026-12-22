@@ -1,5 +1,4 @@
 import { CdkTrapFocus } from '@angular/cdk/a11y';
-import { DOCUMENT } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -12,6 +11,7 @@ import {
   output,
 } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { OverlayLayerHandle, OverlayStackService } from '../../../core/ui/overlay-stack.service';
 
 export type DrawerSide = 'right' | 'left';
 
@@ -44,7 +44,7 @@ let nextDrawerId = 0;
           [class]="panelClasses()"
         >
           <div class="flex items-center justify-between gap-4 border-b border-line px-4 py-3 sm:px-6">
-            <h2 [id]="titleId" class="type-title truncate text-ink">
+            <h2 [id]="titleId" class="text-title truncate text-ink">
               {{ title() }}
             </h2>
 
@@ -69,7 +69,9 @@ let nextDrawerId = 0;
             <ng-content />
           </div>
 
-          <div class="flex flex-wrap items-center justify-end gap-3 border-t border-line px-4 py-3 sm:px-6 empty:hidden">
+          <div
+            class="flex flex-wrap items-center justify-end gap-3 border-t border-line px-4 py-3 sm:px-6 empty:hidden"
+          >
             <ng-content select="[drawer-footer]" />
           </div>
         </div>
@@ -78,7 +80,7 @@ let nextDrawerId = 0;
   `,
 })
 export class DrawerComponent {
-  private readonly document = inject(DOCUMENT);
+  private readonly overlayStack = inject(OverlayStackService);
   private readonly destroyRef = inject(DestroyRef);
 
   private readonly uid = ++nextDrawerId;
@@ -91,9 +93,7 @@ export class DrawerComponent {
 
   readonly closed = output<void>();
 
-  private previouslyFocused: HTMLElement | null = null;
-  private wasOpen = false;
-  private escapeListener: ((event: KeyboardEvent) => void) | null = null;
+  private layerHandle: OverlayLayerHandle | null = null;
 
   protected readonly panelClasses = computed(() => {
     const borderSide = this.side() === 'right' ? 'border-l' : 'border-r';
@@ -103,19 +103,23 @@ export class DrawerComponent {
   constructor() {
     effect(() => {
       const isOpen = this.open();
-      if (isOpen && !this.wasOpen) {
-        this.wasOpen = true;
-        this.onOpened();
-      } else if (!isOpen && this.wasOpen) {
-        this.wasOpen = false;
-        this.onClosed(true);
+      if (isOpen && !this.layerHandle) {
+        this.layerHandle = this.overlayStack.push({
+          lockScroll: true,
+          close: () => this.close(),
+        });
+      } else if (!isOpen && this.layerHandle) {
+        const handle = this.layerHandle;
+        this.layerHandle = null;
+        handle.pop(true);
       }
     });
 
     this.destroyRef.onDestroy(() => {
-      if (this.wasOpen) {
-        this.wasOpen = false;
-        this.onClosed(false);
+      if (this.layerHandle) {
+        const handle = this.layerHandle;
+        this.layerHandle = null;
+        handle.pop(false);
       }
     });
   }
@@ -131,35 +135,6 @@ export class DrawerComponent {
   protected onBackdropClick(): void {
     if (this.closeOnBackdrop()) {
       this.close();
-    }
-  }
-
-  private onOpened(): void {
-    const active = this.document.activeElement;
-    this.previouslyFocused = active instanceof HTMLElement ? active : null;
-    this.document.body.style.overflow = 'hidden';
-
-    this.escapeListener = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        this.close();
-      }
-    };
-    this.document.addEventListener('keydown', this.escapeListener);
-  }
-
-  private onClosed(restoreFocus: boolean): void {
-    this.document.body.style.overflow = '';
-
-    if (this.escapeListener) {
-      this.document.removeEventListener('keydown', this.escapeListener);
-      this.escapeListener = null;
-    }
-
-    const target = this.previouslyFocused;
-    this.previouslyFocused = null;
-    if (restoreFocus && target && target.isConnected) {
-      queueMicrotask(() => target.focus());
     }
   }
 }

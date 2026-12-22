@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  ElementRef,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
@@ -28,12 +36,12 @@ interface AdminNavLink {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="flex min-h-dvh flex-col bg-bg text-ink">
-      <a href="#admin-main" class="skip-link">
+      <a href="#admin-main" class="skip-link" (click)="skipToMain($event)">
         {{ 'a11y.skipToContent' | transloco }}
       </a>
 
       <header class="sticky top-0 z-30 border-b border-court-strong bg-court-strong text-surface">
-        <div class="flex min-h-[60px] w-full items-center justify-between gap-3 px-4">
+        <div class="flex min-h-[60px] w-full flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-2">
           <div class="flex min-w-0 items-center gap-3">
             <button
               type="button"
@@ -65,25 +73,25 @@ interface AdminNavLink {
                 <rect x="2" y="4" width="20" height="16" stroke="currentColor" stroke-width="2" />
                 <line x1="12" y1="4" x2="12" y2="20" stroke="currentColor" stroke-width="2" />
               </svg>
-              <span class="truncate text-[1rem] font-bold">
+              <span class="truncate text-body font-bold">
                 {{ membership()?.clubName ?? ('admin.panelTitle' | transloco) }}
               </span>
             </a>
 
             @if (membership(); as current) {
               <span
-                class="hidden rounded-[var(--radius-control)] border border-surface/35 px-2 py-0.5 text-[0.75rem] font-semibold text-surface sm:inline-block"
+                class="hidden rounded-[var(--radius-control)] border border-surface/35 px-2 py-0.5 text-small font-semibold text-surface sm:inline-block"
               >
                 {{ 'admin.roles.' + current.role | transloco }}
               </span>
             }
           </div>
 
-          <div class="flex shrink-0 items-center gap-2">
+          <div class="flex shrink-0 flex-wrap items-center gap-2">
             @if (session.memberships().length > 1) {
               <a
                 routerLink="/admin"
-                class="hidden min-h-[44px] items-center rounded-[var(--radius-control)] px-3 type-small font-semibold text-surface no-underline hover:bg-court sm:inline-flex"
+                class="hidden min-h-[44px] items-center rounded-[var(--radius-control)] px-3 text-small font-semibold text-surface no-underline hover:bg-court sm:inline-flex"
               >
                 {{ 'admin.switchClub' | transloco }}
               </a>
@@ -92,7 +100,7 @@ interface AdminNavLink {
             @if (membership(); as current) {
               <a
                 [routerLink]="['/c', current.clubSlug]"
-                class="hidden min-h-[44px] items-center rounded-[var(--radius-control)] px-3 type-small font-semibold text-surface no-underline hover:bg-court md:inline-flex"
+                class="hidden min-h-[44px] items-center rounded-[var(--radius-control)] px-3 text-small font-semibold text-surface no-underline hover:bg-court md:inline-flex"
               >
                 {{ 'admin.viewPublicPage' | transloco }}
               </a>
@@ -114,7 +122,7 @@ interface AdminNavLink {
                 <a
                   [routerLink]="['/admin', clubId(), item.path]"
                   routerLinkActive="bg-court-tint text-court-strong border-l-2 border-l-court"
-                  class="flex min-h-[44px] items-center rounded-[var(--radius-control)] px-3 type-small font-semibold text-ink no-underline transition-colors duration-[var(--motion-fast)] hover:bg-bg"
+                  class="flex min-h-[44px] items-center rounded-[var(--radius-control)] px-3 text-small font-semibold text-ink no-underline transition-colors duration-[var(--motion-fast)] hover:bg-bg"
                 >
                   {{ item.labelKey | transloco }}
                 </a>
@@ -122,8 +130,8 @@ interface AdminNavLink {
             </div>
 
             <div class="flex flex-col gap-1 border-t border-line pt-4">
-              <div class="flex items-center justify-between gap-2 px-3 pb-1">
-                <span class="text-[0.75rem] font-semibold tracking-wider text-muted uppercase">
+              <div class="flex flex-wrap items-center justify-between gap-2 px-3 pb-1">
+                <span class="text-small font-semibold text-muted uppercase">
                   {{ 'admin.nav.settings' | transloco }}
                 </span>
                 @if (!isOwner()) {
@@ -135,7 +143,7 @@ interface AdminNavLink {
                 <a
                   [routerLink]="['/admin', clubId(), item.path]"
                   routerLinkActive="bg-court-tint text-court-strong border-l-2 border-l-court"
-                  class="flex min-h-[44px] items-center rounded-[var(--radius-control)] px-3 type-small font-semibold text-ink no-underline transition-colors duration-[var(--motion-fast)] hover:bg-bg"
+                  class="flex min-h-[44px] items-center rounded-[var(--radius-control)] px-3 text-small font-semibold text-ink no-underline transition-colors duration-[var(--motion-fast)] hover:bg-bg"
                 >
                   {{ item.labelKey | transloco }}
                 </a>
@@ -144,7 +152,7 @@ interface AdminNavLink {
           </nav>
         </aside>
 
-        <main id="admin-main" tabindex="-1" class="min-w-0 flex-1 bg-bg focus:outline-none">
+        <main #adminMain id="admin-main" tabindex="-1" class="min-w-0 flex-1 bg-bg focus:outline-none">
           <router-outlet />
         </main>
       </div>
@@ -154,17 +162,14 @@ interface AdminNavLink {
         [title]="membership()?.clubName ?? ('admin.panelTitle' | transloco)"
         side="left"
       >
-        <nav
-          [attr.aria-label]="'a11y.adminNavigation' | transloco"
-          class="flex flex-col gap-6"
-        >
+        <nav [attr.aria-label]="'a11y.adminNavigation' | transloco" class="flex flex-col gap-6">
           <div class="flex flex-col gap-1">
             @for (item of visiblePrimaryLinks(); track item.path) {
               <a
                 [routerLink]="['/admin', clubId(), item.path]"
                 routerLinkActive="bg-court-tint text-court-strong"
                 (click)="mobileNavOpen.set(false)"
-                class="flex min-h-[44px] items-center rounded-[var(--radius-control)] px-3 type-body font-semibold text-ink no-underline hover:bg-bg"
+                class="flex min-h-[44px] items-center rounded-[var(--radius-control)] px-3 text-body font-semibold text-ink no-underline hover:bg-bg"
               >
                 {{ item.labelKey | transloco }}
               </a>
@@ -172,8 +177,8 @@ interface AdminNavLink {
           </div>
 
           <div class="flex flex-col gap-1 border-t border-line pt-4">
-            <div class="flex items-center justify-between gap-2 px-3 pb-1">
-              <span class="text-[0.75rem] font-semibold tracking-wider text-muted uppercase">
+            <div class="flex flex-wrap items-center justify-between gap-2 px-3 pb-1">
+              <span class="text-small font-semibold text-muted uppercase">
                 {{ 'admin.nav.settings' | transloco }}
               </span>
               @if (!isOwner()) {
@@ -186,7 +191,7 @@ interface AdminNavLink {
                 [routerLink]="['/admin', clubId(), item.path]"
                 routerLinkActive="bg-court-tint text-court-strong"
                 (click)="mobileNavOpen.set(false)"
-                class="flex min-h-[44px] items-center rounded-[var(--radius-control)] px-3 type-body font-semibold text-ink no-underline hover:bg-bg"
+                class="flex min-h-[44px] items-center rounded-[var(--radius-control)] px-3 text-body font-semibold text-ink no-underline hover:bg-bg"
               >
                 {{ item.labelKey | transloco }}
               </a>
@@ -198,7 +203,7 @@ interface AdminNavLink {
               <a
                 routerLink="/admin"
                 (click)="mobileNavOpen.set(false)"
-                class="flex min-h-[44px] items-center px-3 type-small font-semibold text-court no-underline"
+                class="flex min-h-[44px] items-center px-3 text-small font-semibold text-court no-underline"
               >
                 {{ 'admin.switchClub' | transloco }}
               </a>
@@ -207,7 +212,7 @@ interface AdminNavLink {
               <a
                 [routerLink]="['/c', current.clubSlug]"
                 (click)="mobileNavOpen.set(false)"
-                class="flex min-h-[44px] items-center px-3 type-small font-semibold text-court no-underline"
+                class="flex min-h-[44px] items-center px-3 text-small font-semibold text-court no-underline"
               >
                 {{ 'admin.viewPublicPage' | transloco }}
               </a>
@@ -223,6 +228,7 @@ export class AdminLayoutComponent {
   protected readonly session = inject(SessionService);
 
   protected readonly mobileNavOpen = signal(false);
+  private readonly adminMain = viewChild<ElementRef<HTMLElement>>('adminMain');
 
   protected readonly clubId = toSignal(
     this.route.paramMap.pipe(map((params) => params.get('clubId') ?? '')),
@@ -254,4 +260,13 @@ export class AdminLayoutComponent {
   protected readonly visibleSettingsLinks = computed(() =>
     this.settingsLinks.filter((item) => !item.ownerOnly || this.isOwner()),
   );
+
+  protected skipToMain(event: Event): void {
+    event.preventDefault();
+    const target = this.adminMain()?.nativeElement;
+    if (target) {
+      target.focus();
+      target.scrollIntoView?.({ block: 'start' });
+    }
+  }
 }

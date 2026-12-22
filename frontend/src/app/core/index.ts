@@ -9,4 +9,5 @@ export * from './i18n/translated-title.strategy';
 export * from './pipes/club-time.pipe';
 export * from './pipes/money.pipe';
 export * from './session/session.service';
+export * from './ui/overlay-stack.service';
 export * from './ui/toast.service';

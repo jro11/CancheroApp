@@ -13,6 +13,7 @@ import { EmptyStateComponent } from './empty-state/empty-state.component';
 import { ErrorStateComponent } from './error-state/error-state.component';
 import { FieldComponent } from './field/field.component';
 import { InputDirective } from './input/input.directive';
+import { LanguageToggleComponent } from './language-toggle/language-toggle.component';
 import { PaginationComponent } from './pagination/pagination.component';
 import { SelectComponent, SelectOption } from './select/select.component';
 import { SkeletonComponent } from './skeleton/skeleton.component';
@@ -26,35 +27,59 @@ class CommonI18nLoader implements TranslocoLoader {
 }
 
 @Component({
-  imports: [DialogComponent, DrawerComponent],
+  imports: [DialogComponent, DrawerComponent, SelectComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <button #dlgTrigger data-testid="dlg-trigger" type="button" (click)="dialogOpen.set(true)">
+    <button data-testid="dlg-trigger" type="button" (click)="dialogOpen.set(true)">
       Open dialog
     </button>
     <app-dialog [(open)]="dialogOpen" title="Confirm cancellation" description="Refund details">
+      <app-select [options]="sports" [(value)]="sport" ariaLabel="Sport inside dialog" />
       <button data-testid="dlg-inner" type="button">Confirm</button>
     </app-dialog>
 
-    <button #drwTrigger data-testid="drw-trigger" type="button" (click)="drawerOpen.set(true)">
+    <button data-testid="drw-trigger" type="button" (click)="drawerOpen.set(true)">
       Open drawer
     </button>
     <app-drawer [(open)]="drawerOpen" title="Booking details">
-      <button data-testid="drw-inner" type="button">Action</button>
+      <button
+        data-testid="open-nested-dlg"
+        type="button"
+        (click)="nestedDialogOpen.set(true)"
+      >
+        Cancel booking
+      </button>
     </app-drawer>
+
+    <app-dialog [(open)]="nestedDialogOpen" title="Confirm nested cancellation">
+      <button data-testid="nested-confirm" type="button">Confirm nested</button>
+    </app-dialog>
   `,
 })
 class OverlayHostComponent {
   readonly dialogOpen = signal(false);
   readonly drawerOpen = signal(false);
+  readonly nestedDialogOpen = signal(false);
+  readonly sport = signal<string | null>('PADEL');
+  readonly sports: readonly SelectOption<string>[] = [
+    { value: 'PADEL', label: 'Pádel' },
+    { value: 'FOOTBALL_5', label: 'Fútbol 5' },
+  ];
 }
 
 @Component({
-  imports: [FieldComponent, InputDirective, SelectComponent],
+  imports: [FieldComponent, InputDirective, SelectComponent, LanguageToggleComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
+    <app-language-toggle />
     <app-field label="Email" [error]="error()" [required]="true">
-      <input appInput data-testid="email-input" type="email" [value]="val()" (input)="onInput($event)" />
+      <input
+        appInput
+        data-testid="email-input"
+        type="email"
+        [value]="val()"
+        (input)="onInput($event)"
+      />
     </app-field>
     <app-field label="Sport">
       <app-select [options]="sports" [(value)]="sport" />
@@ -68,6 +93,7 @@ class FieldHostComponent {
   readonly sports: readonly SelectOption<string>[] = [
     { value: 'PADEL', label: 'Pádel' },
     { value: 'FOOTBALL_5', label: 'Fútbol 5' },
+    { value: 'TENNIS', label: 'Tenis' },
   ];
 
   onInput(event: Event): void {
@@ -133,6 +159,7 @@ class StatesAndSlotsHostComponent {
 
 describe('shared/ui design system components', () => {
   beforeEach(async () => {
+    document.body.style.overflow = '';
     await TestBed.configureTestingModule({
       imports: [OverlayHostComponent, FieldHostComponent, StatesAndSlotsHostComponent],
       providers: [
@@ -149,11 +176,17 @@ describe('shared/ui design system components', () => {
     }).compileComponents();
   });
 
+  afterEach(() => {
+    document.body.style.overflow = '';
+  });
+
   it('Dialog opens as accessible modal, closes on Escape, and restores focus to trigger', async () => {
     const fixture = TestBed.createComponent(OverlayHostComponent);
     await fixture.whenStable();
 
-    const trigger = fixture.nativeElement.querySelector('[data-testid="dlg-trigger"]') as HTMLButtonElement;
+    const trigger = fixture.nativeElement.querySelector(
+      '[data-testid="dlg-trigger"]',
+    ) as HTMLButtonElement;
     trigger.focus();
     trigger.click();
     await fixture.whenStable();
@@ -171,33 +204,146 @@ describe('shared/ui design system components', () => {
     expect(document.activeElement).toBe(trigger);
   });
 
-  it('Drawer opens as accessible dialog, closes on Escape, and restores focus to trigger', async () => {
+  it('Escape closes only the top stacked layer and keeps body scroll locked while a lower layer remains open', async () => {
     const fixture = TestBed.createComponent(OverlayHostComponent);
     await fixture.whenStable();
 
-    const trigger = fixture.nativeElement.querySelector('[data-testid="drw-trigger"]') as HTMLButtonElement;
-    trigger.focus();
-    trigger.click();
+    // Open Drawer, then Dialog over Drawer
+    const drawerTrigger = fixture.nativeElement.querySelector(
+      '[data-testid="drw-trigger"]',
+    ) as HTMLButtonElement;
+    drawerTrigger.focus();
+    drawerTrigger.click();
     await fixture.whenStable();
 
-    const drawer = fixture.nativeElement.querySelector('[role="dialog"]') as HTMLElement;
-    expect(drawer).not.toBeNull();
-    expect(drawer.getAttribute('aria-modal')).toBe('true');
+    const nestedTrigger = fixture.nativeElement.querySelector(
+      '[data-testid="open-nested-dlg"]',
+    ) as HTMLButtonElement;
+    nestedTrigger.focus();
+    nestedTrigger.click();
+    await fixture.whenStable();
+
+    expect(fixture.componentInstance.drawerOpen()).toBe(true);
+    expect(fixture.componentInstance.nestedDialogOpen()).toBe(true);
+    expect(document.body.style.overflow).toBe('hidden');
+
+    // First Escape closes only the top Dialog; Drawer remains open and scroll stays locked
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await fixture.whenStable();
+    await Promise.resolve();
+
+    expect(fixture.componentInstance.nestedDialogOpen()).toBe(false);
+    expect(fixture.componentInstance.drawerOpen()).toBe(true);
+    expect(document.body.style.overflow).toBe('hidden');
+    expect(document.activeElement).toBe(nestedTrigger);
+
+    // Second Escape closes the Drawer and unlocks scroll
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await fixture.whenStable();
+    await Promise.resolve();
+
+    expect(fixture.componentInstance.drawerOpen()).toBe(false);
+    expect(document.body.style.overflow).toBe('');
+    expect(document.activeElement).toBe(drawerTrigger);
+
+    // Also verify Select inside Dialog: one Escape closes only Select, keeping Dialog open
+    const dlgTrigger = fixture.nativeElement.querySelector(
+      '[data-testid="dlg-trigger"]',
+    ) as HTMLButtonElement;
+    dlgTrigger.focus();
+    dlgTrigger.click();
+    await fixture.whenStable();
+
+    const selectBtn = fixture.nativeElement.querySelector(
+      '[role="dialog"] button[role="combobox"]',
+    ) as HTMLButtonElement;
+    selectBtn.focus();
+    selectBtn.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    await fixture.whenStable();
+    expect(selectBtn.getAttribute('aria-expanded')).toBe('true');
 
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     await fixture.whenStable();
     await Promise.resolve();
 
-    expect(fixture.nativeElement.querySelector('[role="dialog"]')).toBeNull();
-    expect(document.activeElement).toBe(trigger);
+    expect(selectBtn.getAttribute('aria-expanded')).toBe('false');
+    expect(fixture.componentInstance.dialogOpen()).toBe(true);
+    expect(document.body.style.overflow).toBe('hidden');
+    expect(document.activeElement).toBe(selectBtn);
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await fixture.whenStable();
+    await Promise.resolve();
+
+    expect(fixture.componentInstance.dialogOpen()).toBe(false);
+    expect(document.body.style.overflow).toBe('');
   });
 
-  it('AC-07-02: Field ties label, error and aria-invalid to input, and switching language keeps typed value', async () => {
+  it('AC-07-07: Select can be opened and operated completely with keyboard (Enter, ArrowDown, Enter and Space)', async () => {
     const fixture = TestBed.createComponent(FieldHostComponent);
     await fixture.whenStable();
 
+    const combobox = fixture.nativeElement.querySelector(
+      'button[role="combobox"]',
+    ) as HTMLButtonElement;
+
+    // 1. Open with Enter, focus moves into listbox option, ArrowDown + Enter selects Fútbol 5
+    combobox.focus();
+    combobox.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    await fixture.whenStable();
+
+    expect(combobox.getAttribute('aria-expanded')).toBe('true');
+    const activeAfterOpen = document.activeElement as HTMLElement;
+    expect(activeAfterOpen?.getAttribute('role')).toBe('option');
+
+    activeAfterOpen.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    await fixture.whenStable();
+
+    const activeAfterArrow = document.activeElement as HTMLElement;
+    activeAfterArrow.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    await fixture.whenStable();
+    await Promise.resolve();
+
+    expect(fixture.componentInstance.sport()).toBe('FOOTBALL_5');
+    expect(combobox.getAttribute('aria-expanded')).toBe('false');
+    expect(document.activeElement).toBe(combobox);
+
+    // 2. Open with Space, ArrowDown + Space selects Tenis
+    combobox.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true }));
+    await fixture.whenStable();
+
+    expect(combobox.getAttribute('aria-expanded')).toBe('true');
+    const activeOnSpace = document.activeElement as HTMLElement;
+    expect(activeOnSpace?.getAttribute('role')).toBe('option');
+
+    activeOnSpace.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    await fixture.whenStable();
+
+    const activeNext = document.activeElement as HTMLElement;
+    activeNext.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true }));
+    await fixture.whenStable();
+    await Promise.resolve();
+
+    expect(fixture.componentInstance.sport()).toBe('TENNIS');
+    expect(combobox.getAttribute('aria-expanded')).toBe('false');
+    expect(document.activeElement).toBe(combobox);
+  });
+
+  it('AC-07-02 & AC-07-07: Field ties label/error, language toggle matches visible text and keeps typed input', async () => {
+    const fixture = TestBed.createComponent(FieldHostComponent);
+    await fixture.whenStable();
+
+    const langButtons = Array.from(
+      fixture.nativeElement.querySelectorAll('app-language-toggle button'),
+    ) as HTMLButtonElement[];
+    expect(langButtons[0].hasAttribute('aria-label')).toBe(false);
+    expect(langButtons[0].textContent?.trim()).toContain('ES');
+    expect(langButtons[1].textContent?.trim()).toContain('EN');
+
     const label = fixture.nativeElement.querySelector('label') as HTMLLabelElement;
-    const input = fixture.nativeElement.querySelector('[data-testid="email-input"]') as HTMLInputElement;
+    const input = fixture.nativeElement.querySelector(
+      '[data-testid="email-input"]',
+    ) as HTMLInputElement;
     const alert = fixture.nativeElement.querySelector('[role="alert"]') as HTMLElement;
 
     expect(label.getAttribute('for')).toBe(input.id);
@@ -214,33 +360,23 @@ describe('shared/ui design system components', () => {
 
     expect(fixture.componentInstance.val()).toBe('ana@club.ar');
     expect(input.value).toBe('ana@club.ar');
-
-    const combobox = fixture.nativeElement.querySelector('button[role="combobox"]') as HTMLButtonElement;
-    expect(combobox).not.toBeNull();
-    expect(combobox.getAttribute('aria-expanded')).toBe('false');
-    combobox.focus();
-    combobox.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
-    await fixture.whenStable();
-    expect(combobox.getAttribute('aria-expanded')).toBe('true');
-
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-    await fixture.whenStable();
-    await Promise.resolve();
-    expect(combobox.getAttribute('aria-expanded')).toBe('false');
-    expect(document.activeElement).toBe(combobox);
   });
 
-  it('AC-07-08: renders SlotButton states (buttons only when available/selected) and loading/empty/error/table states', async () => {
+  it('AC-07-08: renders SlotButton states, focusable DataTable scroll region, and loading/empty/error states', async () => {
     const fixture = TestBed.createComponent(StatesAndSlotsHostComponent);
     await fixture.whenStable();
 
-    const availBtn = fixture.nativeElement.querySelector('[data-testid="slot-avail"] button') as HTMLButtonElement;
+    const availBtn = fixture.nativeElement.querySelector(
+      '[data-testid="slot-avail"] button',
+    ) as HTMLButtonElement;
     expect(availBtn).not.toBeNull();
     expect(availBtn.getAttribute('aria-pressed')).toBe('false');
     availBtn.click();
     expect(fixture.componentInstance.selectedCount()).toBe(1);
 
-    const selBtn = fixture.nativeElement.querySelector('[data-testid="slot-sel"] button') as HTMLButtonElement;
+    const selBtn = fixture.nativeElement.querySelector(
+      '[data-testid="slot-sel"] button',
+    ) as HTMLButtonElement;
     expect(selBtn.getAttribute('aria-pressed')).toBe('true');
     expect(selBtn.className).toContain('bg-ball');
 
@@ -248,20 +384,27 @@ describe('shared/ui design system components', () => {
     expect(heldHost.querySelector('button')).toBeNull();
     expect(heldHost.textContent).toContain('Reservándose');
 
-    const takenHost = fixture.nativeElement.querySelector('[data-testid="slot-taken"]') as HTMLElement;
+    const takenHost = fixture.nativeElement.querySelector(
+      '[data-testid="slot-taken"]',
+    ) as HTMLElement;
     expect(takenHost.textContent).toContain('Ocupado');
     const notifyBtn = takenHost.querySelector('button') as HTMLButtonElement;
     expect(notifyBtn.textContent?.trim()).toBe('Avisame');
     notifyBtn.click();
     expect(fixture.componentInstance.alertCount()).toBe(1);
 
-    // Four states coverage: loading, empty, error with retry, success data table + pagination
+    // Focusable scrollable table container for keyboard users (axe scrollable-region-focusable)
+    const tableScrollRegion = fixture.nativeElement.querySelector(
+      'app-data-table [role="region"]',
+    ) as HTMLElement;
+    expect(tableScrollRegion?.getAttribute('tabindex')).toBe('0');
+
     expect(
       fixture.nativeElement.querySelector('[data-testid="state-loading"] [aria-busy="true"]'),
     ).not.toBeNull();
-    expect(fixture.nativeElement.querySelector('[data-testid="state-empty"]')?.textContent).toContain(
-      'No bookings',
-    );
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="state-empty"]')?.textContent,
+    ).toContain('No bookings');
     const retryBtn = fixture.nativeElement.querySelector(
       '[data-testid="state-error"] button',
     ) as HTMLButtonElement;
@@ -269,7 +412,9 @@ describe('shared/ui design system components', () => {
     expect(fixture.componentInstance.retryCount()).toBe(1);
 
     expect(fixture.nativeElement.querySelectorAll('tbody tr').length).toBe(2);
-    const nextBtn = fixture.nativeElement.querySelectorAll('app-pagination button')[1] as HTMLButtonElement;
+    const nextBtn = fixture.nativeElement.querySelectorAll(
+      'app-pagination button',
+    )[1] as HTMLButtonElement;
     nextBtn.click();
     expect(fixture.componentInstance.page()).toBe(1);
   });

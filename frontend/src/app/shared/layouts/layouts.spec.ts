@@ -1,10 +1,13 @@
 import { provideHttpClient } from '@angular/common/http';
-import { Injectable } from '@angular/core';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { ApplicationInitStatus, inject, Injectable, provideAppInitializer } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
 import { provideTransloco, Translation, TranslocoLoader } from '@jsverse/transloco';
 import { BehaviorSubject, Observable, of } from 'rxjs';
 import commonEs from '../../../../public/i18n/common/es.json';
+import { provideApiConfiguration } from '../../api/api-configuration';
+import { LocaleService } from '../../core/i18n/locale.service';
 import { SessionService } from '../../core/session/session.service';
 import { AdminLayoutComponent } from './admin-layout/admin-layout.component';
 import { PlayerLayoutComponent } from './player-layout/player-layout.component';
@@ -17,12 +20,15 @@ class CommonEsLoader implements TranslocoLoader {
 }
 
 describe('PlayerLayoutComponent and AdminLayoutComponent', () => {
-  it('PlayerLayout renders LanguageToggle and footer legal links including Botón de arrepentimiento', async () => {
+  it('PlayerLayout renders LanguageToggle, footer legal links, and skip link moves focus without losing the route', async () => {
     await TestBed.configureTestingModule({
       imports: [PlayerLayoutComponent],
       providers: [
         provideHttpClient(),
-        provideRouter([]),
+        provideRouter([
+          { path: 'mi-cuenta/perfil', children: [] },
+          { path: 'clubes', children: [] },
+        ]),
         provideTransloco({
           config: {
             availableLangs: ['es', 'en'],
@@ -33,6 +39,9 @@ describe('PlayerLayoutComponent and AdminLayoutComponent', () => {
         }),
       ],
     }).compileComponents();
+
+    const router = TestBed.inject(Router);
+    await router.navigateByUrl('/mi-cuenta/perfil');
 
     const fixture = TestBed.createComponent(PlayerLayoutComponent);
     await fixture.whenStable();
@@ -49,16 +58,89 @@ describe('PlayerLayoutComponent and AdminLayoutComponent', () => {
       href: '/arrepentimiento',
       text: 'Botón de arrepentimiento',
     });
+
+    // Skip link prevents default navigation to /#main-content and focuses <main> while preserving URL
+    const skipLink = el.querySelector('a.skip-link') as HTMLAnchorElement;
+    const main = el.querySelector('main#main-content') as HTMLElement;
+    const clickEvent = new MouseEvent('click', { bubbles: true, cancelable: true });
+    skipLink.dispatchEvent(clickEvent);
+
+    expect(clickEvent.defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(main);
+    expect(router.url).toBe('/mi-cuenta/perfil');
   });
 
-  it('AC-08-03: AdminLayout hides Statistics and Team for STAFF and shows read-only tag; shows all for OWNER', async () => {
+  it('renders immediately while /auth/session is pending and does not flash Ingresar before session loads', async () => {
+    await TestBed.configureTestingModule({
+      imports: [PlayerLayoutComponent],
+      providers: [
+        provideRouter([]),
+        provideApiConfiguration('/api/v1'),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideTransloco({
+          config: {
+            availableLangs: ['es', 'en'],
+            defaultLang: 'es',
+            reRenderOnLangChange: true,
+          },
+          loader: CommonEsLoader,
+        }),
+        provideAppInitializer(async () => {
+          const locale = inject(LocaleService);
+          const session = inject(SessionService);
+          await locale.init();
+          void session.load().then((loaded) => locale.applySessionLocale(loaded));
+        }),
+      ],
+    }).compileComponents();
+
+    const httpMock = TestBed.inject(HttpTestingController);
+    const initStatus = TestBed.inject(ApplicationInitStatus);
+
+    // Startup initializer completes immediately without waiting for /api/v1/auth/session
+    await initStatus.donePromise;
+    expect(initStatus.done).toBe(true);
+
+    const pendingReq = httpMock.expectOne('/api/v1/auth/session');
+
+    const fixture = TestBed.createComponent(PlayerLayoutComponent);
+    await fixture.whenStable();
+    const header = (fixture.nativeElement as HTMLElement).querySelector('header') as HTMLElement;
+    expect(header.textContent).toContain('Clubes');
+    expect(header.textContent).not.toContain('Ingresar');
+    expect(header.textContent).not.toContain('Mi cuenta');
+
+    // Once session resolves as authenticated, header shows Mi cuenta directly (never flashed Ingresar)
+    pendingReq.flush({
+      authenticated: true,
+      demo: false,
+      user: {
+        id: 'u-1',
+        email: 'ana@example.com',
+        fullName: 'Ana Pérez',
+        phone: null,
+        locale: 'es',
+        emailVerified: true,
+      },
+      memberships: [],
+    });
+    await TestBed.inject(SessionService).ensureLoaded();
+    await fixture.whenStable();
+
+    expect(header.textContent).toContain('Mi cuenta');
+    expect(header.textContent).not.toContain('Ingresar');
+    httpMock.verify();
+  });
+
+  it('AC-08-03: AdminLayout hides Statistics/Team for STAFF, shows all for OWNER, and skip link keeps URL', async () => {
     const paramMap$ = new BehaviorSubject(convertToParamMap({ clubId: 'club-1' }));
 
     await TestBed.configureTestingModule({
       imports: [AdminLayoutComponent],
       providers: [
         provideHttpClient(),
-        provideRouter([]),
+        provideRouter([{ path: 'admin/:clubId/agenda', children: [] }]),
         {
           provide: ActivatedRoute,
           useValue: {
@@ -76,6 +158,9 @@ describe('PlayerLayoutComponent and AdminLayoutComponent', () => {
         }),
       ],
     }).compileComponents();
+
+    const router = TestBed.inject(Router);
+    await router.navigateByUrl('/admin/club-1/agenda');
 
     const session = TestBed.inject(SessionService);
     session.setSession({
@@ -97,13 +182,23 @@ describe('PlayerLayoutComponent and AdminLayoutComponent', () => {
     const fixture = TestBed.createComponent(AdminLayoutComponent);
     await fixture.whenStable();
 
-    const aside = fixture.nativeElement.querySelector('aside') as HTMLElement;
+    const el = fixture.nativeElement as HTMLElement;
+    const aside = el.querySelector('aside') as HTMLElement;
     expect(aside.textContent).toContain('Agenda');
     expect(aside.textContent).toContain('Reservas');
     expect(aside.textContent).toContain('Turnos fijos');
     expect(aside.textContent).toContain('Solo lectura');
     expect(aside.textContent).not.toContain('Estadísticas');
     expect(aside.textContent).not.toContain('Equipo');
+
+    // Admin skip link focuses <main#admin-main> and preserves URL
+    const skipLink = el.querySelector('a.skip-link') as HTMLAnchorElement;
+    const main = el.querySelector('main#admin-main') as HTMLElement;
+    const clickEvent = new MouseEvent('click', { bubbles: true, cancelable: true });
+    skipLink.dispatchEvent(clickEvent);
+    expect(clickEvent.defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(main);
+    expect(router.url).toBe('/admin/club-1/agenda');
 
     session.setSession({
       authenticated: true,
