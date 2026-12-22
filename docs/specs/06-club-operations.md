@@ -10,7 +10,7 @@
 
 1. Staff create `MANUAL` (with a name) or `BLOCK` (with a reason in `notes`). Both are `CONFIRMED` at once and have no payment.
 2. Start and end are multiples of 30 minutes, 30 minutes to 6 hours, up to 24 hours for a block. They may be outside opening hours and outside the booking window.
-3. Without `priceCents`, the price is the sum of the price rules for the slots it covers, or 0 if there is no rule.
+3. Without `priceCents`, the price is the sum of the price rules for the slots that are completely inside it, or 0 if there is none.
 4. If it overlaps something, `SLOT_TAKEN`. Staff cannot step on a player who is paying.
 
 ## Changes

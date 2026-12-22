@@ -87,7 +87,9 @@ public interface ClubDirectory {
 public interface SlotCatalog {
     boolean isOpen(UUID clubId, LocalDate date);
     List<PricedSlot> slots(UUID clubId, LocalDate date);              // active courts; slots without a price are left out
-    OptionalLong price(UUID courtId, Instant startsAt, Instant endsAt); // sum of the slots covered
+    // The sum of the slots completely inside the range; slots without a price add nothing. Empty if there is none.
+    OptionalLong price(UUID courtId, Instant startsAt, Instant endsAt);
+    long deposit(long priceCents, int depositPercent);                // rounded up to a whole peso, never above the price
     long openMinutes(UUID clubId, LocalDate date);
 }
 ```
