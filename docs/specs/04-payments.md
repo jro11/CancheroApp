@@ -78,14 +78,17 @@ Correctness comes from the state of the payment under a lock, not from rememberi
 
 Notifications get lost. Every minute, ask about `CREATED` payments older than 2 minutes, with growing intervals (2, 5, 15, 60 min) and up to 24 hours. After that, `EXPIRED`. A payment without `provider_order_id` (the process died before saving it) is looked up with `findOrder`.
 
+The webhook answers 200 before processing, so the provider does not send again what we failed to process. A stored notification without `processed_at` is processed again at the same intervals, for 24 hours after it arrived. This is what saves money that arrives when the payment is already `EXPIRED` or `FAILED`. After that, an error in the log with the id of the payment.
+
 When the player returns from checkout, the page asks for the booking every 2 seconds for up to 60 seconds. If the payment is still open, `getBooking` triggers one check at most every 5 seconds, so the confirmation does not depend on the webhook.
 
 ## Refunds
 
 1. The refund row is created in the same transaction as the reason for it.
-2. A job sends it: attempts after 0, 1, 5, 30 minutes, 2 and 12 hours. Then `FAILED`, an email to the club's owners and a visible notice in the panel.
+2. A job sends it: attempts after 0, 1, 5, 30 minutes, 2 and 12 hours. Then ask for the order: if the money went back, the refund succeeded; if it is still there, `FAILED`, an email to the club's owners and a visible notice in the panel. If the provider cannot say, keep trying every 12 hours: a refund wrongly marked `FAILED` is paid twice.
 3. "Already refunded" from the provider counts as success.
 4. A payment has one refund at most (unique in the database).
+5. Only a `PAID` payment is refunded. After a chargeback, a pending refund is closed without sending it.
 
 ## Acceptance criteria
 

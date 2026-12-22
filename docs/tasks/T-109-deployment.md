@@ -26,6 +26,8 @@ You may create and edit only these paths:
 3. Nightly backup and a restore script. Runbook: deploy, go back, restore, change secrets, read logs.
 4. The backend accepts the forwarded headers of Caddy, and only of Caddy (`server.forward-headers-strategy`). Prove it through the proxy: the `XSRF-TOKEN` and session cookies are `Secure`, the backend sees the IP of the client, and a client that sends its own `X-Forwarded-For` does not change it.
 
+5. `prod` always runs with the profile `prod`: it is what refuses the fake payment provider (AC-04-08). The deployment fails if the profile is missing.
+
 ## Acceptance criteria
 
 Each one has a test with its id in the name.

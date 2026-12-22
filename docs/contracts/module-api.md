@@ -120,6 +120,8 @@ public record RefundFailed(UUID refundId, UUID bookingId) {}
 public record PaymentChargedBack(UUID paymentId, UUID bookingId) {}
 ```
 
+The events are published inside the transaction that changes the payment. Listen with a plain synchronous `@EventListener` and let exceptions out: the change is undone and applied again later. With `REQUIRES_NEW` or `@Async`, `requestFullRefund` finds nothing paid; after the commit, a failure loses the event. `PaymentApproved` may arrive late, for a booking in any state, and after `PaymentRejected`; only this event confirms a booking, never `ofBooking`. `checkout` and `checkIfStale` are refused inside any transaction.
+
 The `Payments` service is what `booking` uses. `PaymentGateway` (spec 04) is the port to the provider and is internal to `payment`.
 
 ## booking

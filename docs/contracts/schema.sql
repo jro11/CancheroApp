@@ -235,6 +235,7 @@ CREATE TABLE payment_webhook_event (
     error             text
 );
 CREATE INDEX payment_webhook_order_idx ON payment_webhook_event (provider_order_id);
+CREATE INDEX payment_webhook_unfinished_idx ON payment_webhook_event (provider, provider_order_id, received_at DESC) WHERE processed_at IS NULL;
 
 -- ───────────────────────── notifications ─────────────────────────
 

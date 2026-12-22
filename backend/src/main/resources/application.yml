@@ -19,6 +19,12 @@ spring:
       hibernate.type.json_format_mapper: org.hibernate.type.format.jackson.Jackson3JsonFormatMapper
   flyway:
     enabled: true
+  task:
+    scheduling:
+      pool:
+        # One thread by default: a slow payment provider would delay the job that frees
+        # expired holds.
+        size: 4
   session:
     # Spec 01: a session ends after 30 days without activity.
     timeout: 30d
