@@ -1,0 +1,10 @@
+{
+  "list": {
+    "title": "Clubes",
+    "heading": "Clubes disponibles"
+  },
+  "detail": {
+    "title": "Horarios del club",
+    "heading": "Disponibilidad del club"
+  }
+}

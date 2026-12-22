@@ -1,0 +1,22 @@
+{
+  "login": {
+    "title": "Ingresar",
+    "heading": "Ingresar a tu cuenta"
+  },
+  "register": {
+    "title": "Crear cuenta",
+    "heading": "Crear tu cuenta"
+  },
+  "forgotPassword": {
+    "title": "Recuperar clave",
+    "heading": "Recuperar tu clave"
+  },
+  "resetPassword": {
+    "title": "Nueva clave",
+    "heading": "Elegí una nueva clave"
+  },
+  "verifyEmail": {
+    "title": "Verificar email",
+    "heading": "Verificación de email"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "checkout": {
+    "title": "Reservar horario",
+    "heading": "Tus datos y seña"
+  },
+  "status": {
+    "title": "Estado del pago",
+    "heading": "Estamos confirmando tu pago"
+  },
+  "detail": {
+    "title": "Tu reserva",
+    "heading": "Detalle de tu reserva"
+  }
+}

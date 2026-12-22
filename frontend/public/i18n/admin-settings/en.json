@@ -1,0 +1,22 @@
+{
+  "club": {
+    "title": "Club settings",
+    "heading": "Club details and policy"
+  },
+  "courts": {
+    "title": "Courts",
+    "heading": "Club courts"
+  },
+  "hours": {
+    "title": "Opening hours",
+    "heading": "Opening hours"
+  },
+  "prices": {
+    "title": "Prices",
+    "heading": "Pricing rules"
+  },
+  "team": {
+    "title": "Team",
+    "heading": "Club team"
+  }
+}

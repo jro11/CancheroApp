@@ -1,0 +1,14 @@
+{
+  "checkout": {
+    "title": "Book time slot",
+    "heading": "Your details and deposit"
+  },
+  "status": {
+    "title": "Payment status",
+    "heading": "Confirming your payment"
+  },
+  "detail": {
+    "title": "Your booking",
+    "heading": "Booking details"
+  }
+}
