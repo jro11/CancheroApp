@@ -103,6 +103,21 @@ public class TestData {
         return new PriceRuleBuilder(clubId);
     }
 
+    /** A payment just created for the booking. */
+    public UUID payment(UUID bookingId) {
+        UUID id = Ids.next();
+        jdbc.sql("""
+                        INSERT INTO payment (id, booking_id, provider, status, amount_cents, currency,
+                            created_at, updated_at)
+                        VALUES (:id, :bookingId, 'FAKE', 'CREATED', 720000, 'ARS', :now, :now)
+                        """)
+                .param("id", id)
+                .param("bookingId", bookingId)
+                .param("now", now())
+                .update();
+        return id;
+    }
+
     public BookingBuilder booking(UUID clubId, UUID courtId) {
         return new BookingBuilder(clubId, courtId);
     }
