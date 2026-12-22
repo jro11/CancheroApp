@@ -15,7 +15,7 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
       role="region"
       [attr.aria-label]="ariaLabel() || null"
     >
-      <div class="min-w-0 flex-[1_1_12.5rem]" aria-live="polite">
+      <div class="min-w-0 max-w-full flex-[1_1_min(12.5rem,100%)] break-words" aria-live="polite">
         <strong class="block text-lead text-ink">{{ summary() }}</strong>
         @if (detail()) {
           <span class="block text-[0.9375rem] leading-[1.3125rem] font-[550] text-ink">
@@ -30,7 +30,7 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
           [disabled]="disabled() || busy()"
           [attr.aria-busy]="busy() ? 'true' : null"
           (click)="action.emit()"
-          class="inline-flex min-h-[3.375rem] flex-[1_1_12.5rem] items-center justify-center gap-2 border-0 bg-ink px-6 py-3 text-action text-surface transition-colors duration-[var(--motion-fast)] ease-[var(--motion-ease)] hover:bg-court-strong active:bg-court-strong disabled:cursor-not-allowed disabled:opacity-55 sm:flex-none"
+          class="inline-flex min-h-[3.375rem] min-w-0 max-w-full flex-[1_1_min(12.5rem,100%)] items-center justify-center gap-2 border-0 bg-ink px-6 py-3 text-action break-words text-surface transition-colors duration-[var(--motion-fast)] ease-[var(--motion-ease)] hover:bg-court-strong active:bg-court-strong disabled:cursor-not-allowed disabled:opacity-55 sm:flex-none"
         >
           @if (busy()) {
             <span

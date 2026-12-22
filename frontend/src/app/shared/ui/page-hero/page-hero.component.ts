@@ -10,7 +10,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
     >
       <div class="court-container relative z-10">
         <div class="flex flex-wrap items-end justify-between gap-x-3 gap-y-4">
-          <div class="min-w-[12rem] flex-1">
+          <div class="min-w-[min(12rem,100%)] max-w-full flex-1">
             @if (eyebrow()) {
               <p class="mb-2 text-small font-bold tracking-wider text-surface/90 uppercase">
                 {{ eyebrow() }}

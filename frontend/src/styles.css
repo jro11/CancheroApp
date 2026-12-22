@@ -67,6 +67,7 @@
     font-variation-settings: 'wdth' 122;
     letter-spacing: -0.02em;
     overflow-wrap: break-word;
+    hyphens: auto;
   }
 
   .text-hero-long {
@@ -77,6 +78,7 @@
     font-variation-settings: 'wdth' 122;
     letter-spacing: -0.02em;
     overflow-wrap: break-word;
+    hyphens: auto;
   }
 
   @media (min-width: 700px) {
@@ -96,6 +98,8 @@
     font-stretch: 112%;
     font-variation-settings: 'wdth' 112;
     letter-spacing: -0.01em;
+    overflow-wrap: break-word;
+    hyphens: auto;
   }
 
   .text-hour {

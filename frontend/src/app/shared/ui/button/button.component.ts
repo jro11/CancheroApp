@@ -10,6 +10,7 @@ export type ButtonSize = 'md' | 'sm';
     '[class.block]': 'fullWidth()',
     '[class.w-full]': 'fullWidth()',
     '[class.inline-block]': '!fullWidth()',
+    class: 'max-w-full',
   },
   template: `
     <button
@@ -25,7 +26,7 @@ export type ButtonSize = 'md' | 'sm';
           class="inline-block h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-current border-t-transparent"
         ></span>
       }
-      <span class="inline-flex items-center justify-center gap-2">
+      <span class="inline-flex min-w-0 max-w-full flex-wrap items-center justify-center gap-2 break-words [hyphens:auto]">
         <ng-content />
       </span>
     </button>
@@ -44,7 +45,7 @@ export class ButtonComponent {
 
   protected readonly buttonClasses = computed(() => {
     const base =
-      'inline-flex min-w-[2.75rem] items-center justify-center gap-2 rounded-[var(--radius-ui)] transition-[background-color,border-color,color] duration-[var(--motion-fast)] ease-[var(--motion-ease)] select-none disabled:cursor-not-allowed disabled:opacity-55';
+      'inline-flex min-w-[2.75rem] max-w-full items-center justify-center gap-2 rounded-[var(--radius-ui)] transition-[background-color,border-color,color] duration-[var(--motion-fast)] ease-[var(--motion-ease)] select-none disabled:cursor-not-allowed disabled:opacity-55';
 
     const widthClass = this.fullWidth() ? 'w-full' : '';
 

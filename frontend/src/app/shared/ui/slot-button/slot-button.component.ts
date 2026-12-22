@@ -12,11 +12,13 @@ export type SlotButtonState = 'AVAILABLE' | 'SELECTED' | 'HELD' | 'TAKEN';
     :host {
       display: block;
       height: 100%;
+      min-width: 0;
     }
 
     .slot-court {
       height: 100%;
       min-height: 4.125rem;
+      min-width: 0;
       padding: 0.5rem 0.75rem;
       border: 0;
       border-radius: 0;
@@ -25,6 +27,8 @@ export type SlotButtonState = 'AVAILABLE' | 'SELECTED' | 'HELD' | 'TAKEN';
       flex-direction: column;
       justify-content: center;
       width: 100%;
+      overflow-wrap: break-word;
+      hyphens: auto;
     }
 
     .slot-court--available {
@@ -79,30 +83,33 @@ export type SlotButtonState = 'AVAILABLE' | 'SELECTED' | 'HELD' | 'TAKEN';
       <button
         type="button"
         [attr.aria-pressed]="state() === 'SELECTED' ? 'true' : 'false'"
-        [attr.aria-label]="resolvedAriaLabel()"
+        [attr.aria-label]="ariaLabel() || null"
         (click)="selected.emit()"
         class="slot-court"
         [class.slot-court--available]="state() === 'AVAILABLE'"
         [class.slot-court--selected]="state() === 'SELECTED'"
         [class.bg-ball]="state() === 'SELECTED'"
       >
+        @if (courtLabel() && timeLabel()) {
+          <span class="sr-only">{{ timeLabel() }}, </span>
+        }
         @if (primaryLabel()) {
-          <span class="block text-small leading-[1.125rem] font-[550]">
+          <span class="block min-w-0 text-small leading-[1.125rem] font-[550]">
             {{ primaryLabel() }}
           </span>
         }
         @if (priceCents() !== null && priceCents() !== undefined) {
-          <strong class="block text-price">{{ priceCents() | money }}</strong>
+          <strong class="block min-w-0 text-price">{{ priceCents() | money }}</strong>
         }
       </button>
     } @else if (state() === 'HELD') {
       <div class="slot-court slot-court--unavailable" aria-disabled="true">
         @if (primaryLabel()) {
-          <span class="block text-small leading-[1.125rem] font-normal text-muted">
+          <span class="block min-w-0 text-small leading-[1.125rem] font-normal text-muted">
             {{ primaryLabel() }}
           </span>
         }
-        <strong class="block text-[0.9375rem] leading-[1.3125rem] font-[650] text-muted">
+        <strong class="block min-w-0 text-[0.9375rem] leading-[1.3125rem] font-[650] text-muted">
           {{ 'ui.slot.held' | transloco }}
         </strong>
       </div>
@@ -113,11 +120,11 @@ export type SlotButtonState = 'AVAILABLE' | 'SELECTED' | 'HELD' | 'TAKEN';
       >
         <div class="min-w-0">
           @if (primaryLabel()) {
-            <span class="block text-small leading-[1.125rem] font-normal text-muted">
+            <span class="block min-w-0 text-small leading-[1.125rem] font-normal text-muted">
               {{ primaryLabel() }}
             </span>
           }
-          <strong class="block text-[0.9375rem] leading-[1.3125rem] font-[650] text-muted">
+          <strong class="block min-w-0 text-[0.9375rem] leading-[1.3125rem] font-[650] text-muted">
             {{ 'ui.slot.taken' | transloco }}
           </strong>
         </div>
@@ -126,7 +133,7 @@ export type SlotButtonState = 'AVAILABLE' | 'SELECTED' | 'HELD' | 'TAKEN';
           <button
             type="button"
             (click)="alertRequested.emit()"
-            class="min-h-[2.75rem] shrink-0 border-2 border-ink bg-surface px-3 py-1.5 text-small font-bold text-ink transition-colors duration-[var(--motion-fast)] hover:bg-ink hover:text-surface"
+            class="min-h-[2.75rem] max-w-full shrink-0 border-2 border-ink bg-surface px-3 py-1.5 text-small font-bold text-ink transition-colors duration-[var(--motion-fast)] hover:bg-ink hover:text-surface"
           >
             {{ 'ui.slot.notifyMe' | transloco }}
           </button>
@@ -147,15 +154,4 @@ export class SlotButtonComponent {
   readonly alertRequested = output<void>();
 
   protected readonly primaryLabel = computed(() => this.courtLabel() || this.timeLabel());
-
-  protected readonly resolvedAriaLabel = computed(() => {
-    const explicit = this.ariaLabel();
-    if (explicit) {
-      return explicit;
-    }
-    if (this.timeLabel() && this.courtLabel()) {
-      return `${this.courtLabel()}, ${this.timeLabel()}`;
-    }
-    return null;
-  });
 }

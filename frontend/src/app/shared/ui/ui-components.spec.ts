@@ -121,6 +121,7 @@ class FieldHostComponent {
     <app-slot-button
       data-testid="slot-avail"
       timeLabel="18:00"
+      courtLabel="Cancha 1"
       [priceCents]="2400000"
       state="AVAILABLE"
       (selected)="selectedCount.set(selectedCount() + 1)"
@@ -128,6 +129,7 @@ class FieldHostComponent {
     <app-slot-button
       data-testid="slot-sel"
       timeLabel="19:30"
+      courtLabel="Cancha 2"
       [priceCents]="3200000"
       state="SELECTED"
     />
@@ -142,12 +144,14 @@ class FieldHostComponent {
 
     <app-skeleton data-testid="state-loading" variant="slot" [count]="2" />
     <app-empty-state data-testid="state-empty" title="No bookings" description="Try another day" />
+    <app-empty-state data-testid="state-empty-h3" [headingLevel]="3" title="Nested empty" />
     <app-error-state
       data-testid="state-error"
       title="Load failed"
       message="Network error"
       (retry)="retryCount.set(retryCount() + 1)"
     />
+    <app-error-state data-testid="state-error-h3" [headingLevel]="3" title="Nested error" />
     <app-data-table [columns]="cols" [rows]="rows" caption="Sample table" />
     <app-pagination [page]="page()" [pageSize]="2" [totalItems]="5" (pageChange)="page.set($event)" />
   `,
@@ -413,6 +417,11 @@ describe('shared/ui design system components', () => {
     ) as HTMLButtonElement;
     expect(availBtn).not.toBeNull();
     expect(availBtn.getAttribute('aria-pressed')).toBe('false');
+    // WCAG 2.5.3 Label in Name: no generated aria-label; accessible text includes hour, court and price
+    expect(availBtn.hasAttribute('aria-label')).toBe(false);
+    expect(availBtn.textContent).toContain('18:00');
+    expect(availBtn.textContent).toContain('Cancha 1');
+    expect(availBtn.textContent).toContain('24.000');
     availBtn.click();
     expect(fixture.componentInstance.selectedCount()).toBe(1);
 
@@ -420,6 +429,10 @@ describe('shared/ui design system components', () => {
       '[data-testid="slot-sel"] button',
     ) as HTMLButtonElement;
     expect(selBtn.getAttribute('aria-pressed')).toBe('true');
+    expect(selBtn.hasAttribute('aria-label')).toBe(false);
+    expect(selBtn.textContent).toContain('19:30');
+    expect(selBtn.textContent).toContain('Cancha 2');
+    expect(selBtn.textContent).toContain('32.000');
     expect(selBtn.className).toContain('bg-ball');
 
     const heldHost = fixture.nativeElement.querySelector('[data-testid="slot-held"]') as HTMLElement;
@@ -445,8 +458,17 @@ describe('shared/ui design system components', () => {
       fixture.nativeElement.querySelector('[data-testid="state-loading"] [aria-busy="true"]'),
     ).not.toBeNull();
     expect(
-      fixture.nativeElement.querySelector('[data-testid="state-empty"]')?.textContent,
-    ).toContain('No bookings');
+      fixture.nativeElement.querySelector('[data-testid="state-empty"] h2')?.textContent?.trim(),
+    ).toBe('No bookings');
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="state-empty-h3"] h3')?.textContent?.trim(),
+    ).toBe('Nested empty');
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="state-error"] h2')?.textContent?.trim(),
+    ).toBe('Load failed');
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="state-error-h3"] h3')?.textContent?.trim(),
+    ).toBe('Nested error');
     const retryBtn = fixture.nativeElement.querySelector(
       '[data-testid="state-error"] button',
     ) as HTMLButtonElement;

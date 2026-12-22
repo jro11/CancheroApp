@@ -15,20 +15,26 @@ import { CourtPlanComponent } from '../court-plan/court-plan.component';
         <app-court-plan
           [sport]="sport()"
           [monochrome]="true"
-          class="h-[4.5rem] w-[7.5rem] shrink-0"
+          class="h-[4.5rem] w-[min(7.5rem,100%)] max-w-full shrink-0"
         />
       }
 
-      <div class="max-w-md space-y-1.5">
-        <h3 class="text-title text-ink">
-          {{ title() || ('ui.emptyDefaultTitle' | transloco) }}
-        </h3>
+      <div class="w-full max-w-md min-w-0 space-y-1.5">
+        @if (headingLevel() === 3) {
+          <h3 class="text-title text-ink">
+            {{ title() || ('ui.emptyDefaultTitle' | transloco) }}
+          </h3>
+        } @else {
+          <h2 class="text-title text-ink">
+            {{ title() || ('ui.emptyDefaultTitle' | transloco) }}
+          </h2>
+        }
         @if (description()) {
           <p class="text-body text-muted">{{ description() }}</p>
         }
       </div>
 
-      <div class="mt-1 empty:hidden">
+      <div class="mt-1 max-w-full empty:hidden">
         <ng-content />
       </div>
     </div>
@@ -39,4 +45,5 @@ export class EmptyStateComponent {
   readonly description = input<string>('');
   readonly sport = input<Sport>('PADEL');
   readonly showPlan = input(true);
+  readonly headingLevel = input<2 | 3>(2);
 }

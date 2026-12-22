@@ -223,11 +223,11 @@ const DEFAULT_SLOT_BY_SPORT: Record<Sport, string> = {
 
             <div class="flex-1 px-4 pt-1 pb-4">
               @for (row of previewRows(); track row.time) {
-                <div
-                  class="grid grid-cols-[4.625rem_minmax(0,1fr)] items-center gap-2.5 py-2"
-                >
-                  <time class="text-hour text-ink">{{ row.time }}</time>
-                  <div class="grid grid-cols-[repeat(auto-fit,minmax(7rem,1fr))] items-stretch gap-2">
+                <div class="flex flex-wrap items-center gap-x-2.5 gap-y-2 py-2">
+                  <time class="w-[4.625rem] shrink-0 text-hour text-ink">{{ row.time }}</time>
+                  <div
+                    class="grid min-w-[min(14rem,100%)] flex-[1_1_14rem] grid-cols-[repeat(auto-fit,minmax(min(7rem,100%),1fr))] items-stretch gap-2"
+                  >
                     @for (slot of row.slots; track slot.id) {
                       <app-slot-button
                         [timeLabel]="row.time"
@@ -347,45 +347,45 @@ const DEFAULT_SLOT_BY_SPORT: Record<Sport, string> = {
           {{ 'dev-ui.tokens.type' | transloco }}
         </p>
         <div class="mt-2 divide-y divide-line border border-line bg-surface">
-          <div class="grid gap-2 px-4 py-3 sm:grid-cols-[12.5rem_1fr] sm:items-baseline">
-            <span class="text-small text-muted">text-hero · 900 · w122</span>
-            <p class="text-hero text-ink">{{ 'dev-ui.tokens.heroSample' | transloco }}</p>
+          <div class="grid min-w-0 gap-2 px-4 py-3 sm:grid-cols-[12.5rem_minmax(0,1fr)] sm:items-baseline">
+            <span class="min-w-0 break-words text-small text-muted">text-hero · 900 · w122</span>
+            <p class="min-w-0 text-hero text-ink">{{ 'dev-ui.tokens.heroSample' | transloco }}</p>
           </div>
-          <div class="grid gap-2 px-4 py-3 sm:grid-cols-[12.5rem_1fr] sm:items-baseline">
-            <span class="text-small text-muted">text-hero-long · 900 · w122</span>
-            <p class="text-hero-long text-ink">{{ 'dev-ui.tokens.heroLongSample' | transloco }}</p>
+          <div class="grid min-w-0 gap-2 px-4 py-3 sm:grid-cols-[12.5rem_minmax(0,1fr)] sm:items-baseline">
+            <span class="min-w-0 break-words text-small text-muted">text-hero-long · 900 · w122</span>
+            <p class="min-w-0 text-hero-long text-ink">{{ 'dev-ui.tokens.heroLongSample' | transloco }}</p>
           </div>
-          <div class="grid gap-2 px-4 py-3 sm:grid-cols-[12.5rem_1fr] sm:items-baseline">
-            <span class="text-small text-muted">text-title · 850 · w112</span>
-            <p class="text-title text-ink">{{ 'dev-ui.tokens.titleSample' | transloco }}</p>
+          <div class="grid min-w-0 gap-2 px-4 py-3 sm:grid-cols-[12.5rem_minmax(0,1fr)] sm:items-baseline">
+            <span class="min-w-0 break-words text-small text-muted">text-title · 850 · w112</span>
+            <p class="min-w-0 text-title text-ink">{{ 'dev-ui.tokens.titleSample' | transloco }}</p>
           </div>
-          <div class="grid gap-2 px-4 py-3 sm:grid-cols-[12.5rem_1fr] sm:items-baseline">
-            <span class="text-small text-muted">text-hour · 850 · w84</span>
-            <p class="text-hour text-ink">{{ 'dev-ui.tokens.hourSample' | transloco }}</p>
+          <div class="grid min-w-0 gap-2 px-4 py-3 sm:grid-cols-[12.5rem_minmax(0,1fr)] sm:items-baseline">
+            <span class="min-w-0 break-words text-small text-muted">text-hour · 850 · w84</span>
+            <p class="min-w-0 text-hour text-ink">{{ 'dev-ui.tokens.hourSample' | transloco }}</p>
           </div>
-          <div class="grid gap-2 px-4 py-3 sm:grid-cols-[12.5rem_1fr] sm:items-baseline">
-            <span class="text-small text-muted">text-price · 800 · w100</span>
-            <p class="text-price text-ink">{{ 'dev-ui.tokens.priceSample' | transloco }}</p>
+          <div class="grid min-w-0 gap-2 px-4 py-3 sm:grid-cols-[12.5rem_minmax(0,1fr)] sm:items-baseline">
+            <span class="min-w-0 break-words text-small text-muted">text-price · 800 · w100</span>
+            <p class="min-w-0 text-price text-ink">{{ 'dev-ui.tokens.priceSample' | transloco }}</p>
           </div>
-          <div class="grid gap-2 px-4 py-3 sm:grid-cols-[12.5rem_1fr] sm:items-baseline">
-            <span class="text-small text-muted">text-lead · 850 · w100</span>
-            <p class="text-lead text-ink">{{ 'dev-ui.tokens.leadSample' | transloco }}</p>
+          <div class="grid min-w-0 gap-2 px-4 py-3 sm:grid-cols-[12.5rem_minmax(0,1fr)] sm:items-baseline">
+            <span class="min-w-0 break-words text-small text-muted">text-lead · 850 · w100</span>
+            <p class="min-w-0 text-lead text-ink">{{ 'dev-ui.tokens.leadSample' | transloco }}</p>
           </div>
-          <div class="grid gap-2 px-4 py-3 sm:grid-cols-[12.5rem_1fr] sm:items-baseline">
-            <span class="text-small text-muted">text-action · 800 · w100</span>
-            <p class="text-action text-ink">{{ 'dev-ui.tokens.actionSample' | transloco }}</p>
+          <div class="grid min-w-0 gap-2 px-4 py-3 sm:grid-cols-[12.5rem_minmax(0,1fr)] sm:items-baseline">
+            <span class="min-w-0 break-words text-small text-muted">text-action · 800 · w100</span>
+            <p class="min-w-0 text-action text-ink">{{ 'dev-ui.tokens.actionSample' | transloco }}</p>
           </div>
-          <div class="grid gap-2 px-4 py-3 sm:grid-cols-[12.5rem_1fr] sm:items-baseline">
-            <span class="text-small text-muted">text-tab · 750 · w100</span>
-            <p class="text-tab text-ink">{{ 'dev-ui.tokens.tabSample' | transloco }}</p>
+          <div class="grid min-w-0 gap-2 px-4 py-3 sm:grid-cols-[12.5rem_minmax(0,1fr)] sm:items-baseline">
+            <span class="min-w-0 break-words text-small text-muted">text-tab · 750 · w100</span>
+            <p class="min-w-0 text-tab text-ink">{{ 'dev-ui.tokens.tabSample' | transloco }}</p>
           </div>
-          <div class="grid gap-2 px-4 py-3 sm:grid-cols-[12.5rem_1fr] sm:items-baseline">
-            <span class="text-small text-muted">text-body · 400 · w100</span>
-            <p class="text-body text-ink">{{ 'dev-ui.tokens.bodySample' | transloco }}</p>
+          <div class="grid min-w-0 gap-2 px-4 py-3 sm:grid-cols-[12.5rem_minmax(0,1fr)] sm:items-baseline">
+            <span class="min-w-0 break-words text-small text-muted">text-body · 400 · w100</span>
+            <p class="min-w-0 text-body text-ink">{{ 'dev-ui.tokens.bodySample' | transloco }}</p>
           </div>
-          <div class="grid gap-2 px-4 py-3 sm:grid-cols-[12.5rem_1fr] sm:items-baseline">
-            <span class="text-small text-muted">text-small · 550 · w100</span>
-            <p class="text-small text-muted">{{ 'dev-ui.tokens.smallSample' | transloco }}</p>
+          <div class="grid min-w-0 gap-2 px-4 py-3 sm:grid-cols-[12.5rem_minmax(0,1fr)] sm:items-baseline">
+            <span class="min-w-0 break-words text-small text-muted">text-small · 550 · w100</span>
+            <p class="min-w-0 text-small text-muted">{{ 'dev-ui.tokens.smallSample' | transloco }}</p>
           </div>
         </div>
       </section>
@@ -652,7 +652,9 @@ const DEFAULT_SLOT_BY_SPORT: Record<Sport, string> = {
 
           <div class="grid gap-4 lg:grid-cols-2">
             <app-empty-state
+              class="min-w-0"
               [sport]="previewSport()"
+              [headingLevel]="3"
               [title]="'dev-ui.states.emptyTitle' | transloco"
               [description]="'dev-ui.states.emptyDescription' | transloco"
             >
@@ -661,8 +663,9 @@ const DEFAULT_SLOT_BY_SPORT: Record<Sport, string> = {
               </app-button>
             </app-empty-state>
 
-            <div class="space-y-2">
+            <div class="min-w-0 space-y-2">
               <app-error-state
+                [headingLevel]="3"
                 [title]="'dev-ui.states.errorTitle' | transloco"
                 [message]="'dev-ui.states.errorMessage' | transloco"
                 (retry)="retryCount.set(retryCount() + 1)"

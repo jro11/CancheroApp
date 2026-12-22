@@ -15,7 +15,7 @@ export interface SportTabOption {
     <div
       role="group"
       [attr.aria-label]="ariaLabel() || ('ui.sports.filterLabel' | transloco)"
-      class="flex flex-wrap gap-x-3 border-b-[3px] border-ink sm:gap-x-5"
+      class="flex flex-wrap gap-x-0 border-b-[3px] border-ink min-[700px]:gap-x-5"
     >
       @for (tab of tabs(); track tab.value ?? 'ALL') {
         <button
