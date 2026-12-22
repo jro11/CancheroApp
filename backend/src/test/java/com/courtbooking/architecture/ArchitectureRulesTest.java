@@ -61,8 +61,15 @@ class ArchitectureRulesTest {
     @Test
     void implementationInAPublicPackageIsReported() {
         assertThat(report(RULES.publicPackagesHoldNoImplementation()))
-                .contains("PublicComponent", "PublicEntity")
+                .contains("PublicComponent", "PublicEntity", "PublicRepository")
                 .doesNotContain("ClubApi");
+    }
+
+    @Test
+    void aPackageBesideTheRootAndInternalOnesIsReported() {
+        assertThat(report(RULES.modulesHoldOnlyARootPackageAndInternal()))
+                .contains("PublicWebComponent")
+                .doesNotContain("ClubSecret", "ClubApi");
     }
 
     @Test
@@ -73,8 +80,11 @@ class ArchitectureRulesTest {
     @Test
     void readingTheSystemClockIsReported() {
         assertThat(report(RULES.timeComesFromTheInjectedClock()))
-                .contains("ReadsTheSystemClock.instant()", "ReadsTheSystemClock.today(", "ReadsTheSystemClock.ownClock()")
-                .doesNotContain("ReadsTheSystemClock.fine(");
+                .contains(Stream.of("instant(", "today(", "ownClock(", "instantReference(", "insideALambda(", "millis(",
+                                "millisReference(", "date(", "dateReference(")
+                        .map(method -> "ReadsTheSystemClock." + method)
+                        .toArray(String[]::new))
+                .doesNotContain("ReadsTheSystemClock.fine(", "ReadsTheSystemClock.dateOf(");
     }
 
     private static String report(ArchRule rule) {

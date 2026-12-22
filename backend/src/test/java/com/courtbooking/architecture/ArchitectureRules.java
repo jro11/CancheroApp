@@ -5,16 +5,21 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices;
 
 import com.tngtech.archunit.base.DescribedPredicate;
-import com.tngtech.archunit.core.domain.JavaMethodCall;
+import com.tngtech.archunit.core.domain.AccessTarget.CodeUnitAccessTarget;
+import com.tngtech.archunit.core.domain.JavaAccess;
+import com.tngtech.archunit.core.domain.JavaConstructor;
 import com.tngtech.archunit.lang.ArchRule;
 import com.tngtech.archunit.library.GeneralCodingRules;
 import jakarta.persistence.Entity;
 import java.time.Clock;
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Stream;
+import org.springframework.data.repository.Repository;
 import org.springframework.stereotype.Component;
 
 /**
@@ -92,28 +97,54 @@ final class ArchitectureRules {
                 .toArray(String[]::new);
         return noClasses().that().resideInAnyPackage(publicPackages)
                 .should().beMetaAnnotatedWith(Component.class)
-                .orShould().beAnnotatedWith(Entity.class);
+                .orShould().beAnnotatedWith(Entity.class)
+                .orShould().beAssignableTo(Repository.class);
+    }
+
+    /** A module is its root package, which others may use, and {@code internal}, which they may not. */
+    ArchRule modulesHoldOnlyARootPackageAndInternal() {
+        String[] modulePackages = MODULES.keySet().stream()
+                .map(this::everythingIn)
+                .toArray(String[]::new);
+        String[] allowed = MODULES.keySet().stream()
+                .flatMap(module -> Stream.of(root + "." + module, root + "." + module + ".internal.."))
+                .toArray(String[]::new);
+        return classes().that().resideInAnyPackage(modulePackages)
+                .should().resideInAnyPackage(allowed);
     }
 
     ArchRule dependenciesAreInjectedThroughConstructors() {
         return GeneralCodingRules.NO_CLASSES_SHOULD_USE_FIELD_INJECTION;
     }
 
-    /** Time comes from the injected {@link Clock}; only ClockConfiguration creates one. */
+    /**
+     * Time comes from the injected {@link Clock}; only ClockConfiguration creates one.
+     * {@code Ids} is the exception: an id stays unique and ordered when a test moves the
+     * business time.
+     */
     ArchRule timeComesFromTheInjectedClock() {
         return noClasses().that().doNotHaveSimpleName("ClockConfiguration")
-                .should().callMethodWhere(new DescribedPredicate<JavaMethodCall>("reads the system clock") {
+                .and().doNotHaveFullyQualifiedName(root + ".shared.Ids")
+                // An access is a call or a method reference, such as Instant::now.
+                .should().accessTargetWhere(new DescribedPredicate<JavaAccess<?>>("reads the system clock") {
                     @Override
-                    public boolean test(JavaMethodCall call) {
-                        String owner = call.getTargetOwner().getName();
-                        boolean nowWithoutClock = owner.startsWith("java.time.") && call.getName().equals("now")
-                                && call.getTarget().getRawParameterTypes().stream()
-                                        .noneMatch(type -> type.isEquivalentTo(Clock.class));
-                        boolean newSystemClock = owner.equals(Clock.class.getName())
-                                && (call.getName().startsWith("system") || call.getName().startsWith("tick"));
-                        return nowWithoutClock || newSystemClock;
+                    public boolean test(JavaAccess<?> access) {
+                        return access.getTarget() instanceof CodeUnitAccessTarget target && readsTheSystemClock(target);
                     }
                 });
+    }
+
+    private static boolean readsTheSystemClock(CodeUnitAccessTarget target) {
+        String owner = target.getOwner().getName();
+        String name = target.getName();
+        boolean nowWithoutClock = owner.startsWith("java.time.") && name.equals("now")
+                && target.getRawParameterTypes().stream().noneMatch(type -> type.isEquivalentTo(Clock.class));
+        boolean newSystemClock = owner.equals(Clock.class.getName())
+                && (name.startsWith("system") || name.startsWith("tick"));
+        boolean currentMillis = owner.equals(System.class.getName()) && name.equals("currentTimeMillis");
+        boolean dateOfNow = owner.equals(Date.class.getName()) && name.equals(JavaConstructor.CONSTRUCTOR_NAME)
+                && target.getRawParameterTypes().isEmpty();
+        return nowWithoutClock || newSystemClock || currentMillis || dateOfNow;
     }
 
     private String everythingIn(String module) {

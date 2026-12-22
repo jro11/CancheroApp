@@ -44,6 +44,11 @@ class ArchitectureTest {
     }
 
     @Test
+    void modulesHoldOnlyARootPackageAndInternal() {
+        RULES.modulesHoldOnlyARootPackageAndInternal().check(APPLICATION);
+    }
+
+    @Test
     void publicPackagesHoldNoImplementation() {
         RULES.publicPackagesHoldNoImplementation().check(APPLICATION);
     }
