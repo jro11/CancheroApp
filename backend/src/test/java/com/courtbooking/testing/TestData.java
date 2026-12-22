@@ -107,9 +107,10 @@ public class TestData {
     public UUID payment(UUID bookingId) {
         UUID id = Ids.next();
         jdbc.sql("""
-                        INSERT INTO payment (id, booking_id, provider, status, amount_cents, currency,
+                        INSERT INTO payment (id, booking_id, club_id, provider, status, amount_cents, currency,
                             created_at, updated_at)
-                        VALUES (:id, :bookingId, 'FAKE', 'CREATED', 720000, 'ARS', :now, :now)
+                        SELECT :id, :bookingId, club_id, 'FAKE', 'CREATED', 720000, 'ARS', :now, :now
+                        FROM booking WHERE booking.id = :bookingId
                         """)
                 .param("id", id)
                 .param("bookingId", bookingId)
