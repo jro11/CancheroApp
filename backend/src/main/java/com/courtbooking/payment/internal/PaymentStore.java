@@ -145,6 +145,18 @@ class PaymentStore {
                 .update() == 1;
     }
 
+    /** True for the one process that may process the notifications of this payment now. */
+    boolean claimRetry(UUID paymentId, @Nullable Instant seen, Instant now) {
+        return jdbc.sql("""
+                        UPDATE payment SET last_checked_at = :now
+                        WHERE id = :id AND last_checked_at IS NOT DISTINCT FROM CAST(:seen AS timestamptz)
+                        """)
+                .param("id", paymentId)
+                .param("now", utc(now))
+                .param("seen", seen == null ? null : utc(seen))
+                .update() == 1;
+    }
+
     /** The open payment of the booking, unless it was checked after {@code checkedBefore}. */
     Optional<PaymentRow> claimStaleCheck(PaymentProvider provider, UUID bookingId, Instant now,
             Instant checkedBefore) {
@@ -291,6 +303,47 @@ class PaymentStore {
                         """)
                 .param("id", id)
                 .param("processedAt", error == null ? utc(now) : null)
+                .param("error", error)
+                .update();
+    }
+
+    /** One entry for each order, however many notifications of it are waiting. */
+    List<UnfinishedNotification> unfinishedNotifications(PaymentProvider provider) {
+        return jdbc.sql("""
+                        SELECT DISTINCT ON (e.provider_order_id)
+                               e.provider_order_id, e.received_at, p.id AS payment_id, p.last_checked_at
+                        FROM payment_webhook_event e
+                        LEFT JOIN payment p
+                               ON p.provider = e.provider AND p.provider_order_id = e.provider_order_id
+                        WHERE e.processed_at IS NULL AND e.provider = :provider
+                          AND e.provider_order_id IS NOT NULL
+                        ORDER BY e.provider_order_id, e.received_at DESC
+                        """)
+                .param("provider", provider.name())
+                .query((row, number) -> new UnfinishedNotification(
+                        row.getString("provider_order_id"),
+                        row.getObject("received_at", OffsetDateTime.class).toInstant(),
+                        row.getObject("payment_id", UUID.class),
+                        instant(row, "last_checked_at")))
+                .list();
+    }
+
+    /**
+     * Writes the outcome on the unfinished notifications of an order that had arrived by
+     * {@code receivedUpTo}. A null {@code processedAt} leaves them to be tried again.
+     */
+    void finishNotifications(PaymentProvider provider, String providerOrderId, Instant receivedUpTo,
+            @Nullable Instant processedAt, @Nullable String error) {
+        jdbc.sql("""
+                        UPDATE payment_webhook_event SET processed_at = CAST(:processedAt AS timestamptz),
+                            error = :error
+                        WHERE provider = :provider AND provider_order_id = :orderId
+                          AND processed_at IS NULL AND received_at <= :receivedUpTo
+                        """)
+                .param("provider", provider.name())
+                .param("orderId", providerOrderId)
+                .param("receivedUpTo", utc(receivedUpTo))
+                .param("processedAt", processedAt == null ? null : utc(processedAt))
                 .param("error", error)
                 .update();
     }

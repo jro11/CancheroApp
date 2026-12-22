@@ -25,7 +25,11 @@ public class PaymentNotifications {
         this.clock = clock;
     }
 
-    /** Stores and processes. A failure is noted in the event and thrown, so the provider can send it again. */
+    /**
+     * Stores and processes. A failure is noted in the event and thrown. An event that was
+     * not processed to the end is processed again by {@link Reconciliation}, also when the
+     * process died in between.
+     */
     public void receive(String providerOrderId, @Nullable String action, String payload) {
         handle(record(providerOrderId, action, payload), providerOrderId);
     }

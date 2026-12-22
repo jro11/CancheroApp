@@ -9,3 +9,6 @@ ALTER TABLE payment ALTER COLUMN club_id SET NOT NULL;
 ALTER TABLE payment DROP CONSTRAINT payment_booking_id_fkey;
 ALTER TABLE payment ADD CONSTRAINT payment_booking_id_club_id_fkey
     FOREIGN KEY (booking_id, club_id) REFERENCES booking (id, club_id) ON DELETE CASCADE;
+
+-- Notifications not processed to the end are looked for by a job.
+CREATE INDEX payment_webhook_unfinished_idx ON payment_webhook_event (provider, provider_order_id, received_at DESC) WHERE processed_at IS NULL;

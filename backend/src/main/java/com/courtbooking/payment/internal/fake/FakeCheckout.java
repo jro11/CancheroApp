@@ -93,7 +93,7 @@ public class FakeCheckout {
         try {
             notifications.receive(notification.orderId(), notification.action(), notification.body());
         } catch (RuntimeException failure) {
-            // The payer is done whatever happens here; the reconciliation job asks again.
+            // The payer is done whatever happens here; the jobs process it again.
             log.warn("The notification of order {} could not be processed", notification.orderId(), failure);
         }
     }
