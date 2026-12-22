@@ -32,8 +32,8 @@ class BookingStore {
 
     private static final String COLUMNS = """
             id, reference, club_id, court_id, user_id, kind, status, starts_at, ends_at, customer_name,
-            customer_email, customer_phone, locale, price_cents, deposit_cents, hold_expires_at, cancelled_by,
-            created_at""";
+            customer_email, customer_phone, locale, price_cents, deposit_cents, hold_expires_at,
+            refundable_until, cancelled_by, created_at""";
 
     private static final String SELECT = "SELECT " + COLUMNS + " FROM booking ";
 
@@ -105,10 +105,10 @@ class BookingStore {
         return jdbc.sql("""
                         INSERT INTO booking (id, reference, club_id, court_id, user_id, kind, status, starts_at,
                             ends_at, customer_name, customer_email, customer_phone, locale, price_cents,
-                            deposit_cents, hold_expires_at, idempotency_key, created_at, updated_at)
+                            deposit_cents, hold_expires_at, refundable_until, idempotency_key, created_at, updated_at)
                         VALUES (:id, :reference, :clubId, :courtId, :userId, 'ONLINE', 'PENDING_PAYMENT', :startsAt,
                             :endsAt, :name, lower(:email), :phone, :locale, :price, :deposit, :holdExpiresAt,
-                            :key, :createdAt, :createdAt)
+                            :refundableUntil, :key, :createdAt, :createdAt)
                         ON CONFLICT (idempotency_key) DO NOTHING
                         """)
                 .param("id", booking.id())
@@ -125,6 +125,7 @@ class BookingStore {
                 .param("price", booking.priceCents())
                 .param("deposit", booking.depositCents())
                 .param("holdExpiresAt", utc(booking.holdExpiresAt()))
+                .param("refundableUntil", utc(booking.refundableUntil()))
                 .param("key", booking.idempotencyKey())
                 .param("createdAt", utc(booking.createdAt()))
                 .update() == 1;
@@ -232,6 +233,7 @@ class BookingStore {
                 result.getLong("price_cents"),
                 result.getLong("deposit_cents"),
                 optionalInstant(result, "hold_expires_at"),
+                optionalInstant(result, "refundable_until"),
                 cancelledBy == null ? null : CancelledBy.valueOf(cancelledBy),
                 instant(result, "created_at"));
     }

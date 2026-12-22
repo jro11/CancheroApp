@@ -221,6 +221,50 @@ class ManageBookingApiTest extends BookingScenario {
                 .isEqualTo("http://localhost:4200/reserva/" + held.reference() + "#" + held.token());
     }
 
+    @Test
+    void ac_03_16_aLongerDeadlineDoesNotMoveTheOneOfAnEarlierBooking() {
+        Held held = confirmed(SIX_PM);
+        Instant shown = SIX_PM.minus(Duration.ofHours(24));
+
+        deadlineOfTheClub(48);
+
+        assertThat(view(held).<String>read("$.refundableUntil")).isEqualTo(shown.toString());
+        assertThat(reader.get(held.id()).refundableUntil()).isEqualTo(shown);
+        // 30 hours before the start: in time for 24 hours, late for 48.
+        assertThat(cancel(held).status()).isEqualTo(200);
+        assertThat(payments.refunds)
+                .containsExactly(new FakePayments.Refund(held.id(), RefundReason.CUSTOMER_CANCELLED));
+    }
+
+    @Test
+    void ac_03_16_aShorterDeadlineDoesNotGiveARefundThatWasNotOffered() {
+        Held held = confirmed(SIX_PM);
+
+        deadlineOfTheClub(2);
+        // 10 hours before the start.
+        clock.advance(Duration.ofHours(20));
+
+        assertThat(view(held).<String>read("$.refundableUntil"))
+                .isEqualTo(SIX_PM.minus(Duration.ofHours(24)).toString());
+        assertThat(cancel(held).status()).isEqualTo(200);
+        assertThat(status(held.id())).isEqualTo("CANCELLED");
+        assertThat(payments.refunds).isEmpty();
+    }
+
+    /** The club made it, so nobody was shown a moment: its rule of today applies. */
+    @Test
+    void ac_03_16_aBookingWithoutAStoredDeadlineFollowsTheRuleOfToday() {
+        UUID manual = data.booking(club, court).between(SIX_PM, SIX_PM.plus(Duration.ofMinutes(90))).insert();
+
+        deadlineOfTheClub(48);
+
+        assertThat(reader.get(manual).refundableUntil()).isEqualTo(SIX_PM.minus(Duration.ofHours(48)));
+    }
+
+    private void deadlineOfTheClub(int hours) {
+        jdbc.sql("UPDATE club SET cancellation_deadline_hours = :hours").param("hours", hours).update();
+    }
+
     private Answer resend(String reference, String email) {
         return send(withCsrf(post("/api/v1/booking-links"))
                 .contentType(MediaType.APPLICATION_JSON)

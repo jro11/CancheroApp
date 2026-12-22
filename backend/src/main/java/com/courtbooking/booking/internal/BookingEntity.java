@@ -3,6 +3,7 @@ package com.courtbooking.booking.internal;
 import com.courtbooking.api.model.BookingKind;
 import com.courtbooking.api.model.BookingStatus;
 import com.courtbooking.booking.CancelledBy;
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -40,6 +41,9 @@ public class BookingEntity {
     private long depositCents;
     private @Nullable Instant balancePaidAt;
     private @Nullable Instant holdExpiresAt;
+    /** Fixed when an online booking is created; null for one the club made. */
+    @Column(updatable = false)
+    private @Nullable Instant refundableUntil;
     private @Nullable UUID idempotencyKey;
     private @Nullable String notes;
     private @Nullable Instant cancelledAt;

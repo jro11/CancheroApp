@@ -146,7 +146,8 @@ class OnlineBookings {
         NewBooking booking = new NewBooking(Ids.next(), reference(), club.id(), slot.courtId(),
                 userId.orElse(null), slot.startsAt(), slot.endsAt(), customer, slot.priceCents(),
                 catalog.deposit(slot.priceCents(), player.depositPercent()), now,
-                now.plus(holdOf(club)), request.idempotencyKey());
+                now.plus(holdOf(club)), BookingPolicies.deadline(slot.startsAt(), club),
+                request.idempotencyKey());
         // A slot that is taken fails here with booking_no_overlap, which becomes SLOT_TAKEN.
         if (!store.insert(booking)) {
             // The key was just used for another court, whose lock this request does not hold.
