@@ -12,18 +12,18 @@ One file per task, written so an agent can work with it alone. The orchestrator 
 | [T-002](T-002-backend-foundation.md) | Backend foundations | T-001 | strong | L | done |
 | [T-003](T-003-frontend-foundation.md) | Frontend foundations | T-001 | strong | L | done |
 | [T-004](T-004-walking-skeleton.md) | First complete slice | T-002, T-003 | strong | S | done |
-| [T-005](T-005-blue-court.md) | New visual style | T-004 | strong | L | todo |
+| [T-005](T-005-blue-court.md) | New visual style | T-004 | strong | L | in progress |
 
 ## Phase 1. A player can book
 
 | Task | Title | Depends on | Model | Size | Status |
 |---|---|---|---|---|---|
-| [T-101](T-101-identity-backend.md) | Accounts and session | T-004 | strong | M | todo |
+| [T-101](T-101-identity-backend.md) | Accounts and session | T-004 | strong | M | in progress |
 | [T-102](T-102-auth-frontend.md) | Account screens, home and legal pages | T-005 | standard | M | todo |
-| [T-103](T-103-club-backend.md) | Club settings and prices | T-004 | standard | M | todo |
+| [T-103](T-103-club-backend.md) | Club settings and prices | T-004 | standard | M | in progress |
 | [T-104](T-104-booking-core.md) | Availability, holds and bookings | T-103 | strong | L | todo |
 | [T-105](T-105-club-page.md) | Club page | T-005 | strong | L | todo |
-| [T-106](T-106-payment-core.md) | Payments with the fake provider | T-004 | strong | L | todo |
+| [T-106](T-106-payment-core.md) | Payments with the fake provider | T-004 | strong | L | in progress |
 | [T-107](T-107-booking-frontend.md) | Booking, payment and cancellation screens | T-005 | strong | L | todo |
 | [T-108](T-108-player-e2e.md) | Complete journey of a player | T-101, T-102, T-104, T-105, T-106, T-107 | strong | M | todo |
 | [T-109](T-109-deployment.md) | Deployment | T-004 | standard | M | todo |
