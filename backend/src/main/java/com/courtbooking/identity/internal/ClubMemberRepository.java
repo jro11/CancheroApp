@@ -15,6 +15,8 @@ import org.springframework.data.jpa.repository.Query;
 
 interface ClubMemberRepository extends JpaRepository<ClubMemberEntity, ClubMemberId> {
 
+    List<ClubMemberEntity> findByIdUserId(UUID userId);
+
     @Query("""
             select new com.courtbooking.identity.TeamMember(u.id, u.email, u.fullName, u.locale, m.role)
             from ClubMemberEntity m join AppUserEntity u on u.id = m.id.userId
