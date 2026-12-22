@@ -1,13 +1,11 @@
 package com.courtbooking.payment.internal;
 
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.context.annotation.Configuration;
-import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Component;
 
 /** When the jobs of payment run. Turned off by the tests, which call them themselves. */
-@Configuration(proxyBeanMethods = false)
-@EnableScheduling
+@Component
 @ConditionalOnProperty(name = "app.payments.jobs.enabled", havingValue = "true", matchIfMissing = true)
 class PaymentJobs {
 
