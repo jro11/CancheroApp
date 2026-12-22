@@ -26,7 +26,41 @@ public class UserTokenEntity {
     protected UserTokenEntity() {
     }
 
+    UserTokenEntity(UUID id, UUID userId, TokenPurpose purpose, String tokenHash, Instant expiresAt,
+            Instant createdAt) {
+        this.id = id;
+        this.userId = userId;
+        this.purpose = purpose;
+        this.tokenHash = tokenHash;
+        this.expiresAt = expiresAt;
+        this.createdAt = createdAt;
+    }
+
     public UUID getId() {
         return id;
+    }
+
+    UUID getUserId() {
+        return userId;
+    }
+
+    TokenPurpose getPurpose() {
+        return purpose;
+    }
+
+    String getTokenHash() {
+        return tokenHash;
+    }
+
+    Instant getExpiresAt() {
+        return expiresAt;
+    }
+
+    @Nullable Instant getUsedAt() {
+        return usedAt;
+    }
+
+    void markUsed(Instant usedAt) {
+        this.usedAt = usedAt;
     }
 }
