@@ -1,6 +1,6 @@
 import { Routes } from '@angular/router';
 import { provideTranslocoScope } from '@jsverse/transloco';
-import { PlaceholderPageComponent } from '../../shared/ui/placeholder-page/placeholder-page.component';
+import { DevCheckoutPageComponent } from './dev-checkout-page.component';
 
 export const DEV_CHECKOUT_ROUTES: Routes = [
   {
@@ -10,8 +10,7 @@ export const DEV_CHECKOUT_ROUTES: Routes = [
       {
         path: ':orderId',
         title: 'dev-checkout:title',
-        component: PlaceholderPageComponent,
-        data: { headingKey: 'dev-checkout.heading' },
+        component: DevCheckoutPageComponent,
       },
     ],
   },

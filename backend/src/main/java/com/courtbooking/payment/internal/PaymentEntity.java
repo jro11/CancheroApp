@@ -20,6 +20,7 @@ public class PaymentEntity {
     @Id
     private UUID id;
     private UUID bookingId;
+    private UUID clubId;
     @Enumerated(EnumType.STRING)
     private PaymentProvider provider;
     private @Nullable String providerOrderId;

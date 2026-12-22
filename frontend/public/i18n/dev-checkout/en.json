@@ -1,4 +1,15 @@
 {
   "title": "Payment simulator",
-  "heading": "Simulated payment (development)"
+  "badge": "Simulation",
+  "heading": "Simulated payment",
+  "description": "This is a simulation: no money is charged and no card is asked for. Choose how the payment ends.",
+  "order": "Order",
+  "pay": "Pay",
+  "reject": "Reject",
+  "approved": "The simulated payment was approved. You can close this page.",
+  "rejected": "The simulated payment was rejected. You can close this page.",
+  "notFoundTitle": "We couldn't find that order",
+  "notFoundDescription": "The link may be wrong, or the simulator was restarted. Book the time slot again.",
+  "errorTitle": "We couldn't finish the payment",
+  "errorDescription": "Try again in a moment."
 }
