@@ -25,12 +25,14 @@
    2. Lock the court row: `SELECT … FOR NO KEY UPDATE`.
    3. Look for the `Idempotency-Key` again. A request with the same key may have finished while this one waited for the lock.
    4. Set to `EXPIRED` the holds of that court that overlap and already ran out.
-   5. Insert the booking as `PENDING_PAYMENT` with `hold_expires_at = now + hold_minutes`, and its payment as `CREATED`.
+   5. Insert the booking as `PENDING_PAYMENT` with `hold_expires_at = now + hold_minutes` and `refundable_until = starts_at − cancellation_deadline_hours`, and its payment as `CREATED`.
    6. If `booking_no_overlap` is violated: `SLOT_TAKEN`. If the key is violated, it was used for another court: `CONFLICT`.
 3. **Outside any transaction:** ask the payment provider for the checkout (spec 04).
 4. **Transaction B:** store the order id and the checkout URL. If the provider failed, set the booking to `EXPIRED` and answer `PAYMENT_PROVIDER_UNAVAILABLE`, so the slot is free again at once.
 
 **Repeated key while the first request is still with the provider.** The booking exists but has no checkout URL yet. The second request waits for it outside any transaction, 30 seconds at most, and gives the same answer as the first, also if that is `PAYMENT_PROVIDER_UNAVAILABLE`. It never creates a second booking or a second order.
+
+**Repeated key later.** The first answer is given again only while it is useful: the booking is confirmed (or later), or its hold is still valid. If the booking is `EXPIRED` or its hold ran out, the answer is `PAYMENT_PROVIDER_UNAVAILABLE`, even if the order appeared afterwards: nobody is sent to pay for a slot that is gone. After that error the client uses a new key.
 
 **Every** write that occupies a court takes that same lock first: online, manual, series, blocks and late payments. The lock puts them in a queue, so each one can clean up, check and write without surprises. The constraint is the guarantee if someone forgets the lock. Neither replaces the other.
 
@@ -56,7 +58,7 @@ The email link is `/reserva/{reference}#{token}`. The token goes in the fragment
 ## Cancellation
 
 1. The player may cancel a `CONFIRMED` booking that has not started.
-2. At or before `refundableUntil = starts_at − cancellation_deadline_hours`: full refund of the deposit. Later: cancelled without refund. The interface says which one applies **before** confirming.
+2. At or before the `refundable_until` of the booking: full refund of the deposit. Later: cancelled without refund. The interface says which one applies **before** confirming. It was fixed when the booking was created: a later change of the rule of the club does not move it.
 3. If the club cancels, the deposit is always refunded in full.
 4. Cancelling and creating the refund are one transaction. Sending the refund to the provider comes later (spec 04).
 5. Cancelling something already cancelled returns the booking as it is.
@@ -87,6 +89,7 @@ Every 30 seconds, in batches with `FOR UPDATE SKIP LOCKED`.
 - **AC-03-14** Given an open stream, when a booking on that club is confirmed, then an event arrives in under 2 seconds.
 
 - **AC-03-15** Given a reference and an email that do not match, when asking for the link, then 204 and no email.
+- **AC-03-16** Given a club that changes its cancellation deadline, then bookings created before keep the moment they were shown.
 
 ## Out of scope
 

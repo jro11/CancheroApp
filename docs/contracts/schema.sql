@@ -160,6 +160,7 @@ CREATE TABLE booking (
     deposit_cents     bigint NOT NULL DEFAULT 0 CHECK (deposit_cents >= 0),
     balance_paid_at   timestamptz,             -- rest of the price, paid at the club
     hold_expires_at   timestamptz,
+    refundable_until  timestamptz,             -- fixed when the booking is created; null: the club's rule of today
     idempotency_key   uuid UNIQUE,
     notes             text,
     cancelled_at      timestamptz,
@@ -172,6 +173,7 @@ CREATE TABLE booking (
     CHECK (status <> 'PENDING_PAYMENT' OR hold_expires_at IS NOT NULL),
     CHECK (kind = 'BLOCK' OR customer_name IS NOT NULL),
     CHECK (kind <> 'ONLINE' OR customer_email IS NOT NULL),
+    CONSTRAINT booking_refundable_until_check CHECK (kind <> 'ONLINE' OR refundable_until IS NOT NULL),
     UNIQUE (id, club_id),                      -- target of the tenant-safe foreign key of payment
     FOREIGN KEY (court_id, club_id) REFERENCES court (id, club_id) ON DELETE CASCADE,
 

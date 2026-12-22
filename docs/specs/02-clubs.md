@@ -11,7 +11,7 @@
 5. **Price of a slot** = the rule that matches its weekday and start minute, chosen in this order: higher `priority`; then a rule for that court over a rule for all courts; then the shorter time range; then the lowest `id`, so the result is always the same. The weekday is that of the club day the slot belongs to, also after midnight.
 6. A slot without any matching rule cannot be booked and is not shown.
 7. **Deposit** = `price × deposit_percent / 100`, rounded up to a whole peso (100 cents) and never above the price.
-8. A new price never changes an existing booking. Price and deposit are copied into the booking when it is created.
+8. A new price or rule never changes an existing booking. Price, deposit and the moment until which cancelling returns the deposit are copied into the booking when it is created.
 9. The policy is validated as in the schema: the window for registered players is at least the guests' one, and the reduced deposit is at most the normal one.
 10. A club always has at least one `OWNER`.
 11. Changes to settings, prices and team are written to `audit_log`.

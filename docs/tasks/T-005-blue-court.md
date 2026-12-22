@@ -32,6 +32,7 @@ No new dependencies.
 7. The player layout must also be able to hold the club page (picture on the left, hours and footer on the right), because T-105 cannot edit it.
 8. Apply it to `/clubes`: title "¿Dónde jugás?" ("Where are you playing?"), the whole club is one link, and `SportTabs` filters with the `sport` parameter of `listClubs`. The tabs are the sports of the clubs that exist. Keep its four states. Leave out what the contract does not return.
 9. Take the link to `/dev/ui` out of the navigation. The page stays, only in development.
+10. After the first look of the owner (2026-12-22): the ball carries the change of sport, and the list shows each club as a court seen from inside. Both are described in `docs/04-design-system.md` and drawn in `docs/design/ball-and-list.html`.
 
 Do not build the club page or the booking screens: they belong to T-105 and T-107.
 
