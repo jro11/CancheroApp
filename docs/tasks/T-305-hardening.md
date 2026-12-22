@@ -23,8 +23,9 @@ You may create and edit only these paths:
 ## Do
 
 1. Limits (those on live holds and booking attempts live in `booking`), security headers, log masking, metrics, request size.
-2. Personal data removed from bookings older than 24 months.
-3. Go through the OWASP Top 10 and write what was checked in the PR.
+2. Text with the character U+0000 is rejected with `VALIDATION_FAILED` in every operation: PostgreSQL does not store it and today it ends in 500.
+3. Personal data removed from bookings older than 24 months.
+4. Go through the OWASP Top 10 and write what was checked in the PR.
 
 ## Acceptance criteria
 

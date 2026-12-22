@@ -13,6 +13,7 @@
 7. Hours in the club's time zone, with the weekday.
 8. With the demo enabled, messages are stored and never sent.
 9. HTML and plain text versions. HTML that works without images, with one main button, 600 px at most.
+10. A message to verify an email or reset a password carries its token in `payload` while it waits. When it becomes `SENT`, `DEAD` or `DISCARDED`, the token and its link are removed from the row.
 
 ## Messages
 

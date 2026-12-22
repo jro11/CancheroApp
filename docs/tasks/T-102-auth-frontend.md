@@ -23,7 +23,8 @@ You may create and edit only these paths:
 
 1. Login, register, forgot and reset password, verify email. Return to the previous page after logging in.
 2. Home page, privacy, terms and the "Botón de arrepentimiento" form with `resendBookingLink`. Legal texts are drafts and say so in a comment for the owner.
-3. Work against the mock API.
+3. The password fields check the 72 bytes of spec 01 too, with a clear message.
+4. Work against the mock API.
 
 ## Verify
 
