@@ -29,7 +29,6 @@ if (jarPath && fs.existsSync(jarPath)) {
     cwd: backendDir,
     env,
     stdio: 'inherit',
-    detached: process.platform !== 'win32',
   });
 } else if (process.platform === 'win32') {
   child = spawn('cmd.exe', ['/d', '/c', '.\\mvnw.cmd', 'spring-boot:run', '-B'], {
@@ -42,7 +41,6 @@ if (jarPath && fs.existsSync(jarPath)) {
     cwd: backendDir,
     env,
     stdio: 'inherit',
-    detached: true,
   });
 }
 
@@ -56,11 +54,7 @@ function stopTree(exitCode = 0) {
     if (process.platform === 'win32') {
       spawnSync('taskkill', ['/PID', String(child.pid), '/T', '/F'], { stdio: 'ignore' });
     } else {
-      try {
-        process.kill(-child.pid, 'SIGTERM');
-      } catch {
-        child.kill('SIGTERM');
-      }
+      child.kill('SIGTERM');
     }
   }
   process.exit(exitCode);

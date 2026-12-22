@@ -29,7 +29,6 @@ const child = spawn(process.execPath, [path.join('scripts', 'serve.mjs')], {
   cwd: frontendDir,
   env,
   stdio: 'inherit',
-  detached: process.platform !== 'win32',
 });
 
 let stopping = false;
@@ -42,11 +41,7 @@ function stopTree(exitCode = 0) {
     if (process.platform === 'win32') {
       spawnSync('taskkill', ['/PID', String(child.pid), '/T', '/F'], { stdio: 'ignore' });
     } else {
-      try {
-        process.kill(-child.pid, 'SIGTERM');
-      } catch {
-        child.kill('SIGTERM');
-      }
+      child.kill('SIGTERM');
     }
   }
   process.exit(exitCode);
