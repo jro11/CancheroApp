@@ -1,7 +1,20 @@
 {
   "list": {
     "title": "Clubes",
-    "heading": "Clubes disponibles"
+    "heading": "Clubes disponibles",
+    "subtitle": "Elegí un club para ver los horarios disponibles.",
+    "loading": "Cargando clubes",
+    "emptyTitle": "Todavía no hay clubes disponibles",
+    "emptyDescription": "Cuando un club abra sus horarios, va a aparecer acá.",
+    "errorTitle": "No pudimos cargar los clubes",
+    "errorDescription": "Hubo un problema al consultar los clubes. Probá de nuevo.",
+    "fromPrice": "Desde",
+    "viewTimes": "Ver horarios"
+  },
+  "sports": {
+    "PADEL": "Pádel",
+    "FOOTBALL_5": "Fútbol 5",
+    "TENNIS": "Tenis"
   },
   "detail": {
     "title": "Horarios del club",
