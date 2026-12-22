@@ -97,6 +97,7 @@ class AdminClubs {
     @Transactional
     CourtInfo createCourt(UUID clubId, CourtCommand command) {
         clubAccess.require(clubId, ClubRole.OWNER);
+        lockClub(clubId);
         String name = requireTrimmed(command.name(), 1, 60);
         if (courts.existsByClubIdAndName(clubId, name)) {
             throw new ApiException(ErrorCode.CONFLICT);
@@ -116,6 +117,7 @@ class AdminClubs {
     @Transactional
     CourtInfo updateCourt(UUID clubId, UUID courtId, CourtCommand command) {
         clubAccess.require(clubId, ClubRole.OWNER);
+        lockClub(clubId);
         String name = requireTrimmed(command.name(), 1, 60);
         CourtEntity court = courts.findByIdAndClubId(courtId, clubId)
                 .orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND));
@@ -137,6 +139,7 @@ class AdminClubs {
     @Transactional
     List<OpeningHoursEntity> replaceOpeningHours(UUID clubId, List<OpeningHoursCommand> commands) {
         clubAccess.require(clubId, ClubRole.OWNER);
+        lockClub(clubId);
         Set<Integer> seenWeekdays = new HashSet<>();
         for (OpeningHoursCommand item : commands) {
             if (item == null
@@ -224,7 +227,6 @@ class AdminClubs {
         clubAccess.require(clubId, ClubRole.OWNER);
         TeamMember added = clubAccess.add(clubId, email, role);
         auditLog.record(clubId, "member.added", "club_member", added.userId(), Map.of(
-                "email", added.email(),
                 "role", added.role().name()));
         return added;
     }
@@ -239,6 +241,10 @@ class AdminClubs {
 
     private ClubEntity loadClub(UUID clubId) {
         return clubs.findById(clubId).orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND));
+    }
+
+    private void lockClub(UUID clubId) {
+        clubs.lockById(clubId).orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND));
     }
 
     private ClubPage toPage(ClubEntity club) {

@@ -130,4 +130,27 @@ class SlotCatalogTest extends IntegrationTest {
         assertThat(catalog.price(active, start.plusSeconds(300), end)).isEmpty();
         assertThat(catalog.price(active, start, end)).hasValue(2_400_000);
     }
+
+    @Test
+    void priceSumsPricedSlotsCompletelyInsideManualBookingRanges() {
+        UUID club = data.club().insert();
+        UUID court = data.court(club).slotMinutes(90).insert();
+        // Friday 18:00-22:30 (1080..1350); rule only covers 18:00-21:00 (1080..1260) at 3,000,000.
+        data.openingHours(club, 5, 1080, 1350);
+        data.priceRule(club).weekdays(5).between(1080, 1260).price(3_000_000).insert();
+
+        // Cordoba is UTC-3: 17:30 -> 20:30Z, 18:00 -> 21:00Z, 18:30 -> 21:30Z,
+        // 19:30 -> 22:30Z, 20:00 -> 23:00Z, 22:30 -> 01:30Z next day.
+        Instant at1730 = Instant.parse("2027-01-08T20:30:00Z");
+        Instant at1800 = Instant.parse("2027-01-08T21:00:00Z");
+        Instant at1830 = Instant.parse("2027-01-08T21:30:00Z");
+        Instant at1930 = Instant.parse("2027-01-08T22:30:00Z");
+        Instant at2000 = Instant.parse("2027-01-08T23:00:00Z");
+        Instant at2230 = Instant.parse("2027-01-09T01:30:00Z");
+
+        assertThat(catalog.price(court, at1800, at2000)).hasValue(3_000_000);
+        assertThat(catalog.price(court, at1800, at2230)).hasValue(6_000_000);
+        assertThat(catalog.price(court, at1730, at1930)).hasValue(3_000_000);
+        assertThat(catalog.price(court, at1830, at2000)).isEmpty();
+    }
 }

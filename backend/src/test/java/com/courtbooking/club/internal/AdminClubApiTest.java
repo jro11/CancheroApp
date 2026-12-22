@@ -19,8 +19,14 @@ import com.courtbooking.identity.ClubRole;
 import com.courtbooking.testing.IntegrationTest;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -332,6 +338,58 @@ class AdminClubApiTest extends IntegrationTest {
                 .andExpect(status().isNoContent());
 
         assertThat(auditActions(clubA)).contains("member.added", "member.removed");
+        String addedAuditData = jdbc.sql("""
+                        SELECT data::text FROM audit_log
+                        WHERE club_id = :clubId AND action = 'member.added'
+                        """)
+                .param("clubId", clubA)
+                .query(String.class)
+                .single();
+        assertThat(addedAuditData).contains("STAFF").doesNotContain("new-staff@example.com");
+    }
+
+    @Test
+    void parallelCourtCreationWithSameNameReturnsOneCreatedAndFiveConflicts() throws Exception {
+        String body = """
+                {"name": "Cancha Paralela", "sport": "PADEL", "indoor": true, "slotMinutes": 90, "active": true, "displayOrder": 5}
+                """;
+
+        List<Integer> statuses = runInParallel(6, i -> mvc.perform(as(
+                        post("/api/v1/admin/clubs/" + clubA + "/courts"), ownerA)
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andReturn().getResponse().getStatus());
+
+        assertThat(statuses.stream().filter(s -> s == 201).count()).isEqualTo(1);
+        assertThat(statuses.stream().filter(s -> s == 409).count()).isEqualTo(5);
+        long stored = jdbc.sql("SELECT count(*) FROM court WHERE club_id = :clubId AND name = 'Cancha Paralela'")
+                .param("clubId", clubA)
+                .query(Long.class)
+                .single();
+        assertThat(stored).isEqualTo(1);
+    }
+
+    @Test
+    void parallelOpeningHoursReplacementSucceedsForAllRequests() throws Exception {
+        List<Integer> statuses = runInParallel(6, i -> {
+            int closes = 1380 + (i * 10);
+            String body = """
+                    [
+                      {"weekday": 1, "opensMinute": 540, "closesMinute": %d},
+                      {"weekday": 5, "opensMinute": 540, "closesMinute": 1530}
+                    ]
+                    """.formatted(closes);
+            return mvc.perform(as(
+                            put("/api/v1/admin/clubs/" + clubA + "/opening-hours"), ownerA)
+                            .contentType(MediaType.APPLICATION_JSON).content(body))
+                    .andReturn().getResponse().getStatus();
+        });
+
+        assertThat(statuses).containsOnly(200);
+        long rows = jdbc.sql("SELECT count(*) FROM opening_hours WHERE club_id = :clubId")
+                .param("clubId", clubA)
+                .query(Long.class)
+                .single();
+        assertThat(rows).isEqualTo(2);
     }
 
     @Test
@@ -410,5 +468,34 @@ class AdminClubApiTest extends IntegrationTest {
                 .param("clubId", clubId)
                 .query(String.class)
                 .list();
+    }
+
+    private static List<Integer> runInParallel(int threads, IntTask task) throws Exception {
+        CountDownLatch ready = new CountDownLatch(threads);
+        CountDownLatch go = new CountDownLatch(1);
+        try (ExecutorService executor = Executors.newFixedThreadPool(threads)) {
+            List<Future<Integer>> futures = new ArrayList<>();
+            for (int i = 0; i < threads; i++) {
+                int index = i;
+                Callable<Integer> call = () -> {
+                    ready.countDown();
+                    go.await();
+                    return task.run(index);
+                };
+                futures.add(executor.submit(call));
+            }
+            ready.await();
+            go.countDown();
+            List<Integer> results = new ArrayList<>(threads);
+            for (Future<Integer> future : futures) {
+                results.add(future.get());
+            }
+            return results;
+        }
+    }
+
+    @FunctionalInterface
+    private interface IntTask {
+        int run(int index) throws Exception;
     }
 }

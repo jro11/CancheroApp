@@ -83,22 +83,19 @@ final class Pricing {
         return List.copyOf(result);
     }
 
-    /** Sum of contiguous priced slots that cover {@code [startsAt, endsAt)} exactly. */
-    static OptionalLong priceForRange(List<PricedSlot> daySlots, Instant startsAt, Instant endsAt) {
+    /** Sum of prices of all priced slots completely inside {@code [startsAt, endsAt)}. */
+    static OptionalLong priceForRange(List<PricedSlot> slots, Instant startsAt, Instant endsAt) {
         if (!endsAt.isAfter(startsAt)) {
             return OptionalLong.empty();
         }
-        Instant cursor = startsAt;
         long total = 0;
-        for (PricedSlot slot : daySlots) {
-            if (slot.startsAt().equals(cursor)) {
+        boolean matched = false;
+        for (PricedSlot slot : slots) {
+            if (!slot.startsAt().isBefore(startsAt) && !slot.endsAt().isAfter(endsAt)) {
                 total = Math.addExact(total, slot.priceCents());
-                cursor = slot.endsAt();
-                if (cursor.equals(endsAt)) {
-                    return OptionalLong.of(total);
-                }
+                matched = true;
             }
         }
-        return OptionalLong.empty();
+        return matched ? OptionalLong.of(total) : OptionalLong.empty();
     }
 }

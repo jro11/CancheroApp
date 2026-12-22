@@ -8,8 +8,12 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.OptionalLong;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -17,8 +21,6 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @Transactional(readOnly = true)
 class JpaSlotCatalog implements SlotCatalog {
-
-    private static final int MINUTES_PER_DAY = 1440;
 
     private final ClubRepository clubs;
     private final CourtRepository courts;
@@ -77,34 +79,32 @@ class JpaSlotCatalog implements SlotCatalog {
             return OptionalLong.empty();
         }
         ZoneId zone = club.getTimezone();
-        LocalDate localDate = startsAt.atZone(zone).toLocalDate();
+        LocalDate startDate = startsAt.atZone(zone).toLocalDate();
+        LocalDate endDate = endsAt.atZone(zone).toLocalDate();
         List<Pricing.Rule> rules = rulesOf(club.getId());
 
-        // Past-midnight slots belong to the previous club day (AC-02-08).
-        LocalDate previousDay = localDate.minusDays(1);
-        OpeningHoursEntity previousHours = openingHours
-                .findByIdClubIdAndIdWeekday(club.getId(), previousDay.getDayOfWeek().getValue())
-                .orElse(null);
-        if (previousHours != null && previousHours.getClosesMinute() > MINUTES_PER_DAY) {
-            List<PricedSlot> previousSlots = Pricing.slotsForCourt(
-                    court.getId(), court.getSlotMinutes(), previousDay, zone,
-                    previousHours.getOpensMinute(), previousHours.getClosesMinute(), rules);
-            OptionalLong fromPreviousDay = Pricing.priceForRange(previousSlots, startsAt, endsAt);
-            if (fromPreviousDay.isPresent()) {
-                return fromPreviousDay;
+        // Inspect the club days of the day before the start, the start, and the end.
+        // Earlier club days win if a past-midnight slot overlaps the next day's opening.
+        Set<LocalDate> candidateDays = new LinkedHashSet<>();
+        candidateDays.add(startDate.minusDays(1));
+        candidateDays.add(startDate);
+        candidateDays.add(endDate);
+
+        Map<Instant, PricedSlot> slotsByStart = new LinkedHashMap<>();
+        for (LocalDate day : candidateDays) {
+            OpeningHoursEntity hours = openingHours
+                    .findByIdClubIdAndIdWeekday(club.getId(), day.getDayOfWeek().getValue())
+                    .orElse(null);
+            if (hours == null) {
+                continue;
+            }
+            for (PricedSlot slot : Pricing.slotsForCourt(
+                    court.getId(), court.getSlotMinutes(), day, zone,
+                    hours.getOpensMinute(), hours.getClosesMinute(), rules)) {
+                slotsByStart.putIfAbsent(slot.startsAt(), slot);
             }
         }
-
-        OpeningHoursEntity dayHours = openingHours
-                .findByIdClubIdAndIdWeekday(club.getId(), localDate.getDayOfWeek().getValue())
-                .orElse(null);
-        if (dayHours == null) {
-            return OptionalLong.empty();
-        }
-        List<PricedSlot> daySlots = Pricing.slotsForCourt(
-                court.getId(), court.getSlotMinutes(), localDate, zone,
-                dayHours.getOpensMinute(), dayHours.getClosesMinute(), rules);
-        return Pricing.priceForRange(daySlots, startsAt, endsAt);
+        return Pricing.priceForRange(List.copyOf(slotsByStart.values()), startsAt, endsAt);
     }
 
     @Override

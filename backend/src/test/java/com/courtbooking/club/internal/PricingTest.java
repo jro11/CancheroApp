@@ -135,7 +135,7 @@ class PricingTest {
     }
 
     @Test
-    void priceForRangeSumsContiguousSlotsAndRejectsGapsOrMisalignment() {
+    void priceForRangeSumsSlotsCompletelyInsideAndIgnoresUnpricedGaps() {
         UUID courtId = UUID.randomUUID();
         Instant t1 = Instant.parse("2027-01-10T12:00:00Z");
         Instant t2 = Instant.parse("2027-01-10T13:30:00Z");
@@ -150,7 +150,9 @@ class PricingTest {
 
         assertThat(Pricing.priceForRange(slots, t1, t2)).hasValue(2_400_000);
         assertThat(Pricing.priceForRange(slots, t1, t3)).hasValue(5_600_000);
-        assertThat(Pricing.priceForRange(slots, t2, t5)).isEmpty();
+        // Unpriced gap between t3 and t4 adds nothing; covered priced slots still sum.
+        assertThat(Pricing.priceForRange(slots, t2, t5)).hasValue(6_400_000);
+        // Partial overlap with no slot completely inside -> empty.
         assertThat(Pricing.priceForRange(slots, t1.plusSeconds(60), t2)).isEmpty();
         assertThat(Pricing.priceForRange(slots, t2, t1)).isEmpty();
     }
