@@ -336,7 +336,30 @@ class AuthSessionHttpTest extends IntegrationTest {
         assertThat(count("outbox_message")).isOne();
     }
 
+    @Test
+    void emptyAppDemoEnabledStartsWithDemoOffAndOnlyTrueTurnsItOn() throws Exception {
+        try (ConfigurableApplicationContext emptyDemo = startStandaloneServer(Map.of("APP_DEMO_ENABLED", ""))) {
+            int serverPort = ((WebServerApplicationContext) emptyDemo).getWebServer().getPort();
+            HttpResponse<String> response = send(get(serverPort, "/api/v1/auth/session"));
+
+            assertThat(response.statusCode()).isEqualTo(200);
+            assertThat(json.readTree(response.body()).path("demo").asBoolean()).isFalse();
+        }
+
+        try (ConfigurableApplicationContext enabledDemo = startStandaloneServer(Map.of("APP_DEMO_ENABLED", "true"))) {
+            int serverPort = ((WebServerApplicationContext) enabledDemo).getWebServer().getPort();
+            HttpResponse<String> response = send(get(serverPort, "/api/v1/auth/session"));
+
+            assertThat(response.statusCode()).isEqualTo(200);
+            assertThat(json.readTree(response.body()).path("demo").asBoolean()).isTrue();
+        }
+    }
+
     private ConfigurableApplicationContext startStandaloneServer() {
+        return startStandaloneServer(Map.of());
+    }
+
+    private ConfigurableApplicationContext startStandaloneServer(Map<String, String> overrides) {
         Map<String, String> variables = new LinkedHashMap<>();
         variables.put("spring.datasource.url", POSTGRES.getJdbcUrl());
         variables.put("spring.datasource.username", POSTGRES.getUsername());
@@ -348,6 +371,7 @@ class AuthSessionHttpTest extends IntegrationTest {
         variables.put("spring.mail.host", "localhost");
         variables.put("spring.mail.port", "1");
         variables.put("BACKEND_PORT", "0");
+        variables.putAll(overrides);
 
         SpringApplication application = new SpringApplication(CancheroApplication.class);
         StandardEnvironment environment = new StandardEnvironment();

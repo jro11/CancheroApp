@@ -76,7 +76,7 @@ class AuthService {
         return signedInUser.id()
                 .flatMap(users::findById)
                 .map(this::buildSession)
-                .orElseGet(() -> new SessionSnapshot(false, null, List.of(), properties.demoEnabled()));
+                .orElseGet(() -> new SessionSnapshot(false, null, List.of(), properties.isDemoEnabled()));
     }
 
     SessionSnapshot register(String email, String password, String fullName, @Nullable String phone, Locale locale) {
@@ -100,7 +100,7 @@ class AuthService {
         });
 
         sessionManager.signIn(created.id());
-        return new SessionSnapshot(true, created, List.of(), properties.demoEnabled());
+        return new SessionSnapshot(true, created, List.of(), properties.isDemoEnabled());
     }
 
     SessionSnapshot login(String email, String password) {
@@ -218,7 +218,7 @@ class AuthService {
                             .thenComparing(MembershipSnapshot::clubSlug))
                     .toList();
         }
-        return new SessionSnapshot(true, UserSnapshot.from(user), memberships, properties.demoEnabled());
+        return new SessionSnapshot(true, UserSnapshot.from(user), memberships, properties.isDemoEnabled());
     }
 
     private void issueAndEnqueueEmailVerification(AppUserEntity user) {
