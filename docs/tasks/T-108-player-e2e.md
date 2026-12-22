@@ -15,6 +15,7 @@
 You may create and edit only these paths:
 
 - `e2e/tests/player/**`
+- `e2e/tests/clubs.spec.ts`, only to remove the exception for the `404` of `/auth/session`, which T-101 implements
 - `backend/src/test/java/com/courtbooking/journey/**`
 
 ## Do

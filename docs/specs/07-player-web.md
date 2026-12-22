@@ -23,11 +23,11 @@ Paths stay in Spanish in both languages: a shared link must not depend on who op
 
 1. Header: club name, address (opens the map), phone, language toggle.
 2. Day strip: today, tomorrow and the following days, scrollable, with the days outside the window marked.
-3. Sport filter, only if there is more than one.
-4. List by **hour**. Each row is a start time and, beside it, the courts with a free slot at that time, with their price. Players think "at eight", not "court 3".
+3. Sport filter, only if there is more than one. Each sport has its own court in the header and its own color; changing sport changes both.
+4. List by **hour**. Each row is a start time and, beside it, all the courts of that sport at that hour: the free ones with their price, the others with "Ocupado" or "Reservándose". A court without a slot that starts at that hour is left out of the row, because calling it taken would be false. Players think "at eight", not "court 3".
 5. Choosing a slot opens a bottom bar with court, hour, price, deposit and "Reservar". The bar does not hide the list.
 
-**Desktop**: matrix with courts as rows and time as columns, because there is room to compare.
+**From 700 px**: the same list by hour, with the header on the left and the courts side by side on the right. With many courts they continue on a second line inside the same hour. Never horizontal scroll.
 
 Selected day, sport and slot live in the URL (`?dia=2027-01-10&cancha=…&hora=…`), so refreshing or sharing keeps them.
 

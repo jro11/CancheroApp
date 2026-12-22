@@ -6,7 +6,7 @@ The whole product is specified from the start and built without stopping, in fiv
 
 | Phase | Result | Tasks | Gate |
 |---|---|---|---|
-| 0. Foundations | An empty product that builds, tests and runs from end to end | T-001 to T-004 | [Gate 0](review-gates.md#gate-0-foundations) |
+| 0. Foundations | An empty product that builds, tests and runs from end to end | T-001 to T-005 | [Gate 0](review-gates.md#gate-0-foundations) |
 | 1. A player can book | Guest books, pays with the simulation, cancels, gets a refund | T-101 to T-109 | [Gate 1](review-gates.md#gate-1-a-player-can-book) |
 | 2. A club can work with it | Real Mercado Pago, emails, agenda, settings, recurring bookings, live updates | T-201 to T-208 | [Gate 2](review-gates.md#gate-2-a-club-can-work-with-it) |
 | 3. What makes it stand out | Player benefits, statistics, private demo, hardening | T-301 to T-305 | [Gate 3](review-gates.md#gate-3-what-makes-it-stand-out) |
@@ -18,6 +18,7 @@ The whole product is specified from the start and built without stopping, in fiv
 flowchart TD
   subgraph P0[Phase 0]
     T001[001 Repo and CI] --> T002[002 Backend base] & T003[003 Frontend base] --> T004[004 First slice]
+    T004 --> T005[005 New style]
   end
   subgraph P1[Phase 1]
     T101[101 Accounts API]
@@ -29,7 +30,8 @@ flowchart TD
     T109[109 Deployment]
     T108[108 Player journey]
   end
-  T004 --> T101 & T102 & T103 & T105 & T106 & T107 & T109
+  T004 --> T101 & T103 & T106 & T109
+  T005 --> T102 & T105 & T107
   T101 & T102 & T104 & T105 & T106 & T107 --> T108
   subgraph P2[Phase 2]
     T201[201 Mercado Pago]
@@ -69,9 +71,9 @@ Tasks in the same row never touch the same files; it was checked by script again
 | 1 | T-001 | Alone. Everything inherits from it |
 | 2 | T-002, T-003 | |
 | 3 | T-004 | Alone. Then **Gate 0** |
-| 4 | T-103, T-106, T-105, T-107 | The critical path first |
-| 5 | T-104, T-101, T-102, T-109 | T-104 starts when T-103 is merged |
-| 6 | T-108 | Then **Gate 1** |
+| 4 | T-103, T-106, T-101, T-005 | The owner approves T-005 by looking at it |
+| 5 | T-104, T-105, T-107, T-102 | T-104 starts when T-103 is merged; the screens, when T-005 is |
+| 6 | T-109, T-108 | Then **Gate 1** |
 | 7 | T-203, T-204, T-201, T-202 | |
 | 8 | T-206, T-207, T-205 | |
 | 9 | T-208 | Then **Gate 2** |

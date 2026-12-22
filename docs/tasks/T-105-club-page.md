@@ -4,7 +4,7 @@
 |---|---|
 | Phase | 1 |
 | Specs | [07](../specs/07-player-web.md) |
-| Depends on | T-004 |
+| Depends on | T-005 |
 | Unblocks | T-108 |
 | Model | strong |
 | Size | L |
@@ -20,8 +20,9 @@ You may create and edit only these paths:
 ## Do
 
 1. `/clubes` and `/c/:slug` with everything in the *Club page* section except real time (T-206).
-2. List by hour on phones and matrix on desktop. State in the URL.
-3. Work against the mock API; the examples cover all slot states.
+2. The same list by hour on every size, as in `docs/design/club-page.html`. State in the URL.
+3. Changing sport changes the court of the header and the color of the slots, with the components of T-005. Opening a link that already has a sport shows it without the animation.
+4. Work against the mock API; the examples cover all slot states.
 
 ## Acceptance criteria
 

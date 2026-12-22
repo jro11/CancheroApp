@@ -5,7 +5,7 @@
 | Phase | 0 |
 | Specs | [11](../specs/11-delivery-and-quality.md) |
 | Depends on | T-002, T-003 |
-| Unblocks | T-101, T-102, T-103, T-105, T-106, T-107, T-109 |
+| Unblocks | T-005, T-101, T-103, T-106, T-109 |
 | Model | strong |
 | Size | S |
 | Branch | `feature/T-004-walking-skeleton` |
