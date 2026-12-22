@@ -16,11 +16,13 @@ You may create and edit only these paths:
 
 - `backend/src/main/java/com/courtbooking/shared/**`
 - `backend/src/test/java/com/courtbooking/shared/**`
+- `backend/src/main/java/com/courtbooking/booking/**`, except `booking/internal/terms/**` (T-301)
+- `backend/src/test/java/com/courtbooking/booking/**`, except `booking/internal/terms/**` (T-301)
 - `infra/Caddyfile`
 
 ## Do
 
-1. Limits, security headers, log masking, metrics, request size.
+1. Limits (those on live holds and booking attempts live in `booking`), security headers, log masking, metrics, request size.
 2. Personal data removed from bookings older than 24 months.
 3. Go through the OWASP Top 10 and write what was checked in the PR.
 
