@@ -32,7 +32,7 @@ Do not read every document. Your task lists what you need.
 - Code, comments, commits, docs, logs: **English**.
 - Every text a user can see: **Spanish (`es`, default) and English (`en`)**, through translation files. No literal text in templates, components or Java code.
 - Spanish is Argentine, with *vos*: "Elegí un horario", not "Elige" or "Seleccione". Use the glossary in `docs/04-design-system.md`.
-- The backend returns error **codes**, never user-facing sentences. Emails are the only text the backend writes, in the booking's locale.
+- The backend returns error **codes**, never user-facing sentences. The only texts the backend writes are the emails and the title of the checkout, in the booking's locale and from translation files.
 
 ## Backend rules (`backend/`)
 
