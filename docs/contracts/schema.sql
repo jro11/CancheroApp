@@ -1,7 +1,8 @@
 -- Canchero: initial schema (PostgreSQL 16+; the project runs 18).
 -- Task T-002 copies this file verbatim to
 --   backend/src/main/resources/db/migration/V1__initial_schema.sql
--- After that, change the database only through new Flyway migrations.
+-- After that, change the database only through new Flyway migrations. This file always shows
+-- the result: V1 plus the migrations that follow it.
 --
 -- Conventions
 --   money       bigint, in cents (ARS centavos), column suffix _cents
@@ -171,6 +172,7 @@ CREATE TABLE booking (
     CHECK (status <> 'PENDING_PAYMENT' OR hold_expires_at IS NOT NULL),
     CHECK (kind = 'BLOCK' OR customer_name IS NOT NULL),
     CHECK (kind <> 'ONLINE' OR customer_email IS NOT NULL),
+    UNIQUE (id, club_id),                      -- target of the tenant-safe foreign key of payment
     FOREIGN KEY (court_id, club_id) REFERENCES court (id, club_id) ON DELETE CASCADE,
 
     -- THE invariant of the product. See docs/adr/0002-exclusion-constraint.md
@@ -189,7 +191,8 @@ CREATE INDEX booking_series_idx ON booking (series_id) WHERE series_id IS NOT NU
 
 CREATE TABLE payment (
     id                uuid PRIMARY KEY,        -- also sent as external_reference
-    booking_id        uuid NOT NULL UNIQUE REFERENCES booking (id) ON DELETE CASCADE,
+    booking_id        uuid NOT NULL UNIQUE,
+    club_id           uuid NOT NULL,           -- jobs need it to choose the credentials of the provider
     provider          text NOT NULL CHECK (provider IN ('FAKE', 'MERCADO_PAGO')),
     provider_order_id text,
     status            text NOT NULL CHECK (status IN ('CREATED', 'PAID', 'FAILED', 'EXPIRED', 'REFUNDED', 'CHARGED_BACK')),
@@ -201,7 +204,8 @@ CREATE TABLE payment (
     created_at        timestamptz NOT NULL DEFAULT now(),
     updated_at        timestamptz NOT NULL DEFAULT now(),
     version           integer NOT NULL DEFAULT 0,
-    UNIQUE (provider, provider_order_id)
+    UNIQUE (provider, provider_order_id),
+    FOREIGN KEY (booking_id, club_id) REFERENCES booking (id, club_id) ON DELETE CASCADE
 );
 CREATE INDEX payment_open_idx ON payment (created_at) WHERE status = 'CREATED';
 

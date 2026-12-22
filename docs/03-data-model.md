@@ -21,7 +21,7 @@ erDiagram
 - **One table for everything that occupies a court.** Online bookings, manual bookings, recurring ones and maintenance blocks are all rows of `booking`. That way a single exclusion constraint, `booking_no_overlap`, makes an overlap impossible, whoever writes it.
 - **Which statuses occupy a court:** `PENDING_PAYMENT`, `CONFIRMED`, `COMPLETED`, `NO_SHOW`. `CANCELLED` and `EXPIRED` do not.
 - **An expired hold still occupies the court until its status changes.** The constraint does not look at the clock. So creating a booking first expires overdue holds on that court, in the same transaction (spec 03).
-- **Tenant-safe foreign keys.** `booking`, `price_rule`, `booking_series` and `slot_alert` reference `court (id, club_id)`. A row cannot point to a court of another club.
+- **Tenant-safe foreign keys.** `booking`, `price_rule`, `booking_series` and `slot_alert` reference `court (id, club_id)`. A row cannot point to a court of another club. `payment` references `booking (id, club_id)` in the same way.
 - **Minutes instead of `time`.** Clubs close after midnight. A Friday that ends at 01:30 is `closes_minute = 1530`, still part of Friday.
 - **Cents.** `bigint`, no decimals anywhere. Deposits round **up** to a whole peso.
 - **`payment.id` is the external reference** sent to the provider, and `refund.id` is the idempotency key of the refund.
