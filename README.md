@@ -28,7 +28,44 @@ Java 25 · Spring Boot 4 · PostgreSQL 18 · Angular 22 · TypeScript · Tailwin
 
 ## Run it locally
 
-Coming with the first version of the code.
+Requirements: Java 25, Node.js 22.22+ (or 24.15+), and Docker.
+
+1. Copy the example environment file:
+
+   ```bash
+   cp .env.example .env
+   ```
+
+2. Start PostgreSQL 18 and Mailpit:
+
+   ```bash
+   docker compose up -d
+   ```
+
+3. Run the backend (generates API interfaces from `docs/contracts/openapi.yaml` automatically):
+
+   ```bash
+   cd backend && ./mvnw spring-boot:run
+   ```
+
+4. Install frontend dependencies and start the app (generates the API client automatically):
+
+   ```bash
+   cd frontend && npm ci && npm start
+   ```
+
+To run the frontend against the Prism mock API instead of the backend:
+
+```bash
+cd frontend && npm run start:mock
+```
+
+To run the verification checks:
+
+```bash
+cd backend && ./mvnw verify
+cd frontend && npm run check
+```
 
 ## How it is built
 
