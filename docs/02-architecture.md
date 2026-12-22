@@ -48,11 +48,11 @@ Not in the stack, on purpose: Kafka, Redis, microservices, Kubernetes. See ADR 0
 │  ├─ club/           clubs, courts, hours, prices, policy, team
 │  ├─ booking/        availability, holds, bookings, series, agenda
 │  ├─ payment/        provider port, fake and Mercado Pago adapters, refunds
-│  ├─ notification/   outbox, templates, sender
+│  ├─ notification/   templates, sender, outbox job
 │  ├─ player/         favourites, slot alerts
 │  ├─ stats/
 │  ├─ demo/
-│  └─ shared/         errors, clock, ids, security config, audit
+│  └─ shared/         errors, clock, ids, security config, audit, `Outbox` interface
 ├─ frontend/
 │  ├─ public/i18n/<scope>/{es,en}.json
 │  └─ src/app/
@@ -69,7 +69,8 @@ Not in the stack, on purpose: Kafka, Redis, microservices, Kubernetes. See ADR 0
 ## Module rules
 
 - Each feature exposes a small public API: service interfaces, records and events at the package root. Everything else is in `internal`.
-- Allowed dependencies: `booking → club, identity, payment`; `payment → booking` only through events; `notification`, `player` and `stats` depend on others, nobody depends on them; everybody may use `shared`.
+- Allowed dependencies: `club → identity`; `booking → club, identity, payment`; `payment → booking` only through events; `notification`, `player`, `stats`, `demo` and `seed` depend on others, nobody depends on them; everybody may use `shared`, and `shared` uses nobody. There are no cycles.
+- When a module needs something from one it may not depend on, it asks through an interface that the other implements. `Outbox` is declared in `shared` and implemented by `notification`; `ClubLabels` is declared in `identity` and implemented by `club`.
 - Modules react to each other with Spring application events:
 
 | Event | Published by | Consumed by |

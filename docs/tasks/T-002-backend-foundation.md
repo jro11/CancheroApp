@@ -19,7 +19,7 @@ You may create and edit only these paths:
 ## Do
 
 1. Copy `docs/contracts/schema.sql` as `V1__initial_schema.sql`, and the Spring Session tables as `V2`.
-2. Create every type of `docs/contracts/module-api.md`. Real implementations for `shared`, `CourtLock`, `Outbox.enqueue`, `AuditLog`, `ClubDirectory` and `ClubAccess`. The rest gets implementations that throw `UnsupportedOperationException`.
+2. Create every type of `docs/contracts/module-api.md`. Real implementations for `shared`, `CourtLock`, `Outbox.enqueue`, `AuditLog`, `ClubDirectory`, `ClubLabels` and `ClubAccess`. The rest gets implementations that throw `UnsupportedOperationException`.
 3. JPA entities for the whole schema, each in the `internal` package of its module.
 4. `ApiException`, the only error handler (problem+json, field errors, request id) and the translation of `booking_no_overlap` to `SLOT_TAKEN`.
 5. `SecurityConfig`: session, CSRF for a single-page app, public and private routes, exceptions for webhooks.
