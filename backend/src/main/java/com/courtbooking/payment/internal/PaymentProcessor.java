@@ -89,7 +89,8 @@ public class PaymentProcessor {
                 .ifPresent(refundId -> events.publishEvent(new RefundSucceeded(refundId, payment.bookingId())));
     }
 
-    private void apply(UUID paymentId, ProviderOrder order) {
+    /** Moves the payment to what the provider answered about its order. */
+    void apply(UUID paymentId, ProviderOrder order) {
         transaction.executeWithoutResult(status ->
                 store.lock(paymentId).ifPresent(payment -> transition(payment, order)));
     }
@@ -136,6 +137,8 @@ public class PaymentProcessor {
             case CHARGED_BACK -> {
                 if (current != PaymentStatus.CHARGED_BACK) {
                     store.setStatus(payment.id(), PaymentStatus.CHARGED_BACK, clock.instant());
+                    // The money already left: a refund still pending would send it twice.
+                    store.closeRefund(payment.id(), clock.instant(), "Not sent: the payment is CHARGED_BACK");
                     events.publishEvent(new PaymentChargedBack(payment.id(), payment.bookingId()));
                 }
             }

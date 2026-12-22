@@ -177,6 +177,7 @@ abstract class PaymentTest extends IntegrationTest {
         private final Clock clock;
         private final List<Object> events = new CopyOnWriteArrayList<>();
         private volatile Consumer<PaymentApproved> onApproved;
+        private volatile Consumer<RefundSucceeded> onRefunded;
 
         BookingSide(Outbox outbox, Clock clock) {
             this.outbox = outbox;
@@ -186,10 +187,15 @@ abstract class PaymentTest extends IntegrationTest {
         void reset() {
             events.clear();
             onApproved = event -> { };
+            onRefunded = event -> { };
         }
 
         void onApproved(Consumer<PaymentApproved> action) {
             onApproved = action;
+        }
+
+        void onRefunded(Consumer<RefundSucceeded> action) {
+            onRefunded = action;
         }
 
         <T> List<T> received(Class<T> type) {
@@ -212,6 +218,7 @@ abstract class PaymentTest extends IntegrationTest {
         @EventListener
         void refunded(RefundSucceeded event) {
             record(event);
+            onRefunded.accept(event);
         }
 
         @EventListener

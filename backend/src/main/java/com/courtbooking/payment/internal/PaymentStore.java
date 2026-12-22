@@ -223,7 +223,7 @@ class PaymentStore {
                             LIMIT 1
                             FOR UPDATE OF due SKIP LOCKED)
                         RETURNING r.id, r.payment_id, p.booking_id, p.club_id, p.provider_order_id,
-                            r.amount_cents, r.attempts
+                            r.amount_cents, r.attempts, p.status
                         """)
                 .param("provider", provider.name())
                 .param("now", utc(now))
@@ -235,7 +235,8 @@ class PaymentStore {
                         row.getObject("club_id", UUID.class),
                         row.getString("provider_order_id"),
                         row.getLong("amount_cents"),
-                        row.getInt("attempts")))
+                        row.getInt("attempts"),
+                        PaymentStatus.valueOf(row.getString("status"))))
                 .optional();
     }
 
@@ -265,16 +266,32 @@ class PaymentStore {
                 .update();
     }
 
-    /** True the one time the refund is given up. */
-    boolean failRefund(UUID refundId, Instant now, String error) {
+    /**
+     * True the one time the refund is given up. Like {@link #retryRefund}, ignored when
+     * another process claimed the refund again in the meantime.
+     */
+    boolean failRefund(DueRefund refund, Instant now, String error) {
         return jdbc.sql("""
                         UPDATE refund SET status = 'FAILED', completed_at = :now, last_error = :error
-                        WHERE id = :id AND status = 'PENDING'
+                        WHERE id = :id AND status = 'PENDING' AND attempts = :attempts
                         """)
-                .param("id", refundId)
+                .param("id", refund.id())
+                .param("attempts", refund.attempts())
                 .param("now", utc(now))
                 .param("error", error)
                 .update() == 1;
+    }
+
+    /** Ends a pending refund that must not be sent. Nobody is told: it is not owed any more. */
+    void closeRefund(UUID paymentId, Instant now, String reason) {
+        jdbc.sql("""
+                        UPDATE refund SET status = 'FAILED', completed_at = :now, last_error = :reason
+                        WHERE payment_id = :paymentId AND status = 'PENDING'
+                        """)
+                .param("paymentId", paymentId)
+                .param("now", utc(now))
+                .param("reason", reason)
+                .update();
     }
 
     UUID insertWebhookEvent(PaymentProvider provider, String providerOrderId, @Nullable String action,
