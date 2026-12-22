@@ -1,0 +1,14 @@
+# Values every integration test starts with. The database comes from Testcontainers.
+spring:
+  mail:
+    host: localhost
+    # Nothing listens here: no test may send real mail by accident.
+    port: 1
+
+app:
+  base-url: http://localhost:4200
+  manage-token-secret: test-only-secret-0123456789-abcdefghij
+  mail:
+    from: no-reply@canchero.test
+  payments:
+    provider: fake

@@ -3,20 +3,17 @@ package com.courtbooking;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.courtbooking.testing.IntegrationTest;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import io.github.bucket4j.Bucket;
 import java.time.Duration;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.context.annotation.Import;
 import org.wiremock.spring.ConfigureWireMock;
 import org.wiremock.spring.EnableWireMock;
 
-@Import(TestcontainersConfiguration.class)
-@SpringBootTest
 @EnableWireMock(@ConfigureWireMock(name = "smoke"))
-class CancheroApplicationTests {
+class CancheroApplicationTests extends IntegrationTest {
 
     @Value("${app.name}")
     private String appName;
