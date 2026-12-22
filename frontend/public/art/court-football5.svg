@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" preserveAspectRatio="xMidYMid slice">
+<!-- Same sky, hills, horizon (y=316) and near line (y=560) as court-padel.svg -->
+<rect width="800" height="800" fill="#12502f"></rect>
+<rect width="800" height="300" fill="#8cc4f2"></rect>
+<path d="M0 250 C160 215 260 262 400 238 S680 215 800 250 V320 H0Z" fill="#5a9fdd"></path>
+<!-- Back net fence behind the pitch -->
+<path d="M236 188h328v128H236z" fill="#0a1f44" opacity=".18"></path>
+<path d="M236 188h328M236 220h328M236 252h328M236 284h328M277 188v128M318 188v128M359 188v128M400 188v128M441 188v128M482 188v128M523 188v128" stroke="#12502f" stroke-width="3" opacity=".55" fill="none"></path>
+<path d="M236 188 60 90V420L236 316zM564 188 740 90V420L564 316z" fill="#0a1f44" opacity=".12"></path>
+<path d="M236 188 60 90M236 230 60 170M236 272 60 260M564 188 740 90M564 230 740 170M564 272 740 260M148 139V368M652 139V368M236 188V316M564 188V316" stroke="#12502f" stroke-width="4" fill="none"></path>
+<!-- Pitch floor in two daylight greens (>= 5.1:1 contrast with white text below y=560) -->
+<path d="M236 316h328L800 640v160H0V640z" fill="#196842"></path>
+<path d="M400 316h164L800 640v160H400z" fill="#1f774d"></path>
+<!-- Subtle horizontal mower stripes above the near line -->
+<path d="M188 382h424l42 58H146z" fill="#12502f" opacity=".16"></path>
+<path d="M104 498h592l44 62H60z" fill="#12502f" opacity=".14"></path>
+<!-- Goal at the back -->
+<path d="M312 224h176v92H312z" fill="#ffffff" opacity=".18"></path>
+<path d="M332 240h136v76H332zM312 224l20 16M488 224l-20 16M356 224v92M400 224v92M444 224v92M312 254h176M312 284h176" stroke="#ffffff" stroke-width="3" opacity=".55" fill="none"></path>
+<path d="M312 316V224h176v92" stroke="#ffffff" stroke-width="8" stroke-linejoin="miter" fill="none"></path>
+<!-- Pitch markings in perspective -->
+<path d="M236 316h328M296 316l-28 54h264l-28-54M60 560h680" stroke="#ffffff" stroke-width="8" fill="none"></path>
+<ellipse cx="400" cy="456" rx="116" ry="34" stroke="#ffffff" stroke-width="8" fill="none"></ellipse>
+<path d="M138 456h524" stroke="#ffffff" stroke-width="8" fill="none"></path>
+<circle cx="400" cy="456" r="8" fill="#ffffff"></circle>
+<!-- White football in the same position as the padel ball -->
+<ellipse cx="560" cy="546" rx="40" ry="11" fill="#12502f" opacity=".65"></ellipse>
+<circle cx="546" cy="492" r="33" fill="#ffffff"></circle>
+<path d="M520 512a33 33 0 0 0 55 2c-18 10-40 9-55-2z" fill="#d3dcea"></path>
+<polygon points="546,478 559,488 554,503 538,503 533,488" fill="#0a1f44"></polygon>
+<path d="M546 478v-19M559 488l18-5M554 503l12 14M538 503l-12 14M533 488l-18-5" stroke="#0a1f44" stroke-width="3.5" fill="none"></path>
+<path d="M534 461l12-2 12 2-5 6h-14zM576 483l2 10-7 8-4-11zM516 483l9 7-4 11-7-8z" fill="#0a1f44"></path>
+<circle cx="546" cy="492" r="33" stroke="#0a1f44" stroke-width="2.5" fill="none"></circle>
+</svg>
