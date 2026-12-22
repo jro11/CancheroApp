@@ -75,6 +75,13 @@
       "taken": "Ocupado",
       "notifyMe": "Avisame"
     },
+    "sports": {
+      "filterLabel": "Filtrar por deporte",
+      "ALL": "Todos",
+      "PADEL": "Pádel",
+      "FOOTBALL_5": "Fútbol 5",
+      "TENNIS": "Tenis"
+    },
     "dateStrip": {
       "label": "Elegir día",
       "today": "Hoy",

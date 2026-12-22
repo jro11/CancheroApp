@@ -75,6 +75,13 @@
       "taken": "Taken",
       "notifyMe": "Tell me"
     },
+    "sports": {
+      "filterLabel": "Filter by sport",
+      "ALL": "All",
+      "PADEL": "Padel",
+      "FOOTBALL_5": "5-a-side football",
+      "TENNIS": "Tennis"
+    },
     "dateStrip": {
       "label": "Choose a day",
       "today": "Today",

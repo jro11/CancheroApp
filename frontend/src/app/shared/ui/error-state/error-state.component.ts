@@ -9,7 +9,7 @@ import { ButtonComponent } from '../button/button.component';
   template: `
     <div
       role="alert"
-      class="flex h-full flex-col items-start justify-center gap-4 border border-danger/35 border-l-4 border-l-danger bg-surface px-6 py-6"
+      class="flex h-full flex-col items-start justify-center gap-4 border-2 border-line border-l-4 border-l-danger bg-surface px-6 py-6"
     >
       <div class="space-y-1">
         <h3 class="text-title text-ink">

@@ -20,7 +20,7 @@ export type SkeletonVariant = 'line' | 'slot' | 'row' | 'card';
           @case ('slot') {
             <div
               aria-hidden="true"
-              class="h-[56px] animate-pulse rounded-[var(--radius-control)] border border-line bg-taken"
+              class="min-h-[4.125rem] animate-pulse rounded-[var(--radius-ui)] bg-taken"
             ></div>
           }
           @case ('row') {
@@ -28,25 +28,23 @@ export type SkeletonVariant = 'line' | 'slot' | 'row' | 'card';
               aria-hidden="true"
               class="flex items-center justify-between gap-4 border-b border-line bg-surface px-4 py-3"
             >
-              <div class="h-4 w-24 animate-pulse rounded-[var(--radius-control)] bg-taken"></div>
-              <div class="h-4 flex-1 animate-pulse rounded-[var(--radius-control)] bg-taken"></div>
-              <div class="h-4 w-20 animate-pulse rounded-[var(--radius-control)] bg-taken"></div>
+              <div class="h-4 w-24 animate-pulse rounded-[var(--radius-ui)] bg-taken"></div>
+              <div class="h-4 flex-1 animate-pulse rounded-[var(--radius-ui)] bg-taken"></div>
+              <div class="h-4 w-20 animate-pulse rounded-[var(--radius-ui)] bg-taken"></div>
             </div>
           }
           @case ('card') {
-            <div
-              aria-hidden="true"
-              class="flex flex-col gap-3 border border-line bg-surface p-4"
-            >
-              <div class="h-5 w-1/2 animate-pulse rounded-[var(--radius-control)] bg-taken"></div>
-              <div class="h-4 w-full animate-pulse rounded-[var(--radius-control)] bg-taken"></div>
-              <div class="h-4 w-2/3 animate-pulse rounded-[var(--radius-control)] bg-taken"></div>
+            <div aria-hidden="true" class="flex flex-col gap-3 bg-surface">
+              <div class="h-[10.625rem] w-full animate-pulse rounded-[var(--radius-ui)] bg-taken"></div>
+              <div class="h-6 w-2/3 animate-pulse rounded-[var(--radius-ui)] bg-taken"></div>
+              <div class="h-4 w-3/4 animate-pulse rounded-[var(--radius-ui)] bg-taken"></div>
+              <div class="h-4 w-1/2 animate-pulse rounded-[var(--radius-ui)] bg-taken"></div>
             </div>
           }
           @default {
             <div
               aria-hidden="true"
-              class="h-4 animate-pulse rounded-[var(--radius-control)] bg-taken"
+              class="h-4 animate-pulse rounded-[var(--radius-ui)] bg-taken"
               [style.width]="width() || (idx === items().length - 1 && items().length > 1 ? '68%' : '100%')"
               [style.height]="height() || null"
             ></div>
@@ -74,7 +72,7 @@ export class SkeletonComponent {
       case 'row':
         return 'border-t border-x border-line bg-surface';
       case 'card':
-        return 'grid gap-4 sm:grid-cols-2';
+        return 'grid grid-cols-[repeat(auto-fill,minmax(min(20rem,100%),1fr))] gap-x-6 gap-y-9';
       default:
         return 'flex flex-col gap-2.5';
     }

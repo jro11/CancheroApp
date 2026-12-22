@@ -56,7 +56,7 @@ let nextDialogId = 0;
               type="button"
               [attr.aria-label]="'a11y.close' | transloco"
               (click)="close()"
-              class="-mt-1 -mr-2 inline-flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-[var(--radius-control)] text-ink transition-colors duration-[var(--motion-fast)] hover:bg-bg"
+              class="-mt-1 -mr-2 inline-flex h-[2.75rem] w-[2.75rem] shrink-0 items-center justify-center rounded-[var(--radius-ui)] text-ink transition-colors duration-[var(--motion-fast)] hover:bg-taken"
             >
               <svg aria-hidden="true" class="h-5 w-5" viewBox="0 0 20 20" fill="none">
                 <path
@@ -104,7 +104,7 @@ export class DialogComponent {
   protected readonly panelClasses = computed(() => {
     const widthClass =
       this.size() === 'sm' ? 'max-w-sm' : this.size() === 'lg' ? 'max-w-2xl' : 'max-w-lg';
-    return `relative z-10 w-full ${widthClass} rounded-[var(--radius-dialog)] border border-line bg-surface text-ink shadow-[var(--shadow-float)]`;
+    return `relative z-10 w-full ${widthClass} rounded-[var(--radius-overlay)] border-2 border-ink bg-surface text-ink shadow-[var(--shadow-float)]`;
   });
 
   constructor() {

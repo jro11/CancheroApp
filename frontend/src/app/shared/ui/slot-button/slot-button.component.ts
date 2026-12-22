@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { MoneyPipe } from '../../../core/pipes/money.pipe';
 
@@ -8,71 +8,125 @@ export type SlotButtonState = 'AVAILABLE' | 'SELECTED' | 'HELD' | 'TAKEN';
   selector: 'app-slot-button',
   imports: [MoneyPipe, TranslocoPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  styles: `
+    :host {
+      display: block;
+      height: 100%;
+    }
+
+    .slot-court {
+      height: 100%;
+      min-height: 4.125rem;
+      padding: 0.5rem 0.75rem;
+      border: 0;
+      border-radius: 0;
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      width: 100%;
+    }
+
+    .slot-court--available {
+      background-color: var(--color-sport);
+      color: var(--color-surface);
+      box-shadow:
+        inset 0 0 0 5px var(--color-sport),
+        inset 0 0 0 7px var(--color-surface);
+      transition:
+        background-color var(--motion-sport) var(--motion-ease),
+        box-shadow var(--motion-sport) var(--motion-ease),
+        color var(--motion-fast) var(--motion-ease);
+    }
+
+    .slot-court--available:hover {
+      background-color: var(--color-sport-strong);
+      box-shadow:
+        inset 0 0 0 5px var(--color-sport-strong),
+        inset 0 0 0 7px var(--color-surface);
+      transition-duration: var(--motion-fast);
+    }
+
+    .slot-court--selected {
+      background-color: var(--color-ball);
+      color: var(--color-ink);
+      box-shadow:
+        inset 0 0 0 5px var(--color-ball),
+        inset 0 0 0 7px var(--color-ink);
+      transition:
+        background-color var(--motion-fast) var(--motion-ease),
+        box-shadow var(--motion-fast) var(--motion-ease),
+        color var(--motion-fast) var(--motion-ease);
+    }
+
+    .slot-court--unavailable {
+      background-color: var(--color-taken);
+      color: var(--color-muted);
+      box-shadow: none;
+      padding: 0.5rem 0.625rem;
+    }
+
+    .slot-court--taken {
+      flex-direction: row;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+  `,
   template: `
     @if (state() === 'AVAILABLE' || state() === 'SELECTED') {
       <button
         type="button"
         [attr.aria-pressed]="state() === 'SELECTED' ? 'true' : 'false'"
-        [attr.aria-label]="ariaLabel() || null"
+        [attr.aria-label]="resolvedAriaLabel()"
         (click)="selected.emit()"
-        class="flex min-h-[56px] w-full flex-col items-start justify-center gap-0.5 rounded-[var(--radius-control)] px-3 py-2 text-left transition-[background-color,border-color,color] duration-[var(--motion-fast)] ease-[var(--motion-ease)]"
-        [class.border]="state() === 'AVAILABLE'"
-        [class.border-control]="state() === 'AVAILABLE'"
-        [class.bg-surface]="state() === 'AVAILABLE'"
-        [class.text-ink]="true"
-        [class.hover:border-court]="state() === 'AVAILABLE'"
-        [class.hover:bg-court-tint]="state() === 'AVAILABLE'"
-        [class.border-2]="state() === 'SELECTED'"
-        [class.border-ink]="state() === 'SELECTED'"
+        class="slot-court"
+        [class.slot-court--available]="state() === 'AVAILABLE'"
+        [class.slot-court--selected]="state() === 'SELECTED'"
         [class.bg-ball]="state() === 'SELECTED'"
       >
-        <span class="flex w-full items-baseline justify-between gap-2">
-          <span class="text-slot text-ink">{{ timeLabel() }}</span>
-          @if (priceCents() !== null && priceCents() !== undefined) {
-            <span class="text-slot text-ink">{{ priceCents() | money }}</span>
-          }
-        </span>
-        @if (courtLabel()) {
-          <span class="text-small text-ink/80">{{ courtLabel() }}</span>
+        @if (primaryLabel()) {
+          <span class="block text-small leading-[1.125rem] font-[550]">
+            {{ primaryLabel() }}
+          </span>
+        }
+        @if (priceCents() !== null && priceCents() !== undefined) {
+          <strong class="block text-price">{{ priceCents() | money }}</strong>
         }
       </button>
     } @else if (state() === 'HELD') {
-      <div
-        class="flex min-h-[56px] w-full flex-col items-start justify-center gap-0.5 rounded-[var(--radius-control)] border border-warn/40 bg-held px-3 py-2 text-left text-warn"
-        aria-disabled="true"
-      >
-        <span class="flex w-full items-baseline justify-between gap-2">
-          <span class="text-slot text-warn">{{ timeLabel() }}</span>
-          <span class="text-small font-semibold text-warn">
-            {{ 'ui.slot.held' | transloco }}
+      <div class="slot-court slot-court--unavailable" aria-disabled="true">
+        @if (primaryLabel()) {
+          <span class="block text-small leading-[1.125rem] font-normal text-muted">
+            {{ primaryLabel() }}
           </span>
-        </span>
-        @if (courtLabel()) {
-          <span class="text-small text-warn">{{ courtLabel() }}</span>
         }
+        <strong class="block text-[0.9375rem] leading-[1.3125rem] font-[650] text-muted">
+          {{ 'ui.slot.held' | transloco }}
+        </strong>
       </div>
     } @else {
       <div
-        class="flex min-h-[56px] w-full flex-wrap items-center justify-between gap-2 rounded-[var(--radius-control)] border border-line bg-taken px-3 py-2 text-left text-muted"
+        class="slot-court slot-court--unavailable slot-court--taken"
         aria-disabled="true"
       >
-        <div class="flex min-w-0 flex-col gap-0.5">
-          <span class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-            <span class="text-slot text-muted line-through decoration-1">{{ timeLabel() }}</span>
-            <span class="text-small font-medium text-muted">
-              {{ 'ui.slot.taken' | transloco }}
+        <div class="min-w-0">
+          @if (primaryLabel()) {
+            <span class="block text-small leading-[1.125rem] font-normal text-muted">
+              {{ primaryLabel() }}
             </span>
-          </span>
-          @if (courtLabel()) {
-            <span class="text-small text-muted">{{ courtLabel() }}</span>
           }
+          <strong class="block text-[0.9375rem] leading-[1.3125rem] font-[650] text-muted">
+            {{ 'ui.slot.taken' | transloco }}
+          </strong>
         </div>
 
         @if (showAlertAction()) {
           <button
             type="button"
             (click)="alertRequested.emit()"
-            class="min-h-[44px] shrink-0 rounded-[var(--radius-control)] border border-control bg-surface px-3 py-1.5 text-small font-semibold text-court transition-colors duration-[var(--motion-fast)] hover:border-court hover:bg-court-tint"
+            class="min-h-[2.75rem] shrink-0 border-2 border-ink bg-surface px-3 py-1.5 text-small font-bold text-ink transition-colors duration-[var(--motion-fast)] hover:bg-ink hover:text-surface"
           >
             {{ 'ui.slot.notifyMe' | transloco }}
           </button>
@@ -82,7 +136,7 @@ export type SlotButtonState = 'AVAILABLE' | 'SELECTED' | 'HELD' | 'TAKEN';
   `,
 })
 export class SlotButtonComponent {
-  readonly timeLabel = input.required<string>();
+  readonly timeLabel = input<string>('');
   readonly priceCents = input<number | null>(null);
   readonly courtLabel = input<string>('');
   readonly state = input<SlotButtonState>('AVAILABLE');
@@ -91,4 +145,17 @@ export class SlotButtonComponent {
 
   readonly selected = output<void>();
   readonly alertRequested = output<void>();
+
+  protected readonly primaryLabel = computed(() => this.courtLabel() || this.timeLabel());
+
+  protected readonly resolvedAriaLabel = computed(() => {
+    const explicit = this.ariaLabel();
+    if (explicit) {
+      return explicit;
+    }
+    if (this.timeLabel() && this.courtLabel()) {
+      return `${this.courtLabel()}, ${this.timeLabel()}`;
+    }
+    return null;
+  });
 }

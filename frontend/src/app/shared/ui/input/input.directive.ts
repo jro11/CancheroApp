@@ -26,10 +26,10 @@ export class InputDirective {
   protected readonly hostClasses = computed(() => {
     const borderClass = this.isInvalid()
       ? 'border-danger focus:border-danger'
-      : 'border-control focus:border-court';
+      : 'border-control focus:border-ink';
 
     return [
-      'block w-full min-h-[44px] rounded-[var(--radius-control)] border bg-surface px-3 py-2.5 text-body text-ink placeholder:text-muted',
+      'block w-full min-h-[2.75rem] rounded-[var(--radius-ui)] border-2 bg-surface px-3 py-2 text-body text-ink placeholder:text-muted',
       'transition-[border-color,background-color] duration-[var(--motion-fast)] ease-[var(--motion-ease)]',
       'disabled:cursor-not-allowed disabled:bg-taken disabled:text-muted',
       borderClass,

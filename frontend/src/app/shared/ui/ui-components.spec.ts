@@ -6,6 +6,9 @@ import { Observable, of } from 'rxjs';
 import commonEn from '../../../../public/i18n/common/en.json';
 import commonEs from '../../../../public/i18n/common/es.json';
 import { LocaleService } from '../../core/i18n/locale.service';
+import { BookingBarComponent } from './booking-bar/booking-bar.component';
+import { ClubHeroComponent } from './club-hero/club-hero.component';
+import { CourtPlanComponent } from './court-plan/court-plan.component';
 import { DataTableColumn, DataTableComponent } from './data-table/data-table.component';
 import { DialogComponent } from './dialog/dialog.component';
 import { DrawerComponent } from './drawer/drawer.component';
@@ -14,10 +17,13 @@ import { ErrorStateComponent } from './error-state/error-state.component';
 import { FieldComponent } from './field/field.component';
 import { InputDirective } from './input/input.directive';
 import { LanguageToggleComponent } from './language-toggle/language-toggle.component';
+import { PageHeroComponent } from './page-hero/page-hero.component';
 import { PaginationComponent } from './pagination/pagination.component';
 import { SelectComponent, SelectOption } from './select/select.component';
 import { SkeletonComponent } from './skeleton/skeleton.component';
 import { SlotButtonComponent } from './slot-button/slot-button.component';
+import { SportTabsComponent } from './sport-tabs/sport-tabs.component';
+import { Sport } from '../../api/models/sport';
 
 @Injectable()
 class CommonI18nLoader implements TranslocoLoader {
@@ -157,11 +163,47 @@ class StatesAndSlotsHostComponent {
   readonly rows = [{ name: 'Ana' }, { name: 'Lucas' }];
 }
 
+@Component({
+  imports: [
+    SportTabsComponent,
+    BookingBarComponent,
+    ClubHeroComponent,
+    PageHeroComponent,
+    CourtPlanComponent,
+  ],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <app-page-hero title="¿Dónde jugás?" />
+    <app-club-hero [name]="clubName()" subtitle="Av. 24 de Septiembre 1500" [sport]="sport()" [headingLevel]="2" />
+    <app-sport-tabs [sports]="sports" [showAll]="true" [(selected)]="tabSport" />
+    <app-court-plan sport="PADEL" />
+    <app-court-plan sport="TENNIS" [monochrome]="true" />
+    <app-booking-bar
+      summary="Cancha 1, domingo 10, 19:30"
+      detail="Seña $ 9.600"
+      actionLabel="Reservar"
+      (action)="booked.set(booked() + 1)"
+    />
+  `,
+})
+class BlueCourtHostComponent {
+  readonly clubName = signal('Club Demo');
+  readonly sport = signal<Sport>('PADEL');
+  readonly tabSport = signal<Sport | null>(null);
+  readonly sports: readonly Sport[] = ['PADEL', 'FOOTBALL_5', 'TENNIS'];
+  readonly booked = signal(0);
+}
+
 describe('shared/ui design system components', () => {
   beforeEach(async () => {
     document.body.style.overflow = '';
     await TestBed.configureTestingModule({
-      imports: [OverlayHostComponent, FieldHostComponent, StatesAndSlotsHostComponent],
+      imports: [
+        OverlayHostComponent,
+        FieldHostComponent,
+        StatesAndSlotsHostComponent,
+        BlueCourtHostComponent,
+      ],
       providers: [
         provideHttpClient(),
         provideTransloco({
@@ -417,5 +459,57 @@ describe('shared/ui design system components', () => {
     )[1] as HTMLButtonElement;
     nextBtn.click();
     expect(fixture.componentInstance.page()).toBe(1);
+  });
+
+  it('Blue court components: PageHero, ClubHero sport switch, SportTabs, CourtPlan and BookingBar work together', async () => {
+    const fixture = TestBed.createComponent(BlueCourtHostComponent);
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+
+    expect(el.querySelector('app-page-hero h1')?.textContent?.trim()).toBe('¿Dónde jugás?');
+    expect(el.querySelector('app-page-hero img')?.getAttribute('src')).toBe('/art/ball.svg');
+
+    // ClubHero starts with padel art and normal hero class
+    const heroImg = el.querySelector('app-club-hero img') as HTMLImageElement;
+    expect(heroImg.getAttribute('src')).toBe('/art/court-padel.svg');
+    expect(el.querySelector('app-club-hero h2')?.className).toContain('text-hero');
+
+    // Long club name switches to text-hero-long
+    fixture.componentInstance.clubName.set('Complejo Deportivo General Paz');
+    await fixture.whenStable();
+    expect(el.querySelector('app-club-hero h2')?.className).toContain('text-hero-long');
+
+    // Changing sport activates incoming football court wipe layer
+    fixture.componentInstance.sport.set('FOOTBALL_5');
+    await fixture.whenStable();
+    const wipeImg = el.querySelector('app-club-hero .club-hero-wipe-img') as HTMLImageElement;
+    expect(wipeImg?.getAttribute('src')).toBe('/art/court-football5.svg');
+
+    // SportTabs toggles selection and aria-pressed
+    const tabButtons = Array.from(
+      el.querySelectorAll('app-sport-tabs button'),
+    ) as HTMLButtonElement[];
+    expect(tabButtons.map((b) => b.textContent?.trim())).toEqual([
+      'Todos',
+      'Pádel',
+      'Fútbol 5',
+      'Tenis',
+    ]);
+    expect(tabButtons[0].getAttribute('aria-pressed')).toBe('true');
+    tabButtons[2].click();
+    await fixture.whenStable();
+    expect(fixture.componentInstance.tabSport()).toBe('FOOTBALL_5');
+    expect(tabButtons[2].getAttribute('aria-pressed')).toBe('true');
+
+    // CourtPlan renders both color file and monochrome SVG
+    const plans = el.querySelectorAll('app-court-plan');
+    expect(plans[0].querySelector('img')?.getAttribute('src')).toBe('/art/plan-padel.svg');
+    expect(plans[1].querySelector('svg')).not.toBeNull();
+
+    // BookingBar emits action
+    const bookBtn = el.querySelector('app-booking-bar button') as HTMLButtonElement;
+    expect(bookBtn.textContent?.trim()).toBe('Reservar');
+    bookBtn.click();
+    expect(fixture.componentInstance.booked()).toBe(1);
   });
 });
