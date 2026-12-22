@@ -82,6 +82,7 @@ Not in the stack, on purpose: Kafka, Redis, microservices, Kubernetes. See ADR 0
 
 ## Requests
 
+- Each tag of `openapi.yaml` becomes one interface, implemented by one controller. So all the operations of a tag belong to the same module and the same task.
 - Base path `/api/v1`. Errors are `application/problem+json` with a stable `code`.
 - Session cookie `SESSION`: HttpOnly, Secure, SameSite=Lax. CSRF through the `XSRF-TOKEN` cookie and `X-XSRF-TOKEN` header, which Angular handles by itself. Webhooks are exempt because they are signed.
 - Lists are paginated with `page` and `size`.

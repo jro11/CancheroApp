@@ -21,7 +21,7 @@ You may create and edit only these paths:
 
 ## Do
 
-1. The `series` operations and their screens.
+1. All `admin-series` operations and their screens.
 2. Take the lock of the court once and create everything in one transaction.
 
 ## Acceptance criteria

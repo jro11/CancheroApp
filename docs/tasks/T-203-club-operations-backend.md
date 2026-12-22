@@ -20,7 +20,7 @@ You may create and edit only these paths:
 
 ## Do
 
-1. The `admin-bookings` operations, except recurring ones.
+1. All `admin-bookings` operations.
 2. Audit log for every action.
 3. The isolation test that goes through **all** admin operations of the contract by itself, so new ones are covered without touching it.
 
