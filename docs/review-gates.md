@@ -20,7 +20,7 @@ At the end of each phase the owner stops, tries the product and answers some que
 ## Gate 1. A player can book
 
 **Try**
-- [ ] Book, pay and cancel on your own phone, against the demo environment.
+- [ ] Book, pay and cancel on your own phone, against the demo environment. Without a VM yet: in a browser on the local machine, at phone size, and repeat it on the phone after the first deployment.
 - [ ] Two windows, same slot, at the same time.
 - [ ] Start paying, wait for the hold to expire, and then pay.
 - [ ] Reject the payment and book again.

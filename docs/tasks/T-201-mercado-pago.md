@@ -21,7 +21,7 @@ You may create and edit only these paths:
 
 1. Adapter on the Orders API and signed webhook, exactly as in the spec.
 2. Tests with WireMock from real answers of the sandbox, without personal data.
-3. Confirm in the sandbox the 4 open questions of spec 04 and write the answers in the PR. The orchestrator updates the spec.
+3. Confirm in the sandbox the 5 open questions of spec 04 and write the answers in the PR. The orchestrator updates the spec.
 
 ## Acceptance criteria
 

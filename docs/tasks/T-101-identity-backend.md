@@ -19,7 +19,7 @@ You may create and edit only these paths:
 
 ## Do
 
-1. All `auth` operations and `updateProfile`.
+1. All `auth` and `profile` operations.
 2. Tokens, limits and the end of sessions, as in the rules.
 3. `EmailVerified` event. Messages go to the `Outbox`; the templates are for T-202.
 

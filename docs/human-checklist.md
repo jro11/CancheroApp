@@ -5,9 +5,11 @@
 - [ ] Empty GitHub repository with `main` protected.
 - [ ] Docker, Git, Java 25 and Node 24 on the machine.
 - [ ] Orca with at least two agents working, and the documentation MCP in each.
-- [ ] Decide the public name of the product. Until then it is "Court Booking", and it lives in one configuration value.
+- [x] Decide the public name of the product: **Canchero** (2026-12-22). It lives in one configuration value. The Java package stays `com.courtbooking`.
 
 ## Before phase 1 ends
+
+The owner decided on 2026-12-22 to get the VM and the domain once the MVP works. Until then, T-109 is proved with Docker on the local machine, and nothing is deployed.
 
 - [ ] A VM for the demo (2 cores and 4 GB are enough) and SSH access. Oracle Always Free and Azure for Students were the free options found in December 2026; check their conditions again.
 - [ ] A domain with two subdomains, `demo.` and the main one.

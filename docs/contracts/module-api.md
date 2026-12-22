@@ -19,6 +19,12 @@ public interface AuditLog {
 }
 
 public interface CourtLock { void acquire(UUID courtId); }            // SELECT … FOR NO KEY UPDATE; needs a transaction
+
+// implemented by notification
+public interface Outbox { void enqueue(OutboxMessage message); }      // inside the caller's transaction
+
+public record OutboxMessage(String type, String recipient, Locale locale, String dedupeKey,
+                            Instant availableAt, Map<String, ?> payload) {}
 ```
 
 ## identity
@@ -31,10 +37,21 @@ public interface CurrentUser {
     AuthenticatedUser require();                                      // UNAUTHENTICATED
 }
 
-public interface ClubAccess {
+public enum ClubRole { STAFF, OWNER }
+
+public record TeamMember(UUID userId, String email, String fullName, Locale locale, ClubRole role) {}
+
+public interface ClubAccess {                                         // owns the table club_member
     ClubRole require(UUID clubId, ClubRole minimum);                  // NOT_FOUND if not a member, FORBIDDEN if below
+    List<TeamMember> team(UUID clubId);
     List<TeamMember> team(UUID clubId, ClubRole role);
+    TeamMember add(UUID clubId, String email, ClubRole role);         // USER_NOT_FOUND, or CONFLICT if already a member
+    void remove(UUID clubId, UUID userId);                            // NOT_FOUND, LAST_OWNER; safe if two owners leave at once
 }
+
+// implemented by club; getSession needs the slug and the name of each club
+public interface ClubLabels { Map<UUID, ClubLabel> of(Collection<UUID> clubIds); }
+public record ClubLabel(String slug, String name) {}
 
 public record EmailVerified(UUID userId, String email) {}             // event
 ```
@@ -110,9 +127,4 @@ public record LatePaymentRefunded(UUID bookingId, UUID clubId) {}
 
 ## notification
 
-```java
-public interface Outbox { void enqueue(OutboxMessage message); }      // inside the caller's transaction
-
-public record OutboxMessage(String type, String recipient, Locale locale, String dedupeKey,
-                            Instant availableAt, Map<String, ?> payload) {}
-```
+Offers no types of its own. It implements `Outbox` from `shared` and owns the table `outbox_message`.

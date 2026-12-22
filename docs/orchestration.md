@@ -15,6 +15,24 @@ Which model for which task: the **Model** column of `docs/tasks/README.md`. Task
 
 **The reviewer should be a different model from the author** for T-002, T-104, T-106, T-201 and T-203. Two different models rarely make the same mistake.
 
+## Agents and models
+
+Decided by the owner on 2026-12-22. It takes precedence over the general advice above. Nobody replaces a model on their own: if one is not available, the orchestrator tells the owner.
+
+| Work | Orca `--agent` | `--model` | `--effort` |
+|---|---|---|---|
+| Orchestrator | `claude` | `claude-opus-5-6` | `medium` |
+| Tasks marked `standard` | `antigravity` | `gemini-4-neon` | `medium` |
+| Tasks marked `strong`, except the four below | `antigravity` | `gemini-4-neon` | `high` |
+| T-002, T-104, T-106, T-201 | `claude` | `claude-sonnet-5-6` | `high` |
+| Review of T-002, T-104, T-106, T-201 | `claude`, new agent with a fresh context | `claude-opus-5-6` | not set by the owner |
+| Review of T-203 | `claude`, new agent with a fresh context | `claude-sonnet-5-6` | not set by the owner |
+
+- If Sonnet fails two review rounds on the same task, stop and ask the owner whether to give it to Opus 5.6.
+- If the Neon quota runs low, use `gemini-helium` with effort `high` for `standard` tasks and tell the owner.
+- Do not use Antigravity's own "Orchestrator" models (`gemini-pro-orchestrator`, `gemini-pro-orchestrator-neon`). There is only one orchestrator.
+- `agy models` joins model and effort in one id (`gemini-4-neon-high`). Orca takes them apart, as in the table. Check with `orca agent models`.
+
 ## Before starting
 
 1. Copy this package to an empty GitHub repository and protect `main`.
@@ -96,7 +114,7 @@ Taken from the documentation on 2026-12-22. **The installed version decides**: c
 
 ```bash
 orca status --json
-orca orchestration run-create --objective "Court booking, phase 1"
+orca orchestration run-create --objective "Canchero, phase 1"
 orca orchestration task-create --task-title "T-103" --spec "<worker prompt with T-103>"
 orca orchestration worker-start --task <taskId> --worktree new-child --name T-103 --agent <agent> --setup run
 orca orchestration check --run <runId>

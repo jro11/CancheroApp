@@ -1,7 +1,7 @@
 # Contract of the API. Only the orchestrator edits this file.
 openapi: 3.0.3
 info:
-  title: Court Booking API
+  title: Canchero API
   version: 1.0.0
   license:
     name: MIT
@@ -22,16 +22,22 @@ tags:
   description: Accounts and session
 - name: clubs
   description: Public club data
+- name: availability
+  description: Free and taken slots
 - name: realtime
   description: Server-sent events
 - name: bookings
   description: Player bookings
+- name: profile
+  description: Profile of the logged-in user
 - name: account
   description: Registered player area
 - name: admin-club
   description: Club settings
 - name: admin-bookings
   description: Club agenda
+- name: admin-series
+  description: Recurring bookings
 - name: admin-stats
   description: Club statistics
 - name: webhooks
@@ -395,7 +401,7 @@ paths:
     get:
       operationId: getAvailability
       tags:
-      - clubs
+      - availability
       summary: Every slot of one local day
       parameters:
       - $ref: '#/components/parameters/ClubSlug'
@@ -873,7 +879,7 @@ paths:
     patch:
       operationId: updateProfile
       tags:
-      - account
+      - profile
       summary: Update the profile
       requestBody:
         required: true
@@ -2321,7 +2327,7 @@ paths:
     get:
       operationId: adminListSeries
       tags:
-      - admin-bookings
+      - admin-series
       summary: Recurring bookings
       parameters:
       - $ref: '#/components/parameters/ClubId'
@@ -2358,7 +2364,7 @@ paths:
     post:
       operationId: adminCreateSeries
       tags:
-      - admin-bookings
+      - admin-series
       summary: Create a weekly recurring booking
       parameters:
       - $ref: '#/components/parameters/ClubId'
@@ -2406,7 +2412,7 @@ paths:
     post:
       operationId: adminCancelSeries
       tags:
-      - admin-bookings
+      - admin-series
       summary: Cancel the series and its future bookings
       parameters:
       - $ref: '#/components/parameters/ClubId'
