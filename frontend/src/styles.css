@@ -1,0 +1,6 @@
+@import '@fontsource-variable/archivo';
+@import 'tailwindcss';
+
+:root {
+  font-family: 'Archivo Variable', system-ui, -apple-system, sans-serif;
+}

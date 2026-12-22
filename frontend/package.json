@@ -1,0 +1,53 @@
+{
+  "name": "canchero-frontend",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "npm@11.19.1",
+  "scripts": {
+    "ng": "ng",
+    "api:generate": "ng-openapi-gen --config ng-openapi-gen.json",
+    "start": "npm run api:generate && node scripts/serve.mjs",
+    "start:mock": "npm run api:generate && node scripts/serve.mjs --mock",
+    "build": "npm run api:generate && ng build",
+    "watch": "npm run api:generate && ng build --watch --configuration development",
+    "lint": "eslint .",
+    "i18n:check": "node scripts/check-i18n.mjs && node --test scripts/check-i18n.test.mjs",
+    "test": "ng test --watch=false",
+    "check": "npm run api:generate && npm run lint && npm run i18n:check && npm test && ng build",
+    "contract:lint": "redocly lint ../docs/contracts/openapi.yaml --config ../docs/contracts/redocly.yaml"
+  },
+  "dependencies": {
+    "@angular/aria": "22.3.4",
+    "@angular/cdk": "22.3.4",
+    "@angular/common": "22.3.4",
+    "@angular/compiler": "22.3.4",
+    "@angular/core": "22.3.4",
+    "@angular/forms": "22.3.4",
+    "@angular/platform-browser": "22.3.4",
+    "@angular/router": "22.3.4",
+    "@fontsource-variable/archivo": "5.3.1",
+    "@jsverse/transloco": "8.4.1",
+    "rxjs": "7.8.2",
+    "tslib": "2.9.1"
+  },
+  "devDependencies": {
+    "@angular/build": "22.3.2",
+    "@angular/cli": "22.3.2",
+    "@angular/compiler-cli": "22.3.4",
+    "@eslint/js": "10.0.1",
+    "@redocly/cli": "2.98.0",
+    "@stoplight/prism-cli": "5.16.0",
+    "@tailwindcss/postcss": "4.3.5",
+    "angular-eslint": "22.9.0",
+    "concurrently": "10.1.0",
+    "eslint": "10.17.0",
+    "jsdom": "31.3.0",
+    "ng-openapi-gen": "1.1.1",
+    "postcss": "8.5.35",
+    "prettier": "3.10.3",
+    "tailwindcss": "4.3.5",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.77.0",
+    "vitest": "5.1.2"
+  }
+}
