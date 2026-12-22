@@ -10,6 +10,7 @@ import com.courtbooking.shared.Ids;
 import com.courtbooking.shared.Outbox;
 import com.courtbooking.shared.OutboxMessage;
 import com.courtbooking.shared.SignedInUser;
+import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -21,7 +22,6 @@ import java.util.Optional;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -29,6 +29,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 @Service
 class AuthService {
 
+    private static final int MAX_BCRYPT_BYTES = 72;
     private static final Duration VERIFY_EMAIL_TTL = Duration.ofHours(48);
     private static final Duration RESET_PASSWORD_TTL = Duration.ofHours(1);
     private static final String VERIFY_EMAIL_TYPE = "verify-email";
@@ -79,26 +80,23 @@ class AuthService {
     }
 
     SessionSnapshot register(String email, String password, String fullName, @Nullable String phone, Locale locale) {
+        requirePasswordFitsBcrypt(password);
+        String cleanName = requireValidName(fullName);
         rateLimiter.consumeRegistration(sessionManager.clientIp());
 
         String normalizedEmail = normalizeEmail(email);
-        String cleanName = requireValidName(fullName);
         @Nullable String cleanPhone = normalizePhone(phone);
         String passwordHash = passwordEncoder.encode(password);
 
         UserSnapshot created = transaction.execute(status -> {
-            if (users.findByEmail(normalizedEmail).isPresent()) {
+            UUID id = Ids.next();
+            Instant now = clock.instant();
+            if (users.insertIfAbsent(id, normalizedEmail, passwordHash, cleanName, cleanPhone,
+                    locale.getLanguage(), now) == 0) {
                 throw new ApiException(ErrorCode.EMAIL_ALREADY_REGISTERED);
             }
-            AppUserEntity user = new AppUserEntity(
-                    Ids.next(), normalizedEmail, passwordHash, cleanName, cleanPhone, locale, clock.instant());
-            try {
-                users.saveAndFlush(user);
-            } catch (DataIntegrityViolationException e) {
-                throw new ApiException(ErrorCode.EMAIL_ALREADY_REGISTERED);
-            }
-            issueAndEnqueueEmailVerification(user);
-            return UserSnapshot.from(user);
+            issueAndEnqueueEmailVerification(id, normalizedEmail, cleanName, locale);
+            return new UserSnapshot(id, normalizedEmail, cleanName, cleanPhone, locale, false);
         });
 
         sessionManager.signIn(created.id());
@@ -108,17 +106,24 @@ class AuthService {
     SessionSnapshot login(String email, String password) {
         String normalizedEmail = normalizeEmail(email);
         String ip = sessionManager.clientIp();
-        rateLimiter.checkLoginAllowed(normalizedEmail, ip);
+        rateLimiter.acquireLoginAttempt(normalizedEmail, ip);
 
         Optional<AppUserEntity> candidate = users.findByEmail(normalizedEmail);
-        String hash = candidate.map(AppUserEntity::getPasswordHash).orElse(dummyPasswordHash);
-        boolean passwordMatches = passwordEncoder.matches(password, hash);
+        boolean passwordMatches;
+        if (passwordFitsBcrypt(password)) {
+            String hash = candidate.map(AppUserEntity::getPasswordHash).orElse(dummyPasswordHash);
+            passwordMatches = passwordEncoder.matches(password, hash);
+        } else {
+            // BCrypt rejects >72 UTF-8 bytes; run dummy verification for timing parity.
+            passwordEncoder.matches("timing-equalization-overlong", dummyPasswordHash);
+            passwordMatches = false;
+        }
 
         if (candidate.isEmpty() || !passwordMatches) {
-            rateLimiter.recordFailedLogin(normalizedEmail, ip);
             throw new ApiException(ErrorCode.INVALID_CREDENTIALS);
         }
 
+        rateLimiter.refundLoginAttempt(normalizedEmail, ip);
         AppUserEntity user = candidate.get();
         sessionManager.signIn(user.getId());
         return buildSession(user);
@@ -163,11 +168,14 @@ class AuthService {
     }
 
     void resetPassword(String rawToken, String newPassword) {
+        requirePasswordFitsBcrypt(newPassword);
+        String encodedPassword = passwordEncoder.encode(newPassword);
+
         UUID userId = transaction.execute(status -> {
             UUID id = userTokens.consume(rawToken, TokenPurpose.RESET_PASSWORD);
             AppUserEntity user = users.findById(id)
                     .orElseThrow(() -> new ApiException(ErrorCode.TOKEN_INVALID));
-            user.changePassword(passwordEncoder.encode(newPassword));
+            user.changePassword(encodedPassword);
             return id;
         });
 
@@ -214,20 +222,24 @@ class AuthService {
     }
 
     private void issueAndEnqueueEmailVerification(AppUserEntity user) {
-        UserTokens.IssuedToken token = userTokens.issue(user.getId(), TokenPurpose.VERIFY_EMAIL, VERIFY_EMAIL_TTL);
+        issueAndEnqueueEmailVerification(user.getId(), user.getEmail(), user.getFullName(), user.getLocale());
+    }
+
+    private void issueAndEnqueueEmailVerification(UUID userId, String email, String fullName, Locale locale) {
+        UserTokens.IssuedToken token = userTokens.issue(userId, TokenPurpose.VERIFY_EMAIL, VERIFY_EMAIL_TTL);
         Instant now = clock.instant();
         String url = link("/verificar-email", token.rawToken());
         outbox.enqueue(new OutboxMessage(
                 VERIFY_EMAIL_TYPE,
-                user.getEmail(),
-                user.getLocale(),
+                email,
+                locale,
                 VERIFY_EMAIL_TYPE + ":" + token.id(),
                 now,
                 Map.of(
                         "tokenId", token.id().toString(),
                         "token", token.rawToken(),
                         "url", url,
-                        "fullName", user.getFullName(),
+                        "fullName", fullName,
                         "expiresAt", token.expiresAt().toString())));
     }
 
@@ -252,6 +264,16 @@ class AuthService {
     private String link(String path, String rawToken) {
         String base = properties.baseUrl() == null ? "" : properties.baseUrl().replaceAll("/+$", "");
         return base + path + "?token=" + rawToken;
+    }
+
+    private static boolean passwordFitsBcrypt(String password) {
+        return password.getBytes(StandardCharsets.UTF_8).length <= MAX_BCRYPT_BYTES;
+    }
+
+    private static void requirePasswordFitsBcrypt(String password) {
+        if (!passwordFitsBcrypt(password)) {
+            throw new ApiException(ErrorCode.VALIDATION_FAILED);
+        }
     }
 
     private static String normalizeEmail(String email) {

@@ -9,10 +9,15 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -231,6 +236,104 @@ class AuthSessionHttpTest extends IntegrationTest {
         assertThat(send(postJson(port, "/api/v1/auth/login", csrf, null, """
                 {"email": "two-devices@example.com", "password": "updated-password-456"}
                 """)).statusCode()).isEqualTo(200);
+    }
+
+    @Test
+    void parallelWrongLoginsAllowAtMostTenInvalidCredentialsAndRateLimitTheRest() throws Exception {
+        String csrf = csrfToken(port);
+        assertThat(send(postJson(port, "/api/v1/auth/register", csrf, null, """
+                {
+                  "email": "parallel-login@example.com",
+                  "password": "the-right-password",
+                  "fullName": "Parallel Login",
+                  "locale": "es"
+                }
+                """)).statusCode()).isEqualTo(201);
+
+        int attempts = 60;
+        CountDownLatch ready = new CountDownLatch(attempts);
+        CountDownLatch go = new CountDownLatch(1);
+        List<HttpResponse<String>> responses = new ArrayList<>(attempts);
+
+        try (ExecutorService pool = Executors.newFixedThreadPool(attempts)) {
+            List<Future<HttpResponse<String>>> futures = new ArrayList<>(attempts);
+            for (int i = 0; i < attempts; i++) {
+                futures.add(pool.submit(() -> {
+                    ready.countDown();
+                    go.await();
+                    return send(postJson(port, "/api/v1/auth/login", csrf, null, """
+                            {"email": "parallel-login@example.com", "password": "wrong-password"}
+                            """));
+                }));
+            }
+            ready.await();
+            go.countDown();
+            for (Future<HttpResponse<String>> future : futures) {
+                responses.add(future.get());
+            }
+        }
+
+        List<HttpResponse<String>> unauthorized = responses.stream()
+                .filter(response -> response.statusCode() == 401)
+                .toList();
+        List<HttpResponse<String>> rateLimited = responses.stream()
+                .filter(response -> response.statusCode() == 429)
+                .toList();
+
+        assertThat(unauthorized.size()).isBetween(1, 10);
+        assertThat(unauthorized).allSatisfy(response ->
+                assertThat(json.readTree(response.body()).path("code").asString()).isEqualTo("INVALID_CREDENTIALS"));
+        assertThat(rateLimited).hasSize(attempts - unauthorized.size());
+        assertThat(rateLimited).allSatisfy(response ->
+                assertThat(json.readTree(response.body()).path("code").asString()).isEqualTo("RATE_LIMITED"));
+    }
+
+    @Test
+    void parallelRegistrationsForTheSameEmailCreateOneAccountAndReturnConflictForTheRest() throws Exception {
+        String csrf = csrfToken(port);
+        int attempts = 5;
+        CountDownLatch ready = new CountDownLatch(attempts);
+        CountDownLatch go = new CountDownLatch(1);
+        List<HttpResponse<String>> responses = new ArrayList<>(attempts);
+
+        try (ExecutorService pool = Executors.newFixedThreadPool(attempts)) {
+            List<Future<HttpResponse<String>>> futures = new ArrayList<>(attempts);
+            for (int i = 0; i < attempts; i++) {
+                String email = i % 2 == 0 ? "race@example.com" : "RACE@Example.COM";
+                futures.add(pool.submit(() -> {
+                    ready.countDown();
+                    go.await();
+                    return send(postJson(port, "/api/v1/auth/register", csrf, null, """
+                            {
+                              "email": "%s",
+                              "password": "strong-password-123",
+                              "fullName": "Race User",
+                              "locale": "es"
+                            }
+                            """.formatted(email)));
+                }));
+            }
+            ready.await();
+            go.countDown();
+            for (Future<HttpResponse<String>> future : futures) {
+                responses.add(future.get());
+            }
+        }
+
+        List<HttpResponse<String>> created = responses.stream()
+                .filter(response -> response.statusCode() == 201)
+                .toList();
+        List<HttpResponse<String>> conflicts = responses.stream()
+                .filter(response -> response.statusCode() == 409)
+                .toList();
+
+        assertThat(created).hasSize(1);
+        assertThat(conflicts).hasSize(attempts - 1);
+        assertThat(conflicts).allSatisfy(response ->
+                assertThat(json.readTree(response.body()).path("code").asString())
+                        .isEqualTo("EMAIL_ALREADY_REGISTERED"));
+        assertThat(count("app_user")).isOne();
+        assertThat(count("outbox_message")).isOne();
     }
 
     private ConfigurableApplicationContext startStandaloneServer() {

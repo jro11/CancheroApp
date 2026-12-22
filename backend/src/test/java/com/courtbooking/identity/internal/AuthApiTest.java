@@ -389,7 +389,22 @@ class AuthApiTest extends IntegrationTest {
                 .andExpect(status().isTooManyRequests())
                 .andExpect(jsonPath("$.code").value("RATE_LIMITED"));
 
-        // Different remoteAddr is unaffected.
+        // Different remoteAddr is unaffected, even after repeated RATE_LIMITED rejections on the blocked IP.
+        for (int i = 0; i < 12; i++) {
+            mvc.perform(post("/api/v1/auth/login")
+                            .with(csrf())
+                            .with(req -> {
+                                req.setRemoteAddr("198.51.100.10");
+                                return req;
+                            })
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("""
+                                    {"email": "ok@example.com", "password": "wrong-password"}
+                                    """))
+                    .andExpect(status().isTooManyRequests())
+                    .andExpect(jsonPath("$.code").value("RATE_LIMITED"));
+        }
+
         mvc.perform(post("/api/v1/auth/login")
                         .with(csrf())
                         .with(req -> {
@@ -401,6 +416,110 @@ class AuthApiTest extends IntegrationTest {
                                 {"email": "ok@example.com", "password": "the-right-password"}
                                 """))
                 .andExpect(status().isOk());
+    }
+
+    @Test
+    void elevenRightLoginsInARowAllSucceed() throws Exception {
+        register("steady@example.com", "the-right-password");
+
+        for (int i = 0; i < 11; i++) {
+            mvc.perform(post("/api/v1/auth/login")
+                            .with(csrf())
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("""
+                                    {"email": "steady@example.com", "password": "the-right-password"}
+                                    """))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.authenticated").value(true));
+        }
+    }
+
+    @Test
+    void passwordsOver72Utf8BytesAreValidatedInRegisterAndResetAndRejectedInLogin() throws Exception {
+        String eightyBytePassword = "ñ".repeat(40);
+        assertThat(eightyBytePassword.length()).isEqualTo(40);
+
+        // Register rejects >72 UTF-8 bytes with VALIDATION_FAILED and persists nothing.
+        mvc.perform(post("/api/v1/auth/register")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "email": "utf8@example.com",
+                                  "password": "%s",
+                                  "fullName": "UTF8 User",
+                                  "locale": "es"
+                                }
+                                """.formatted(eightyBytePassword)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+        assertThat(count("app_user")).isZero();
+        assertThat(count("outbox_message")).isZero();
+
+        // Register cleanly, then test login and reset-password with an 80-byte password.
+        register("utf8@example.com", "valid-password-123");
+
+        mvc.perform(post("/api/v1/auth/login")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email": "utf8@example.com", "password": "%s"}
+                                """.formatted(eightyBytePassword)))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("INVALID_CREDENTIALS"));
+
+        mvc.perform(post("/api/v1/auth/forgot-password")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email": "utf8@example.com"}
+                                """))
+                .andExpect(status().isNoContent());
+        String resetToken = latestOutboxToken("reset-password");
+
+        // Reset rejects >72 UTF-8 bytes with VALIDATION_FAILED and keeps the token usable.
+        mvc.perform(post("/api/v1/auth/reset-password")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"token": "%s", "password": "%s"}
+                                """.formatted(resetToken, eightyBytePassword)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+
+        mvc.perform(post("/api/v1/auth/reset-password")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"token": "%s", "password": "brand-new-password-123"}
+                                """.formatted(resetToken)))
+                .andExpect(status().isNoContent());
+
+        mvc.perform(post("/api/v1/auth/login")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email": "utf8@example.com", "password": "brand-new-password-123"}
+                                """))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void registerDoesNotReportDatabaseErrorsAsEmailAlreadyRegistered() throws Exception {
+        mvc.perform(post("/api/v1/auth/register")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "email": "nul-name@example.com",
+                                  "password": "valid-password-123",
+                                  "fullName": "Ana\\u0000Perez",
+                                  "locale": "es"
+                                }
+                                """))
+                .andExpect(status().is5xxServerError())
+                .andExpect(jsonPath("$.code").value("INTERNAL_ERROR"));
+        assertThat(count("app_user")).isZero();
     }
 
     @Test

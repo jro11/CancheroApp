@@ -37,15 +37,31 @@ class AuthRateLimiter {
         this.timeMeter = new ClockTimeMeter(clock);
     }
 
-    void checkLoginAllowed(String normalizedEmail, String ip) {
-        if (isExhausted(loginByEmail.get(normalizedEmail)) || isExhausted(loginByIp.get(ip))) {
+    /**
+     * Atomically reserves a failed-login slot in both buckets before password verification.
+     * Call {@link #refundLoginAttempt(String, String)} when credentials are valid.
+     */
+    void acquireLoginAttempt(String normalizedEmail, String ip) {
+        Bucket emailBucket = bucket(loginByEmail, normalizedEmail, LOGIN_EMAIL_LIMIT, LOGIN_WINDOW);
+        if (!emailBucket.tryConsume(1)) {
+            throw new ApiException(ErrorCode.RATE_LIMITED);
+        }
+        Bucket ipBucket = bucket(loginByIp, ip, LOGIN_IP_LIMIT, LOGIN_WINDOW);
+        if (!ipBucket.tryConsume(1)) {
+            emailBucket.addTokens(1);
             throw new ApiException(ErrorCode.RATE_LIMITED);
         }
     }
 
-    void recordFailedLogin(String normalizedEmail, String ip) {
-        bucket(loginByEmail, normalizedEmail, LOGIN_EMAIL_LIMIT, LOGIN_WINDOW).tryConsume(1);
-        bucket(loginByIp, ip, LOGIN_IP_LIMIT, LOGIN_WINDOW).tryConsume(1);
+    void refundLoginAttempt(String normalizedEmail, String ip) {
+        Bucket emailBucket = loginByEmail.get(normalizedEmail);
+        if (emailBucket != null) {
+            emailBucket.addTokens(1);
+        }
+        Bucket ipBucket = loginByIp.get(ip);
+        if (ipBucket != null) {
+            ipBucket.addTokens(1);
+        }
     }
 
     void consumeRegistration(String ip) {
@@ -73,10 +89,6 @@ class AuthRateLimiter {
         registerByIp.clear();
         forgotPasswordByIp.clear();
         resendVerificationByUser.clear();
-    }
-
-    private static boolean isExhausted(Bucket bucket) {
-        return bucket != null && bucket.getAvailableTokens() <= 0;
     }
 
     private Bucket bucket(ConcurrentHashMap<String, Bucket> map, String key, long capacity, Duration window) {
