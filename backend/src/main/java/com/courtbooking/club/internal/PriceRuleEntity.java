@@ -31,6 +31,30 @@ public class PriceRuleEntity {
     protected PriceRuleEntity() {
     }
 
+    PriceRuleEntity(UUID id, UUID clubId, @Nullable UUID courtId, String name, Short[] weekdays, int startsMinute,
+            int endsMinute, long priceCents, int priority) {
+        this.id = id;
+        this.clubId = clubId;
+        this.courtId = courtId;
+        this.name = name;
+        this.weekdays = weekdays;
+        this.startsMinute = startsMinute;
+        this.endsMinute = endsMinute;
+        this.priceCents = priceCents;
+        this.priority = priority;
+    }
+
+    void update(@Nullable UUID courtId, String name, Short[] weekdays, int startsMinute, int endsMinute,
+            long priceCents, int priority) {
+        this.courtId = courtId;
+        this.name = name;
+        this.weekdays = weekdays;
+        this.startsMinute = startsMinute;
+        this.endsMinute = endsMinute;
+        this.priceCents = priceCents;
+        this.priority = priority;
+    }
+
     public UUID getId() {
         return id;
     }
@@ -43,7 +67,27 @@ public class PriceRuleEntity {
         return courtId;
     }
 
+    public String getName() {
+        return name;
+    }
+
+    public Short[] getWeekdays() {
+        return weekdays;
+    }
+
+    public int getStartsMinute() {
+        return startsMinute;
+    }
+
+    public int getEndsMinute() {
+        return endsMinute;
+    }
+
     public long getPriceCents() {
         return priceCents;
+    }
+
+    public int getPriority() {
+        return priority;
     }
 }
