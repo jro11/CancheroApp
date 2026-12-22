@@ -2,11 +2,14 @@ package com.courtbooking.identity.internal;
 
 import com.courtbooking.identity.ClubRole;
 import com.courtbooking.identity.TeamMember;
+import jakarta.persistence.LockModeType;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 
@@ -38,7 +41,11 @@ interface ClubMemberRepository extends JpaRepository<ClubMemberEntity, ClubMembe
             """)
     List<UUID> lockOwners(UUID clubId);
 
-    @Modifying(clearAutomatically = true)
-    @Query("delete from ClubMemberEntity m where m.id.clubId = :clubId and m.id.userId = :userId")
-    int remove(UUID clubId, UUID userId);
+    /**
+     * Locks the membership until the transaction ends. It reads the database even when
+     * the member is already loaded, so it does not find one that was removed meanwhile.
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select m from ClubMemberEntity m where m.id.clubId = :clubId and m.id.userId = :userId")
+    Optional<ClubMemberEntity> findAndLock(UUID clubId, UUID userId);
 }

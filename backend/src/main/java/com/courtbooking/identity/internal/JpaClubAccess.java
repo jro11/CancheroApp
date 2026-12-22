@@ -72,8 +72,11 @@ class JpaClubAccess implements ClubAccess {
         if (owners.size() == 1 && owners.contains(userId)) {
             throw new ApiException(ErrorCode.LAST_OWNER);
         }
-        if (members.remove(clubId, userId) == 0) {
-            throw new ApiException(ErrorCode.NOT_FOUND);
-        }
+        // The entity is removed, not deleted by a query: a query would leave it cached, and
+        // clearing the whole cache would throw away what the caller changed.
+        ClubMemberEntity member = members.findAndLock(clubId, userId)
+                .orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND));
+        members.delete(member);
+        members.flush();
     }
 }
