@@ -53,8 +53,7 @@ export const appConfig: ApplicationConfig = {
       const locale = inject(LocaleService);
       const session = inject(SessionService);
       await locale.init();
-      const loaded = await session.load();
-      await locale.applySessionLocale(loaded);
+      void session.load().then((loaded) => locale.applySessionLocale(loaded));
     }),
   ],
 };
