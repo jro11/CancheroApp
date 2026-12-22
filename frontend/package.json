@@ -39,7 +39,6 @@
     "@stoplight/prism-cli": "5.16.0",
     "@tailwindcss/postcss": "4.3.5",
     "angular-eslint": "22.9.0",
-    "concurrently": "10.1.0",
     "eslint": "10.17.0",
     "jsdom": "31.3.0",
     "ng-openapi-gen": "1.1.1",

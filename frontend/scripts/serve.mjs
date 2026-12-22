@@ -31,27 +31,43 @@ const frontendPort = process.env.FRONTEND_PORT || env.FRONTEND_PORT || '4200';
 const mockApiPort = process.env.MOCK_API_PORT || env.MOCK_API_PORT || '4010';
 const isMock = process.argv.includes('--mock');
 
-const binExt = process.platform === 'win32' ? '.cmd' : '';
-const bin = (name) => path.join(frontendDir, 'node_modules', '.bin', `${name}${binExt}`);
+const ngBin = path.join(frontendDir, 'node_modules', '@angular', 'cli', 'bin', 'ng.js');
+const prismBin = path.join(frontendDir, 'node_modules', '@stoplight', 'prism-cli', 'dist', 'index.js');
 
-const child = isMock
-  ? spawn(
-      bin('concurrently'),
-      [
-        '--kill-others-on-fail',
-        '--names',
-        'mock-api,web',
-        '--prefix-colors',
-        'cyan,green',
-        `prism mock ../docs/contracts/openapi.yaml -h 127.0.0.1 -p ${mockApiPort}`,
-        `ng serve --port ${frontendPort} --proxy-config proxy.mock.conf.js`,
-      ],
-      { cwd: frontendDir, stdio: 'inherit', shell: process.platform === 'win32' },
-    )
-  : spawn(
-      bin('ng'),
-      ['serve', '--port', frontendPort, '--proxy-config', 'proxy.conf.js'],
-      { cwd: frontendDir, stdio: 'inherit', shell: process.platform === 'win32' },
-    );
+const children = [];
+let shuttingDown = false;
 
-child.on('exit', (code) => process.exit(code ?? 0));
+function shutdown(exitCode = 0) {
+  if (shuttingDown) {
+    return;
+  }
+  shuttingDown = true;
+  for (const child of children) {
+    if (!child.killed) {
+      child.kill();
+    }
+  }
+  process.exit(exitCode);
+}
+
+process.on('SIGINT', () => shutdown(0));
+process.on('SIGTERM', () => shutdown(0));
+
+function launch(entry, args) {
+  const child = spawn(process.execPath, [entry, ...args], {
+    cwd: frontendDir,
+    stdio: 'inherit',
+  });
+  children.push(child);
+  child.on('exit', (code) => {
+    shutdown(code ?? 0);
+  });
+  return child;
+}
+
+if (isMock) {
+  launch(prismBin, ['mock', '../docs/contracts/openapi.yaml', '-h', '127.0.0.1', '-p', mockApiPort]);
+  launch(ngBin, ['serve', '--port', frontendPort, '--proxy-config', 'proxy.mock.conf.js']);
+} else {
+  launch(ngBin, ['serve', '--port', frontendPort, '--proxy-config', 'proxy.conf.js']);
+}
