@@ -21,7 +21,6 @@ import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.ApplicationContext;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
-import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -32,8 +31,6 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 /** Booking with the real payment module and its fake provider, with no double in between. */
 @Import(BookingWithPaymentsTest.Events.class)
 @TestPropertySource(properties = "app.payments.jobs.enabled=false")
-// Closed after the class, to give its connections back (see BookingScenario).
-@DirtiesContext
 class BookingWithPaymentsTest extends IntegrationTest {
 
     @TestConfiguration(proxyBeanMethods = false)

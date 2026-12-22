@@ -29,9 +29,12 @@ public abstract class IntegrationTest {
     public static final String POSTGRES_IMAGE = "postgres:18.7-alpine";
 
     // Started once and never stopped by a test; Testcontainers removes it when the JVM ends.
+    // Every cached application context keeps its own connection pool open, and the default of
+    // 100 connections is not enough for all of them.
     @ServiceConnection
     protected static final PostgreSQLContainer POSTGRES =
-            new PostgreSQLContainer(DockerImageName.parse(POSTGRES_IMAGE));
+            new PostgreSQLContainer(DockerImageName.parse(POSTGRES_IMAGE))
+                    .withCommand("postgres", "-c", "fsync=off", "-c", "max_connections=300");
 
     static {
         POSTGRES.start();
