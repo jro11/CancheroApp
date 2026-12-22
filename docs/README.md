@@ -1,4 +1,4 @@
-# Court Booking
+# Canchero
 
 Court booking for padel and 5-a-side clubs, with deposits through Mercado Pago. Java 25, Spring Boot 4, Angular 22, PostgreSQL.
 

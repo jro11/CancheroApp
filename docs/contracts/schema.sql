@@ -1,4 +1,4 @@
--- Court Booking: initial schema (PostgreSQL 16+; the project runs 18).
+-- Canchero: initial schema (PostgreSQL 16+; the project runs 18).
 -- Task T-002 copies this file verbatim to
 --   backend/src/main/resources/db/migration/V1__initial_schema.sql
 -- After that, change the database only through new Flyway migrations.

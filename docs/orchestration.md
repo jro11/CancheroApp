@@ -114,7 +114,7 @@ Taken from the documentation on 2026-12-22. **The installed version decides**: c
 
 ```bash
 orca status --json
-orca orchestration run-create --objective "Court booking, phase 1"
+orca orchestration run-create --objective "Canchero, phase 1"
 orca orchestration task-create --task-title "T-103" --spec "<worker prompt with T-103>"
 orca orchestration worker-start --task <taskId> --worktree new-child --name T-103 --agent <agent> --setup run
 orca orchestration check --run <runId>

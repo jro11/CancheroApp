@@ -5,7 +5,7 @@
 - [ ] Empty GitHub repository with `main` protected.
 - [ ] Docker, Git, Java 25 and Node 24 on the machine.
 - [ ] Orca with at least two agents working, and the documentation MCP in each.
-- [ ] Decide the public name of the product. Until then it is "Court Booking", and it lives in one configuration value.
+- [x] Decide the public name of the product: **Canchero** (2026-12-22). It lives in one configuration value. The Java package stays `com.courtbooking`.
 
 ## Before phase 1 ends
 
