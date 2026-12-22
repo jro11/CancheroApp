@@ -9,7 +9,8 @@ The page is a padel court in daylight. Flat, saturated color, thick white lines,
 | File | What it shows |
 |---|---|
 | `docs/design/club-page.html` | Club page. Days, sports and slots can be pressed |
-| `docs/design/clubs-list.html` | List of clubs |
+| `docs/design/ball-and-list.html` | The ball that carries the change of sport, and the list of clubs. Approved after the others: where they differ, this one decides |
+| `docs/design/clubs-list.html` | The first list of clubs. Only its header, tabs and spacing still count |
 | `docs/design/*-phone.png`, `*-desktop.png` | The same, as pictures, at 390 and 1280 px |
 | `docs/design/reference.css`, `tokens.css` | Exact sizes, weights and colors |
 | `docs/design/*.svg` | The drawings, ready to use in the app |

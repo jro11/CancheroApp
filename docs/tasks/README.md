@@ -18,7 +18,7 @@ One file per task, written so an agent can work with it alone. The orchestrator 
 
 | Task | Title | Depends on | Model | Size | Status |
 |---|---|---|---|---|---|
-| [T-101](T-101-identity-backend.md) | Accounts and session | T-004 | strong | M | in progress |
+| [T-101](T-101-identity-backend.md) | Accounts and session | T-004 | strong | M | done |
 | [T-102](T-102-auth-frontend.md) | Account screens, home and legal pages | T-005 | standard | M | todo |
 | [T-103](T-103-club-backend.md) | Club settings and prices | T-004 | standard | M | done |
 | [T-104](T-104-booking-core.md) | Availability, holds and bookings | T-103 | strong | L | in progress |

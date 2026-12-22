@@ -16,6 +16,10 @@ You may create and edit only these paths:
 
 - `backend/src/main/java/com/courtbooking/booking/**`
 - `backend/src/test/java/com/courtbooking/booking/**`
+- `backend/src/main/resources/i18n/booking_es.properties`, `booking_en.properties`: the title of the checkout
+- `backend/src/main/resources/db/migration/V202612222100__booking_refundable_until.sql`: the column and the check of `docs/contracts/schema.sql`. Existing `ONLINE` bookings get the value from the rule of their club
+- `backend/src/test/java/com/courtbooking/testing/TestData.java` and `persistence/EntityMappingTest.java`, only to fill the new column
+- `backend/src/test/java/com/courtbooking/payment/internal/NotificationRetryTest.java`, only the test whose approval listener now exists
 
 ## Do
 
