@@ -8,7 +8,7 @@
 | Unblocks | T-208 |
 | Model | strong |
 | Size | M |
-| Branch | `task/T-206-realtime` |
+| Branch | `feature/T-206-realtime` |
 
 ## Owns
 

@@ -8,7 +8,7 @@
 | Unblocks | T-108 |
 | Model | strong |
 | Size | L |
-| Branch | `task/T-105-club-page` |
+| Branch | `feature/T-105-club-page` |
 
 ## Owns
 

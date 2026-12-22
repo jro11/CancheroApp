@@ -8,7 +8,7 @@
 | Unblocks | T-108 |
 | Model | standard |
 | Size | M |
-| Branch | `task/T-102-auth-frontend` |
+| Branch | `feature/T-102-auth-frontend` |
 
 ## Owns
 

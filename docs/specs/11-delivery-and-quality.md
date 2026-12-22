@@ -10,12 +10,12 @@ On each pull request, in parallel, under 10 minutes:
 4. **e2e:** the app with the fake provider and Playwright's `@smoke` tests.
 5. **security:** secret scan, vulnerable dependencies.
 
-`main` is protected: green CI and no direct pushes.
+`main` and `develop` are protected: green CI and no direct pushes.
 
 ## Deployment
 
 - One Linux VM with Docker Compose: Caddy (automatic TLS, static files, proxy), the backend and PostgreSQL. Two environments, `demo` and `prod`, with separate databases, secrets and domains.
-- Merging to `main` builds amd64 and arm64 images and deploys `demo`. `prod` is manual with approval.
+- Merging to `main`, which happens with a release or a hotfix, builds amd64 and arm64 images and deploys `demo`. `prod` is manual with approval.
 - After deploying, a health check and a smoke test; if they fail, back to the previous image.
 - Database changes are compatible with the previous version of the code (expand, then contract).
 - Caddy does not buffer `text/event-stream`.

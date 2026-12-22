@@ -8,7 +8,7 @@
 | Unblocks | T-108 |
 | Model | strong |
 | Size | M |
-| Branch | `task/T-101-identity-backend` |
+| Branch | `feature/T-101-identity-backend` |
 
 ## Owns
 

@@ -8,7 +8,7 @@
 | Unblocks | T-403 |
 | Model | strong |
 | Size | S |
-| Branch | `task/T-402-load-tests` |
+| Branch | `feature/T-402-load-tests` |
 
 ## Owns
 

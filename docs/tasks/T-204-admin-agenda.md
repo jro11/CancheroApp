@@ -8,7 +8,7 @@
 | Unblocks | T-206 |
 | Model | strong |
 | Size | L |
-| Branch | `task/T-204-admin-agenda` |
+| Branch | `feature/T-204-admin-agenda` |
 
 ## Owns
 

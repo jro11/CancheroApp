@@ -8,7 +8,7 @@
 | Unblocks | T-305 |
 | Model | standard |
 | Size | M |
-| Branch | `task/T-109-deployment` |
+| Branch | `feature/T-109-deployment` |
 
 ## Owns
 

@@ -8,7 +8,7 @@
 | Unblocks | T-004 |
 | Model | strong |
 | Size | L |
-| Branch | `task/T-002-backend-foundation` |
+| Branch | `feature/T-002-backend-foundation` |
 
 ## Owns
 
@@ -23,7 +23,7 @@ You may create and edit only these paths:
 3. JPA entities for the whole schema, each in the `internal` package of its module.
 4. `ApiException`, the only error handler (problem+json, field errors, request id) and the translation of `booking_no_overlap` to `SLOT_TAKEN`.
 5. `SecurityConfig`: session, CSRF for a single-page app, public and private routes, exceptions for webhooks.
-6. Configuration with validated `@ConfigurationProperties`. Startup fails if something required is missing.
+6. Configuration with validated `@ConfigurationProperties`. Startup fails if something required is missing. `application.yml` has no default for secrets such as `APP_MANAGE_TOKEN_SECRET`: the values for development live only in the `dev` profile, which `./mvnw spring-boot:run` uses.
 7. Test base: one shared PostgreSQL container, a mutable `Clock`, data builders. ArchUnit rules of `docs/02-architecture.md`.
 8. `getClub` and `listClubs` working, as an example for the others to copy.
 

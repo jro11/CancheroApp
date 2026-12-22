@@ -6,7 +6,7 @@ How one orchestrator agent runs this plan with several worker agents in [Orca](h
 
 | Role | Does | Does not |
 |---|---|---|
-| **Owner** (human) | Approves gates, decides scope, gets accounts and credentials, merges `main` | |
+| **Owner** (human) | Approves gates, decides scope, gets accounts and credentials, merges into `develop` and `main` | |
 | **Orchestrator** (strongest model) | Hands out tasks, answers questions, reviews, asks for corrections, keeps `docs/` and shared files | Write feature code |
 | **Worker** | One task, in its own worktree and branch | Touch files outside **Owns**, change the contract |
 | **Reviewer** | Reads the diff of a critical task against its spec, with a fresh context | Fix it |
@@ -35,7 +35,7 @@ Decided by the owner on 2026-12-22. It takes precedence over the general advice 
 
 ## Before starting
 
-1. Copy this package to an empty GitHub repository and protect `main`.
+1. Copy this package to an empty GitHub repository and protect `main` and `develop`. The branches are explained in the *Git* section of `AGENTS.md`.
 2. Do the "before phase 0" part of `docs/human-checklist.md`.
 3. In Orca, enable orchestration (Settings → Experimental) and install its skills. After T-001, set `scripts/worktree-setup.sh` as the setup script of the repository.
 4. Check that the documentation MCP (Context7) works in each agent you will use.
@@ -51,7 +51,7 @@ docs/tasks/README.md. Then run `orca orchestration --help` and
 documented there; they may differ from the examples in docs/orchestration.md.
 
 Work through the plan wave by wave:
-1. Start only tasks whose dependencies are merged into main. At most 4 workers at once.
+1. Start only tasks whose dependencies are merged into develop. At most 4 workers at once.
 2. Give each worker the worker prompt from docs/orchestration.md with its task id.
    Use the model tier from docs/tasks/README.md.
 3. When a worker finishes, review it with the checklist in docs/orchestration.md.
@@ -116,7 +116,7 @@ Taken from the documentation on 2026-12-22. **The installed version decides**: c
 orca status --json
 orca orchestration run-create --objective "Canchero, phase 1"
 orca orchestration task-create --task-title "T-103" --spec "<worker prompt with T-103>"
-orca orchestration worker-start --task <taskId> --worktree new-child --name T-103 --agent <agent> --setup run
+orca orchestration worker-start --task <taskId> --worktree new-child --name T-103 --base-branch origin/develop --agent <agent> --setup run
 orca orchestration check --run <runId>
 orca orchestration worker-read --dispatch <dispatchId> --limit 50
 orca orchestration worker-start --task <taskId> --retry-of <dispatchId> --agent <agent>
@@ -130,7 +130,7 @@ orca orchestration gate-create --task <taskId> --question "Approve gate 1?" --op
 
 ## Review checklist
 
-- [ ] Only files under **Owns** changed: `git diff --stat main...`
+- [ ] Only files under **Owns** changed: `git diff --stat origin/develop...`
 - [ ] Each acceptance criterion has a test with its id: `grep -rn "AC-xx-yy"`
 - [ ] The tests fail if the code is broken. Try at least one
 - [ ] CI is green, and nothing was skipped, disabled or made more tolerant
@@ -145,5 +145,5 @@ orca orchestration gate-create --task <taskId> --question "Approve gate 1?" --op
 | A worker goes in circles | Stop it. Split the task or give it to a stronger model, with what was learned |
 | Two branches clash | The one that arrives second rebases. If it happens often, the division is wrong: fix **Owns** |
 | A spec is wrong or incomplete | Fix the spec first, then the code. Write down the reason |
-| `main` is broken | Nothing else is merged until it is fixed. Going back is a valid fix |
+| `develop` is broken | Nothing else is merged until it is fixed. Going back is a valid fix |
 | A test fails sometimes | It is a defect, not bad luck. In T-104 and T-106 it is serious |

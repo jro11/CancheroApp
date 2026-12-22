@@ -8,7 +8,7 @@
 | Unblocks | T-301, T-302, T-303, T-304, T-305 |
 | Model | strong |
 | Size | M |
-| Branch | `task/T-208-club-e2e` |
+| Branch | `feature/T-208-club-e2e` |
 
 ## Owns
 

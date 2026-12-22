@@ -8,7 +8,7 @@
 | Unblocks | T-101, T-102, T-103, T-105, T-106, T-107, T-109 |
 | Model | strong |
 | Size | S |
-| Branch | `task/T-004-walking-skeleton` |
+| Branch | `feature/T-004-walking-skeleton` |
 
 ## Owns
 

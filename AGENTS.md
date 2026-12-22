@@ -21,7 +21,7 @@ Do not read every document. Your task lists what you need.
 
 - Edit only the paths listed under **Owns** in your task. Need something else changed? Ask the orchestrator.
 - These files belong to the orchestrator: `docs/**`, `AGENTS.md`, `pom.xml`, `package.json`, lock files, `app.routes.ts`, `SecurityConfig.java`, `application*.yml`, `.github/**`. A task may grant an exception by listing the path.
-- Never edit a Flyway migration that is already on `main`. New ones are named `V<yyyyMMddHHmm>__description.sql`.
+- Never edit a Flyway migration that is already on `develop` or `main`. New ones are named `V<yyyyMMddHHmm>__description.sql`.
 - Never edit generated code: `backend/target/generated-sources`, `frontend/src/app/api`.
 - Never commit secrets. New configuration goes to `.env.example` with a dummy value.
 - Never weaken, skip or delete a test to make the build pass.
@@ -82,8 +82,21 @@ Several agents work at once in separate worktrees. Backend tests bring their own
 
 ## Git
 
-- One branch per task: `task/T-xxx-short-name`. Small commits, Conventional Commits: `feat(booking): expire unpaid holds`.
-- Rebase on `main` before handing over. Never push to `main`, never force-push a shared branch.
+We use Gitflow:
+
+| Branch | Starts from | Merged into | For |
+|---|---|---|---|
+| `main` | | | What is released. Each release has a tag, `vX.Y.Z` |
+| `develop` | | | Where the work comes together. Always green, ready for the next release |
+| `feature/T-xxx-short-name` | `develop` | `develop` | One task |
+| `docs/…`, `chore/…` | `develop` | `develop` | Documents and tools, by the orchestrator |
+| `release/X.Y.Z` | `develop` | `main`, then back into `develop` | Final fixes of a release. No new features |
+| `hotfix/short-name` | `main` | `main`, then back into `develop` | An urgent fix of what is released |
+
+- Everything reaches `develop` and `main` through a pull request with green CI, joined with a merge commit. The owner merges.
+- Open the pull request of a task against `develop`: `gh pr create --base develop`.
+- Small commits, Conventional Commits: `feat(booking): expire unpaid holds`.
+- Rebase on `develop` before handing over. Never push to `develop` or `main`, never force-push a shared branch.
 
 ## Definition of done
 

@@ -8,7 +8,7 @@
 | Unblocks | T-108 |
 | Model | strong |
 | Size | L |
-| Branch | `task/T-104-booking-core` |
+| Branch | `feature/T-104-booking-core` |
 
 ## Owns
 

@@ -8,7 +8,7 @@
 | Unblocks | T-208 |
 | Model | standard |
 | Size | M |
-| Branch | `task/T-207-series` |
+| Branch | `feature/T-207-series` |
 
 ## Owns
 

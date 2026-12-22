@@ -8,7 +8,7 @@
 | Unblocks | T-108 |
 | Model | strong |
 | Size | L |
-| Branch | `task/T-107-booking-frontend` |
+| Branch | `feature/T-107-booking-frontend` |
 
 ## Owns
 

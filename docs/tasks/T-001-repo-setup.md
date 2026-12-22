@@ -8,7 +8,7 @@
 | Unblocks | T-002, T-003 |
 | Model | strong |
 | Size | M |
-| Branch | `task/T-001-repo-setup` |
+| Branch | `feature/T-001-repo-setup` |
 
 ## Owns
 
