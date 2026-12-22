@@ -12,6 +12,10 @@ public interface CourtLock {
     /**
      * Locks the court until the current transaction ends. Needs a transaction. An
      * unknown court is {@code NOT_FOUND}.
+     *
+     * <p>The court must already be in the database: the lock is taken with SQL, which
+     * does not flush JPA. A court persisted in the same transaction has to be flushed
+     * first.
      */
     void acquire(UUID courtId);
 }
