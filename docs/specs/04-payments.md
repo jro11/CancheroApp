@@ -8,6 +8,7 @@
 public interface PaymentGateway {
     CheckoutSession createCheckout(CheckoutRequest request);      // order id and URL
     ProviderOrder getOrder(ClubId club, String providerOrderId);  // state, amount, currency, external reference
+    Optional<ProviderOrder> findOrder(ClubId club, String externalReference, Instant createdAt); // when we do not have the order id
     ProviderRefund refund(RefundRequest request);                 // full refund, idempotent
 }
 ```
@@ -34,7 +35,8 @@ Every call carries the club. Today all clubs resolve to the same credentials thr
   | `config.payment_method.not_allowed_types` | Cash and ATM. They are paid days later and a hold lasts minutes |
 
 - The answer brings `id` and `checkout_url`. Read the state with `GET /v1/orders/{id}`. Refund in full with `POST /v1/orders/{id}/refund`, **empty body**, and `X-Idempotency-Key` = `refund.id`.
-- Repeating a create key gives `409 idempotency_key_already_used`. Treat it as "it may exist": look the order up by external reference before giving up.
+- Repeating a create key gives `409 idempotency_key_already_used`. Treat it as "it may exist": look the order up with `findOrder` before giving up.
+- Find an order without its id: `GET /v1/orders?external_reference={payment.id}&begin_date=…&end_date=…`. Both dates are required, in RFC 3339, and at most 30 days apart: use one day before and after `payment.created_at`.
 - Timeouts: 3 s to connect, 10 s to read. One retry, only for network errors, with the same key.
 - Use the official Java SDK (`com.mercadopago:sdk-java`) if its version covers these fields; otherwise a small `RestClient`. Decide in T-201 and write it in the PR.
 
@@ -43,6 +45,7 @@ Every call carries the club. Today all clubs resolve to the same credentials thr
 2. The exact names of the cash and ATM types, from `GET /v1/payment_methods`.
 3. Whether an expired order sends a notification.
 4. Whether a payment can still be approved after the order expired.
+5. Whether the search by external reference returns `checkout_url`, or the order has to be read by id afterwards.
 
 ## Webhook
 
@@ -73,7 +76,7 @@ Correctness comes from the state of the payment under a lock, not from rememberi
 
 ## Reconciliation
 
-Notifications get lost. Every minute, ask about `CREATED` payments older than 2 minutes, with growing intervals (2, 5, 15, 60 min) and up to 24 hours. After that, `EXPIRED`.
+Notifications get lost. Every minute, ask about `CREATED` payments older than 2 minutes, with growing intervals (2, 5, 15, 60 min) and up to 24 hours. After that, `EXPIRED`. A payment without `provider_order_id` (the process died before saving it) is looked up with `findOrder`.
 
 When the player returns from checkout, the page asks for the booking every 2 seconds for up to 60 seconds. If the payment is still open, `getBooking` triggers one check at most every 5 seconds, so the confirmation does not depend on the webhook.
 
