@@ -48,6 +48,20 @@ Requirements: Java 25, Node.js 22.22+ (or 24.15+), and Docker.
    cd frontend && npm ci && npm start
    ```
 
+These commands are for a Bash shell. Windows PowerShell 5.1 has no `&&`, so run one command per line there:
+
+```powershell
+# First terminal, from the repository root
+docker compose up -d
+cd backend
+.\mvnw.cmd spring-boot:run
+
+# Second terminal, from the repository root
+cd frontend
+npm ci
+npm start
+```
+
 Open `http://localhost:4200/clubes` to see the seeded clubs (**Club Demo** and **Club Norte**). Development accounts: `owner@example.com`, `staff@example.com`, and `player@example.com` (password: `demo-password`).
 
 Optional: copy `.env.example` to `.env` if you want custom ports (for example, when running multiple worktrees in parallel).

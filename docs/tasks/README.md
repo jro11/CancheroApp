@@ -11,7 +11,7 @@ One file per task, written so an agent can work with it alone. The orchestrator 
 | [T-001](T-001-repo-setup.md) | Repository, tools and CI | – | strong | M | done |
 | [T-002](T-002-backend-foundation.md) | Backend foundations | T-001 | strong | L | done |
 | [T-003](T-003-frontend-foundation.md) | Frontend foundations | T-001 | strong | L | done |
-| [T-004](T-004-walking-skeleton.md) | First complete slice | T-002, T-003 | strong | S | in progress |
+| [T-004](T-004-walking-skeleton.md) | First complete slice | T-002, T-003 | strong | S | done |
 
 ## Phase 1. A player can book
 
