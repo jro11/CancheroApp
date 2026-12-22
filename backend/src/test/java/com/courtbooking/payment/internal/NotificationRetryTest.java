@@ -46,11 +46,21 @@ class NotificationRetryTest extends PaymentTest {
             }
         });
         assertThatThrownBy(() -> receive(held)).isInstanceOf(IllegalStateException.class);
+        assertThat(status(held)).isEqualTo(PaymentStatus.EXPIRED);
+        assertThat(count("refund")).isZero();
 
         runJobsHourly(60);
 
-        assertThat(status(held)).isEqualTo(PaymentStatus.PAID);
+        // Applied again, and only that time it stayed: one email. The slot has started by now,
+        // so booking answers the late money with a refund, once (spec 03).
+        assertThat(booking.received(PaymentApproved.class)).hasSize(2);
         assertThat(count("outbox_message")).isEqualTo(1);
+        assertThat(count("refund")).isOne();
+        assertThat(refundColumn(held, "reason")).isEqualTo("LATE_PAYMENT");
+        assertThat(refundColumn(held, "status")).isEqualTo("SUCCEEDED");
+        assertThat(provider.timesRefunded(held.orderId())).isOne();
+        assertThat(status(held)).isEqualTo(PaymentStatus.REFUNDED);
+        assertThat(column("booking", "status", "id", held.bookingId())).isEqualTo("EXPIRED");
         assertThat(unfinished()).isZero();
     }
 
