@@ -12,7 +12,16 @@ import org.jspecify.annotations.Nullable;
 record BookingRow(UUID id, String reference, UUID clubId, UUID courtId, @Nullable UUID userId, BookingKind kind,
                   BookingStatus status, Instant startsAt, Instant endsAt, @Nullable String customerName,
                   @Nullable String customerEmail, @Nullable String customerPhone, Locale locale, long priceCents,
-                  long depositCents, @Nullable Instant holdExpiresAt, @Nullable CancelledBy cancelledBy) {
+                  long depositCents, @Nullable Instant holdExpiresAt, @Nullable CancelledBy cancelledBy,
+                  Instant createdAt) {
+
+    /**
+     * An online booking keeps the end of its hold until it is confirmed. So this says
+     * whether a booking that was later cancelled had already used its payment.
+     */
+    boolean neverConfirmed() {
+        return holdExpiresAt != null;
+    }
 
     boolean holdRanOut(Instant now) {
         return holdExpiresAt != null && !holdExpiresAt.isAfter(now);

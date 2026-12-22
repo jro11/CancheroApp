@@ -10,6 +10,7 @@ import com.courtbooking.payment.PaymentApproved;
 import com.courtbooking.payment.RefundReason;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -161,6 +162,68 @@ class PaymentOutcomesTest extends BookingScenario {
         assertThat(occupying()).isZero();
         assertThat(payments.refunds).hasSize(1);
         assertThat(events.of(LatePaymentRefunded.class)).hasSize(1);
+    }
+
+    /** No player can do this today, but the money must come back whoever cancels an open payment. */
+    @Test
+    void aPaymentForABookingCancelledBeforeItWasPaidIsRefunded() {
+        Held held = hold(SIX_PM);
+        jdbc.sql("UPDATE booking SET status = 'CANCELLED', cancelled_by = 'CLUB' WHERE id = :id")
+                .param("id", held.id()).update();
+
+        approve(held.id());
+        approve(held.id());
+
+        assertThat(status(held.id())).isEqualTo("CANCELLED");
+        assertThat(payments.refunds)
+                .containsExactly(new FakePayments.Refund(held.id(), RefundReason.CLUB_CANCELLED));
+    }
+
+    @Test
+    void anApprovalThatArrivesAgainAfterALateCancellationKeepsTheDeposit() {
+        Held held = confirmed(SIX_PM);
+        // 20 hours left of a 24 hour deadline: cancelled without refund.
+        clock.advance(Duration.ofHours(10));
+        cancel(held);
+
+        approve(held.id());
+
+        assertThat(status(held.id())).isEqualTo("CANCELLED");
+        assertThat(payments.refunds).isEmpty();
+    }
+
+    /** The provider gave no checkout, but an order may exist and be paid up to a day later. */
+    @Test
+    void anApprovalAfterAProviderFailureIsALatePayment() {
+        UUID first = failedToCheckOut(SIX_PM);
+        UUID second = failedToCheckOut(tomorrowAt("19:30"));
+        confirmed(tomorrowAt("19:30"));
+
+        approve(first);
+        approve(second);
+
+        assertThat(status(first)).isEqualTo("CONFIRMED");
+        assertThat(status(second)).isEqualTo("EXPIRED");
+        assertThat(payments.refunds).containsExactly(new FakePayments.Refund(second, RefundReason.LATE_PAYMENT));
+    }
+
+    @Test
+    void aRejectionAfterAProviderFailureChangesNothing() {
+        UUID failed = failedToCheckOut(SIX_PM);
+
+        reject(failed);
+
+        assertThat(status(failed)).isEqualTo("EXPIRED");
+        assertThat(events.of(BookingExpired.class)).hasSize(1);
+    }
+
+    private UUID failedToCheckOut(Instant startsAt) {
+        payments.providerIsDown();
+        assertThat(book(startsAt).code()).isEqualTo("PAYMENT_PROVIDER_UNAVAILABLE");
+        payments.onCheckout = details -> {
+        };
+        return jdbc.sql("SELECT id FROM booking WHERE starts_at = :startsAt")
+                .param("startsAt", startsAt.atOffset(ZoneOffset.UTC)).query(UUID.class).single();
     }
 
     @Test

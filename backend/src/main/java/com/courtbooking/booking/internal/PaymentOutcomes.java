@@ -1,6 +1,7 @@
 package com.courtbooking.booking.internal;
 
 import com.courtbooking.api.model.BookingStatus;
+import com.courtbooking.booking.CancelledBy;
 import com.courtbooking.booking.LatePaymentRefunded;
 import com.courtbooking.payment.PaymentApproved;
 import com.courtbooking.payment.PaymentRejected;
@@ -55,18 +56,21 @@ class PaymentOutcomes {
             log.warn("Payment approved for booking {}, which does not exist", event.bookingId());
             return;
         }
+        BookingRow booking = seen.get();
         // Looked at without a lock first: no other status ever goes back to these two, and a
         // confirmed booking must not be locked while its payment row is, or a cancellation,
         // which locks them in the other order, could deadlock with this.
-        if (!canStillBePaid(seen.get())) {
-            return;
+        if (booking.status() == BookingStatus.PENDING_PAYMENT || booking.status() == BookingStatus.EXPIRED) {
+            courtLock.acquire(booking.courtId());
+            booking = store.lock(booking.id()).orElseThrow();
         }
-        courtLock.acquire(seen.get().courtId());
-        BookingRow booking = store.lock(event.bookingId()).orElseThrow();
-        if (booking.status() == BookingStatus.PENDING_PAYMENT) {
-            lifecycle.confirm(booking);
-        } else if (booking.status() == BookingStatus.EXPIRED) {
-            paidLate(booking);
+        switch (booking.status()) {
+            case PENDING_PAYMENT -> lifecycle.confirm(booking);
+            case EXPIRED -> paidLate(booking);
+            case CANCELLED -> paidAfterCancelling(booking);
+            // Confirmed by this same payment already: the event is a repetition.
+            case CONFIRMED, COMPLETED, NO_SHOW -> {
+            }
         }
     }
 
@@ -100,7 +104,12 @@ class PaymentOutcomes {
         events.publishEvent(new LatePaymentRefunded(booking.id(), booking.clubId()));
     }
 
-    private static boolean canStillBePaid(BookingRow booking) {
-        return booking.status() == BookingStatus.PENDING_PAYMENT || booking.status() == BookingStatus.EXPIRED;
+    /** Money for a booking that will never be played goes back. */
+    private void paidAfterCancelling(BookingRow booking) {
+        // Cancelled after it was confirmed: the cancellation already decided about the deposit.
+        if (booking.neverConfirmed()) {
+            payments.requestFullRefund(booking.id(), booking.cancelledBy() == CancelledBy.CLUB
+                    ? RefundReason.CLUB_CANCELLED : RefundReason.CUSTOMER_CANCELLED);
+        }
     }
 }

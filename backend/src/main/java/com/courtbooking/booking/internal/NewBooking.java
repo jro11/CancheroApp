@@ -6,8 +6,8 @@ import org.jspecify.annotations.Nullable;
 
 /** An online booking that is about to hold a slot. */
 record NewBooking(UUID id, String reference, UUID clubId, UUID courtId, @Nullable UUID userId, Instant startsAt,
-                  Instant endsAt, Customer customer, long priceCents, long depositCents, Instant holdExpiresAt,
-                  UUID idempotencyKey) {
+                  Instant endsAt, Customer customer, long priceCents, long depositCents, Instant createdAt,
+                  Instant holdExpiresAt, UUID idempotencyKey) {
 
     record Customer(String name, String email, String phone, String locale) {
 

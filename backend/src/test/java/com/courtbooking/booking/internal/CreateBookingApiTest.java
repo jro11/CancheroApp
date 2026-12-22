@@ -192,6 +192,8 @@ class CreateBookingApiTest extends BookingScenario {
         clock.advance(Duration.ofMinutes(10));
         // A retry with the same key: there will never be a checkout for that booking.
         assertThatThrownBy(() -> onlineBookings.create(request)).hasMessage("PAYMENT_PROVIDER_UNAVAILABLE");
+        // The repeated request never releases what the first one holds: only the job does.
+        assertThat(jdbc.sql("SELECT status FROM booking").query(String.class).single()).isEqualTo("PENDING_PAYMENT");
         maintenance.expireRunOutHolds();
         assertThat(slotStatus(SIX_PM)).isEqualTo("AVAILABLE");
         assertThat(count("booking")).isOne();

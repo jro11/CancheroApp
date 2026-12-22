@@ -32,7 +32,8 @@ class BookingStore {
 
     private static final String COLUMNS = """
             id, reference, club_id, court_id, user_id, kind, status, starts_at, ends_at, customer_name,
-            customer_email, customer_phone, locale, price_cents, deposit_cents, hold_expires_at, cancelled_by""";
+            customer_email, customer_phone, locale, price_cents, deposit_cents, hold_expires_at, cancelled_by,
+            created_at""";
 
     private static final String SELECT = "SELECT " + COLUMNS + " FROM booking ";
 
@@ -107,7 +108,7 @@ class BookingStore {
                             deposit_cents, hold_expires_at, idempotency_key, created_at, updated_at)
                         VALUES (:id, :reference, :clubId, :courtId, :userId, 'ONLINE', 'PENDING_PAYMENT', :startsAt,
                             :endsAt, :name, lower(:email), :phone, :locale, :price, :deposit, :holdExpiresAt,
-                            :key, :now, :now)
+                            :key, :createdAt, :createdAt)
                         ON CONFLICT (idempotency_key) DO NOTHING
                         """)
                 .param("id", booking.id())
@@ -125,7 +126,7 @@ class BookingStore {
                 .param("deposit", booking.depositCents())
                 .param("holdExpiresAt", utc(booking.holdExpiresAt()))
                 .param("key", booking.idempotencyKey())
-                .param("now", utc(clock.instant()))
+                .param("createdAt", utc(booking.createdAt()))
                 .update() == 1;
     }
 
@@ -134,6 +135,7 @@ class BookingStore {
         OffsetDateTime now = utc(clock.instant());
         int changed = jdbc.sql("""
                         UPDATE booking SET status = :to, cancelled_by = :cancelledBy, cancelled_at = :cancelledAt,
+                            hold_expires_at = CASE WHEN :to = 'CONFIRMED' THEN NULL ELSE hold_expires_at END,
                             updated_at = :now, version = version + 1
                         WHERE id = :id AND status = :from
                         """)
@@ -230,7 +232,8 @@ class BookingStore {
                 result.getLong("price_cents"),
                 result.getLong("deposit_cents"),
                 optionalInstant(result, "hold_expires_at"),
-                cancelledBy == null ? null : CancelledBy.valueOf(cancelledBy));
+                cancelledBy == null ? null : CancelledBy.valueOf(cancelledBy),
+                instant(result, "created_at"));
     }
 
     private static Instant instant(ResultSet result, String column) throws SQLException {

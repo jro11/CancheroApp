@@ -115,14 +115,14 @@ class OnlineBookings {
         // A repeated key gets the first answer even if the slot could not be booked any more.
         Optional<BookingStore.SameKey> earlier = earlier(request, club, customer);
         if (earlier.isPresent()) {
-            return answerAgain(earlier.get());
+            return answerAgain(club, earlier.get());
         }
         CourtInfo court = court(club, request.courtId());
         PricedSlot slot = bookableSlot(club, court, request.startsAt());
 
         Hold hold = transaction.execute(status -> hold(request, club, slot, customer));
         if (hold.earlier() != null) {
-            return answerAgain(hold.earlier());
+            return answerAgain(club, hold.earlier());
         }
         return checkout(club, court, hold.booking(), hold.paymentId());
     }
@@ -143,13 +143,12 @@ class OnlineBookings {
 
         Optional<UUID> userId = signedInUser.id();
         PlayerTerms player = terms.of(club.policy(), userId);
+        // As precise as the database, so a repeated request answers with the same moment.
+        Instant now = clock.instant().truncatedTo(ChronoUnit.MICROS);
         NewBooking booking = new NewBooking(Ids.next(), reference(), club.id(), slot.courtId(),
                 userId.orElse(null), slot.startsAt(), slot.endsAt(), customer, slot.priceCents(),
-                catalog.deposit(slot.priceCents(), player.depositPercent()),
-                // As precise as the database, so a repeated request answers with the same moment.
-                clock.instant().truncatedTo(ChronoUnit.MICROS)
-                        .plus(Duration.ofMinutes(club.policy().holdMinutes())),
-                request.idempotencyKey());
+                catalog.deposit(slot.priceCents(), player.depositPercent()), now,
+                now.plus(holdOf(club)), request.idempotencyKey());
         // A slot that is taken fails here with booking_no_overlap, which becomes SLOT_TAKEN.
         if (!store.insert(booking)) {
             // The key was just used for another court, whose lock this request does not hold.
@@ -193,7 +192,7 @@ class OnlineBookings {
      * The answer of the first request with this key. If that one is still with the provider,
      * waits for it, holding no database connection between one look and the next.
      */
-    private Held answerAgain(BookingStore.SameKey earlier) {
+    private Held answerAgain(ClubInfo club, BookingStore.SameKey earlier) {
         if (!earlier.sameRequest()) {
             throw new ApiException(ErrorCode.CONFLICT);
         }
@@ -205,7 +204,11 @@ class OnlineBookings {
             BookingRow booking = store.find(id).orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND));
             Optional<String> url = payments.ofBooking(id).map(PaymentView::checkoutUrl);
             if (url.isPresent()) {
-                return new Held(booking.reference(), tokens.of(id), url.get(), booking.holdExpiresAt());
+                // A confirmed booking has no hold any more; this is the one the first answer gave.
+                Instant holdExpiresAt = booking.holdExpiresAt() != null
+                        ? booking.holdExpiresAt()
+                        : booking.createdAt().plus(holdOf(club));
+                return new Held(booking.reference(), tokens.of(id), url.get(), holdExpiresAt);
             }
             if (booking.status() != BookingStatus.PENDING_PAYMENT || booking.holdRanOut(clock.instant())
                     || System.nanoTime() >= deadline) {
@@ -213,6 +216,10 @@ class OnlineBookings {
             }
             pause();
         }
+    }
+
+    private static Duration holdOf(ClubInfo club) {
+        return Duration.ofMinutes(club.policy().holdMinutes());
     }
 
     private static void pause() {
