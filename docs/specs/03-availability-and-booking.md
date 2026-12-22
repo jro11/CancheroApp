@@ -23,11 +23,14 @@
 2. **Transaction A**
    1. Same `Idempotency-Key` already used? Return the first result. A different body with the same key is `CONFLICT`.
    2. Lock the court row: `SELECT … FOR NO KEY UPDATE`.
-   3. Set to `EXPIRED` the holds of that court that overlap and already ran out.
-   4. Insert the booking as `PENDING_PAYMENT` with `hold_expires_at = now + hold_minutes`, and its payment as `CREATED`.
-   5. If `booking_no_overlap` is violated: `SLOT_TAKEN`.
+   3. Look for the `Idempotency-Key` again. A request with the same key may have finished while this one waited for the lock.
+   4. Set to `EXPIRED` the holds of that court that overlap and already ran out.
+   5. Insert the booking as `PENDING_PAYMENT` with `hold_expires_at = now + hold_minutes`, and its payment as `CREATED`.
+   6. If `booking_no_overlap` is violated: `SLOT_TAKEN`. If the key is violated, it was used for another court: `CONFLICT`.
 3. **Outside any transaction:** ask the payment provider for the checkout (spec 04).
 4. **Transaction B:** store the order id and the checkout URL. If the provider failed, set the booking to `EXPIRED` and answer `PAYMENT_PROVIDER_UNAVAILABLE`, so the slot is free again at once.
+
+**Repeated key while the first request is still with the provider.** The booking exists but has no checkout URL yet. The second request waits for it outside any transaction, 30 seconds at most, and gives the same answer as the first, also if that is `PAYMENT_PROVIDER_UNAVAILABLE`. It never creates a second booking or a second order.
 
 **Every** write that occupies a court takes that same lock first: online, manual, series, blocks and late payments. The lock puts them in a queue, so each one can clean up, check and write without surprises. The constraint is the guarantee if someone forgets the lock. Neither replaces the other.
 
