@@ -37,6 +37,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
 import org.springframework.context.event.EventListener;
 import org.springframework.http.MediaType;
+import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
@@ -49,6 +50,9 @@ import org.springframework.transaction.support.TransactionTemplate;
  * at 24,000.00 and a deposit of 30 %. The clock starts on Friday 2027-01-08 at 12:00 there.
  */
 @Import(BookingScenario.Doubles.class)
+// Every cached context keeps a pool open and all of them share one PostgreSQL with 100
+// connections: this one is closed after its class, so the suite stays below the limit.
+@DirtiesContext
 abstract class BookingScenario extends IntegrationTest {
 
     static final ZoneId CORDOBA = ZoneId.of("America/Argentina/Cordoba");
