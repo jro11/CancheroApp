@@ -5,6 +5,7 @@ export * from './button/button.component';
 export * from './checkbox/checkbox.component';
 export * from './club-hero/club-hero.component';
 export * from './court-plan/court-plan.component';
+export * from './court-scene/court-scene.component';
 export * from './data-table/data-table.component';
 export * from './date-strip/date-strip.component';
 export * from './dialog/dialog.component';

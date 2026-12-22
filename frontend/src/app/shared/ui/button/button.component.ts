@@ -26,7 +26,7 @@ export type ButtonSize = 'md' | 'sm';
           class="inline-block h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-current border-t-transparent"
         ></span>
       }
-      <span class="inline-flex min-w-0 max-w-full flex-wrap items-center justify-center gap-2 break-words [hyphens:auto]">
+      <span class="inline-flex min-w-0 max-w-full flex-wrap items-center justify-center gap-2 break-words">
         <ng-content />
       </span>
     </button>

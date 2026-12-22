@@ -84,7 +84,9 @@
   --motion-fast: 140ms;
   --motion-base: 160ms;
   --motion-slow: 180ms;
-  --motion-sport: 420ms;
+  --motion-sport: 470ms;
+  --motion-slot-sport: 300ms;
+  --motion-slot-delay: 250ms;
   --motion-ease: cubic-bezier(0.2, 0, 0, 1);
 }
 
@@ -109,5 +111,7 @@
     --motion-base: 0ms;
     --motion-slow: 0ms;
     --motion-sport: 0ms;
+    --motion-slot-sport: 0ms;
+    --motion-slot-delay: 0ms;
   }
 }

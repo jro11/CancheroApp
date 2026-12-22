@@ -23,12 +23,4 @@
 <ellipse cx="400" cy="456" rx="116" ry="34" stroke="#ffffff" stroke-width="8" fill="none"></ellipse>
 <path d="M138 456h524" stroke="#ffffff" stroke-width="8" fill="none"></path>
 <circle cx="400" cy="456" r="8" fill="#ffffff"></circle>
-<!-- White football in the same position as the padel ball -->
-<ellipse cx="560" cy="546" rx="40" ry="11" fill="#12502f" opacity=".65"></ellipse>
-<circle cx="546" cy="492" r="33" fill="#ffffff"></circle>
-<path d="M520 512a33 33 0 0 0 55 2c-18 10-40 9-55-2z" fill="#d3dcea"></path>
-<polygon points="546,478 559,488 554,503 538,503 533,488" fill="#0a1f44"></polygon>
-<path d="M546 478v-19M559 488l18-5M554 503l12 14M538 503l-12 14M533 488l-18-5" stroke="#0a1f44" stroke-width="3.5" fill="none"></path>
-<path d="M534 461l12-2 12 2-5 6h-14zM576 483l2 10-7 8-4-11zM516 483l9 7-4 11-7-8z" fill="#0a1f44"></path>
-<circle cx="546" cy="492" r="33" stroke="#0a1f44" stroke-width="2.5" fill="none"></circle>
 </svg>

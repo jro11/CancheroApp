@@ -12,8 +12,4 @@
 <path d="M150 398h500v62H150z" fill="#0a3b86" opacity=".55"></path>
 <path d="M150 398h500" stroke="#ffffff" stroke-width="9"></path>
 <path d="M150 392v76M650 392v76" stroke="#0a1f44" stroke-width="10"></path>
-<ellipse cx="560" cy="546" rx="40" ry="11" fill="#0a3b86" opacity=".6"></ellipse>
-<circle cx="546" cy="492" r="33" fill="#d9ea2f"></circle>
-<path d="M520 512a33 33 0 0 0 55 2c-18 10-40 9-55-2z" fill="#aebd12"></path>
-<path d="M520 473c18 6 26 26 18 51M571 471c-15 6-18 20-9 34" stroke="#ffffff" stroke-width="4" fill="none"></path>
 </svg>

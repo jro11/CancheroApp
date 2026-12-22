@@ -67,7 +67,6 @@
     font-variation-settings: 'wdth' 122;
     letter-spacing: -0.02em;
     overflow-wrap: break-word;
-    hyphens: auto;
   }
 
   .text-hero-long {
@@ -78,7 +77,6 @@
     font-variation-settings: 'wdth' 122;
     letter-spacing: -0.02em;
     overflow-wrap: break-word;
-    hyphens: auto;
   }
 
   @media (min-width: 700px) {
@@ -99,7 +97,6 @@
     font-variation-settings: 'wdth' 112;
     letter-spacing: -0.01em;
     overflow-wrap: break-word;
-    hyphens: auto;
   }
 
   .text-hour {
@@ -200,7 +197,39 @@
   }
 }
 
+@keyframes court-scene-hop {
+  0% {
+    transform: none;
+    animation-timing-function: cubic-bezier(0.2, 0.6, 0.4, 1);
+  }
+  30% {
+    transform: translateY(-110px) rotate(160deg);
+    animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.4);
+  }
+  60% {
+    transform: rotate(300deg);
+    animation-timing-function: cubic-bezier(0.2, 0.6, 0.4, 1);
+  }
+  78% {
+    transform: translateY(-30px) rotate(335deg);
+    animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.4);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+.club-card:hover .court-scene-ball,
+.club-card:focus-visible .court-scene-ball {
+  animation: court-scene-hop 0.75s;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .club-card:hover .court-scene-ball,
+  .club-card:focus-visible .court-scene-ball {
+    animation: none !important;
+  }
+
   *,
   *::before,
   *::after {

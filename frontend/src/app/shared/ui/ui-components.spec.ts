@@ -491,9 +491,9 @@ describe('shared/ui design system components', () => {
     expect(el.querySelector('app-page-hero h1')?.textContent?.trim()).toBe('¿Dónde jugás?');
     expect(el.querySelector('app-page-hero img')?.getAttribute('src')).toBe('/art/ball.svg');
 
-    // ClubHero starts with padel art and normal hero class
-    const heroImg = el.querySelector('app-club-hero img') as HTMLImageElement;
-    expect(heroImg.getAttribute('src')).toBe('/art/court-padel.svg');
+    // ClubHero starts with padel art inside CourtScene and normal hero class
+    const heroImages = el.querySelectorAll('app-club-hero app-court-scene image');
+    expect(heroImages[0]?.getAttribute('href')).toBe('/art/court-padel.svg');
     expect(el.querySelector('app-club-hero h2')?.className).toContain('text-hero');
 
     // Long club name switches to text-hero-long
@@ -501,11 +501,13 @@ describe('shared/ui design system components', () => {
     await fixture.whenStable();
     expect(el.querySelector('app-club-hero h2')?.className).toContain('text-hero-long');
 
-    // Changing sport activates incoming football court wipe layer
+    // Changing sport updates CourtScene to football art
     fixture.componentInstance.sport.set('FOOTBALL_5');
     await fixture.whenStable();
-    const wipeImg = el.querySelector('app-club-hero .club-hero-wipe-img') as HTMLImageElement;
-    expect(wipeImg?.getAttribute('src')).toBe('/art/court-football5.svg');
+    const updatedHrefs = Array.from(
+      el.querySelectorAll('app-club-hero app-court-scene image'),
+    ).map((img) => img.getAttribute('href'));
+    expect(updatedHrefs).toContain('/art/court-football5.svg');
 
     // SportTabs toggles selection and aria-pressed
     const tabButtons = Array.from(

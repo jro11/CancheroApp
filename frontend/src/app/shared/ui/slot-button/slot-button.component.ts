@@ -28,7 +28,6 @@ export type SlotButtonState = 'AVAILABLE' | 'SELECTED' | 'HELD' | 'TAKEN';
       justify-content: center;
       width: 100%;
       overflow-wrap: break-word;
-      hyphens: auto;
     }
 
     .slot-court--available {
@@ -38,8 +37,8 @@ export type SlotButtonState = 'AVAILABLE' | 'SELECTED' | 'HELD' | 'TAKEN';
         inset 0 0 0 5px var(--color-sport),
         inset 0 0 0 7px var(--color-surface);
       transition:
-        background-color var(--motion-sport) var(--motion-ease),
-        box-shadow var(--motion-sport) var(--motion-ease),
+        background-color var(--motion-slot-sport) var(--motion-slot-delay) var(--motion-ease),
+        box-shadow var(--motion-slot-sport) var(--motion-slot-delay) var(--motion-ease),
         color var(--motion-fast) var(--motion-ease);
     }
 
@@ -48,6 +47,7 @@ export type SlotButtonState = 'AVAILABLE' | 'SELECTED' | 'HELD' | 'TAKEN';
       box-shadow:
         inset 0 0 0 5px var(--color-sport-strong),
         inset 0 0 0 7px var(--color-surface);
+      transition-delay: 0ms;
       transition-duration: var(--motion-fast);
     }
 
