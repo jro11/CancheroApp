@@ -94,14 +94,22 @@ One family, **Archivo Variable**, and its width is what gives it character: very
 - Content width: 1120 px for players; the club page and the admin use the full width.
 - Focus: 3 px `ink` outline with 2 px of space. Over blue, white outline with `ink` around it.
 - Motion: 120 to 180 ms on state changes, never on page load. Respect `prefers-reduced-motion`.
-- One larger movement: when the player changes sport, the new court comes in from the side over the old one, with a white line as its edge, in at most 450 ms, and the slots change color with it. The name and the hours never move, and the slots can be pressed from the first moment. With `prefers-reduced-motion` it changes at once.
+- One larger movement: **the ball takes the player from one court to the other.** When the sport changes, the ball crouches, jumps and lands on the other court with two smaller bounces, turning as it goes. Both courts slide together under it, like a camera that follows the ball, with a white line between them. When the ball crosses the line it becomes the ball of the other sport.
+  - Padel, 5-a-side football and tennis are in a row: going to one on the right moves to the right, and back.
+  - The new court is in place in 550 ms and the ball is still in less than one second. The ball never leaves the picture.
+  - The slots change color with it. The name and the hours never move, and the slots can be pressed from the first moment.
+  - Changing again in the middle starts from the last sport chosen, without a queue.
+  - Pressing the ball goes to the next sport of that club. It is an extra for the pointer; `SportTabs` is the real control. With a single sport the ball only bounces.
+  - With `prefers-reduced-motion` the court changes at once.
+  - `docs/design/ball-and-list.html` is the approved reference: open it and copy its curve and times.
 
 ## Components in `shared/ui`
 
-`Button` (primary, secondary, quiet, danger; with busy state), `Field` (label, help, error), `Input`, `Select`, `Checkbox`, `DateStrip`, `SportTabs`, `SlotButton`, `BookingBar`, `ClubHero`, `PageHero`, `CourtPlan` (one drawing per sport), `StatusTag`, `Dialog`, `Drawer`, `Toast`, `Skeleton`, `EmptyState`, `ErrorState` (with retry), `DataTable`, `Pagination`, `LanguageToggle`, `Money` pipe, `ClubTime` pipe.
+`Button` (primary, secondary, quiet, danger; with busy state), `Field` (label, help, error), `Input`, `Select`, `Checkbox`, `DateStrip`, `SportTabs`, `SlotButton`, `BookingBar`, `ClubHero`, `PageHero`, `CourtScene`, `CourtPlan` (one drawing per sport), `StatusTag`, `Dialog`, `Drawer`, `Toast`, `Skeleton`, `EmptyState`, `ErrorState` (with retry), `DataTable`, `Pagination`, `LanguageToggle`, `Money` pipe, `ClubTime` pipe.
 
 - `Button`: primary is `ink` with white text; secondary is white with a 2 px `ink` border; quiet is an underlined `court` link; danger is `danger` with white text.
 - `Money` writes a non-breaking space after `$`, so an amount never splits in two lines.
+- `CourtScene` is the court seen from inside, with the ball as a separate drawing so it can move. `ClubHero` and the list of clubs use it. `CourtPlan`, the court from above, stays for empty states and small places.
 - `ClubHero` receives the sport, and shows its court. `SlotButton` takes its color from the sport of the page.
 - `ClubHero`: the near line of the court always falls at 70 % of the picture's height, and the name starts below it. Long names make the area taller; they never go over the lines.
 
@@ -124,7 +132,7 @@ The reference shows only the logo and the language in the header. The product al
 | Screen | Treatment |
 |---|---|
 | Club page | As in the reference. From 700 px the court picture stays on the left (40 %) and the hours scroll on the right, with the footer at the end of that column |
-| List of clubs | As in the reference. Each club shows one court seen from above per sport it offers |
+| List of clubs | As in the second part of `docs/design/ball-and-list.html`, which replaces the cards of `clubs-list.html`. Each club is a place: its court seen from inside, the same drawing as on its page, and below the near line the floor with the name in `text-hero` style, city, sports and price in white. A club with two sports shows both courts beside each other with a white line between them; one chosen in the tabs shows only that court. The whole club is one link; with the mouse over it the ball bounces once |
 | Home | `PageHero` like the list, with one main button. Then the clubs. No slogans |
 | Login, register, forms | White page, `text-title`, one column of at most 440 px, main button in `ink`. No drawings |
 | Details and payment | White page. The chosen slot stays on top in the yellow bar, with what is paid now and at the club |
