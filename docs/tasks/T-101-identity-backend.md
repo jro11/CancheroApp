@@ -22,7 +22,8 @@ You may create and edit only these paths:
 1. All `auth` and `profile` operations.
 2. Tokens, limits and the end of sessions, as in the rules.
 3. The name of the `Authentication` is the id of the user, not the email: `SignedInUser` and the sessions stored by Spring Session depend on it.
-4. `EmailVerified` event. Messages go to the `Outbox`; the templates are for T-202.
+4. The limits per IP use `request.getRemoteAddr()`. Never read `X-Forwarded-For` in the code: T-109 configures which proxy is trusted.
+5. `EmailVerified` event. Messages go to the `Outbox`; the templates are for T-202.
 
 ## Acceptance criteria
 

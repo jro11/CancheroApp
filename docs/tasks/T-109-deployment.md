@@ -17,12 +17,14 @@ You may create and edit only these paths:
 - `infra/**`
 - `.github/workflows/deploy.yml`
 - `docs/runbook.md`
+- `backend/src/main/resources/application-prod.yml`, only for the forwarded headers
 
 ## Do
 
 1. Images for amd64 and arm64, `compose.prod.yml`, Caddyfile, `demo` and `prod` environments.
 2. Automatic deployment of `demo`, manual for `prod`, with health check and return to the previous version.
 3. Nightly backup and a restore script. Runbook: deploy, go back, restore, change secrets, read logs.
+4. The backend accepts the forwarded headers of Caddy, and only of Caddy (`server.forward-headers-strategy`). Prove it through the proxy: the `XSRF-TOKEN` and session cookies are `Secure`, the backend sees the IP of the client, and a client that sends its own `X-Forwarded-For` does not change it.
 
 ## Acceptance criteria
 
