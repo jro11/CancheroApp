@@ -57,6 +57,27 @@ public class ClubEntity {
         return description;
     }
 
+    public ZoneId getTimezone() {
+        return timezone;
+    }
+
+    void update(String name, @Nullable String description, String address, String city, @Nullable String phone,
+            Policy policy) {
+        this.name = name;
+        this.description = description;
+        this.address = address;
+        this.city = city;
+        this.phone = phone;
+        this.depositPercent = policy.depositPercent();
+        this.holdMinutes = policy.holdMinutes();
+        this.cancellationDeadlineHours = policy.cancellationDeadlineHours();
+        this.guestBookingWindowDays = policy.guestBookingWindowDays();
+        this.memberBookingWindowDays = policy.memberBookingWindowDays();
+        this.loyaltyEnabled = policy.loyaltyEnabled();
+        this.loyaltyMinCompleted = policy.loyaltyMinCompleted();
+        this.loyaltyDepositPercent = policy.loyaltyDepositPercent();
+    }
+
     ClubInfo toInfo() {
         Policy policy = new Policy(depositPercent, holdMinutes, cancellationDeadlineHours, guestBookingWindowDays,
                 memberBookingWindowDays, loyaltyEnabled, loyaltyMinCompleted, loyaltyDepositPercent);

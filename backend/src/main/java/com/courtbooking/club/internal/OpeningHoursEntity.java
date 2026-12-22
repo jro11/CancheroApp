@@ -3,6 +3,7 @@ package com.courtbooking.club.internal;
 import jakarta.persistence.EmbeddedId;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
+import java.util.UUID;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
@@ -19,6 +20,12 @@ public class OpeningHoursEntity {
     private int closesMinute;
 
     protected OpeningHoursEntity() {
+    }
+
+    OpeningHoursEntity(UUID clubId, int weekday, int opensMinute, int closesMinute) {
+        this.id = new OpeningHoursId(clubId, weekday);
+        this.opensMinute = opensMinute;
+        this.closesMinute = closesMinute;
     }
 
     public OpeningHoursId getId() {

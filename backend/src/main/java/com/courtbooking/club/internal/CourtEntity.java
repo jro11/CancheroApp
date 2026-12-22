@@ -31,6 +31,27 @@ public class CourtEntity {
     protected CourtEntity() {
     }
 
+    CourtEntity(UUID id, UUID clubId, String name, Sport sport, boolean indoor, int slotMinutes, boolean active,
+            int displayOrder) {
+        this.id = id;
+        this.clubId = clubId;
+        this.name = name;
+        this.sport = sport;
+        this.indoor = indoor;
+        this.slotMinutes = slotMinutes;
+        this.active = active;
+        this.displayOrder = displayOrder;
+    }
+
+    void update(String name, Sport sport, boolean indoor, int slotMinutes, boolean active, int displayOrder) {
+        this.name = name;
+        this.sport = sport;
+        this.indoor = indoor;
+        this.slotMinutes = slotMinutes;
+        this.active = active;
+        this.displayOrder = displayOrder;
+    }
+
     public UUID getId() {
         return id;
     }
@@ -41,6 +62,14 @@ public class CourtEntity {
 
     public Sport getSport() {
         return sport;
+    }
+
+    public int getSlotMinutes() {
+        return slotMinutes;
+    }
+
+    public boolean isActive() {
+        return active;
     }
 
     CourtInfo toInfo() {

@@ -16,5 +16,9 @@ public interface SlotCatalog {
     /** The sum of the slots covered. */
     OptionalLong price(UUID courtId, Instant startsAt, Instant endsAt);
 
+    /** Deposit rounded up to a whole peso (100 cents), never above the price. */
+    long deposit(long priceCents, int depositPercent);
+
+    /** Total open minutes of all active courts on the given local club date. */
     long openMinutes(UUID clubId, LocalDate date);
 }
