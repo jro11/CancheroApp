@@ -18,7 +18,7 @@ You may create and edit only these paths:
 
 ## Do
 
-1. Create the folders of `docs/02-architecture.md`, `.gitignore`, `.editorconfig`, `.env.example` and a README with the commands of `AGENTS.md`.
+1. Create the folders of `docs/02-architecture.md`, `.gitignore`, `.editorconfig`, `.env.example`. In the README, fill in only the section "Run it locally", with the commands of `AGENTS.md`. The owner wrote the rest: do not change it.
 2. Look up the latest patch of each version in the stack table and pin it. Generate `backend/` with the Maven wrapper and `frontend/` with the Angular CLI.
 3. Add **every** dependency of the stack table now, so later tasks do not touch `pom.xml` or `package.json`. Include Bucket4j, WireMock, Testcontainers, ArchUnit, Mailpit's SMTP settings, Prism and ng-openapi-gen.
 4. `compose.yml` with PostgreSQL 18 and Mailpit. Ports come from `.env`, so several worktrees can run at once.
