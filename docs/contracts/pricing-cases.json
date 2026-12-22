@@ -1,0 +1,26 @@
+{
+  "$comment": "Shared by backend and frontend tests. Rule order: priority, then court over general, then shorter range, then lowest id. Money in cents.",
+  "rules": [
+    { "id": "00000000-0000-0000-0000-000000000001", "courtId": null, "weekdays": [1, 2, 3, 4, 5, 6, 7], "startsMinute": 540, "endsMinute": 1800, "priceCents": 2400000, "priority": 0 },
+    { "id": "00000000-0000-0000-0000-000000000002", "courtId": null, "weekdays": [1, 2, 3, 4, 5], "startsMinute": 1080, "endsMinute": 1440, "priceCents": 3200000, "priority": 0 },
+    { "id": "00000000-0000-0000-0000-000000000003", "courtId": "court-a", "weekdays": [6, 7], "startsMinute": 540, "endsMinute": 1800, "priceCents": 2800000, "priority": 0 },
+    { "id": "00000000-0000-0000-0000-000000000004", "courtId": null, "weekdays": [5], "startsMinute": 1080, "endsMinute": 1800, "priceCents": 3600000, "priority": 10 }
+  ],
+  "cases": [
+    { "name": "general rule in the morning", "courtId": "court-a", "weekday": 1, "startMinute": 600, "expectedPriceCents": 2400000 },
+    { "name": "shorter range wins on a weekday evening", "courtId": "court-a", "weekday": 1, "startMinute": 1170, "expectedPriceCents": 3200000 },
+    { "name": "range start is included", "courtId": "court-b", "weekday": 2, "startMinute": 1080, "expectedPriceCents": 3200000 },
+    { "name": "range end is excluded", "courtId": "court-b", "weekday": 2, "startMinute": 1440, "expectedPriceCents": 2400000 },
+    { "name": "court rule wins over a general one", "courtId": "court-a", "weekday": 6, "startMinute": 1170, "expectedPriceCents": 2800000 },
+    { "name": "court rule does not affect another court", "courtId": "court-b", "weekday": 6, "startMinute": 1170, "expectedPriceCents": 2400000 },
+    { "name": "priority wins on Friday evening", "courtId": "court-a", "weekday": 5, "startMinute": 1170, "expectedPriceCents": 3600000 },
+    { "name": "after midnight still belongs to Friday", "courtId": "court-b", "weekday": 5, "startMinute": 1440, "expectedPriceCents": 3600000 },
+    { "name": "no rule before opening", "courtId": "court-a", "weekday": 1, "startMinute": 480, "expectedPriceCents": null }
+  ],
+  "deposits": [
+    { "priceCents": 3205000, "percent": 30, "expectedDepositCents": 961500 },
+    { "priceCents": 3205100, "percent": 30, "expectedDepositCents": 961600 },
+    { "priceCents": 3200000, "percent": 15, "expectedDepositCents": 480000 },
+    { "priceCents": 2400000, "percent": 100, "expectedDepositCents": 2400000 }
+  ]
+}

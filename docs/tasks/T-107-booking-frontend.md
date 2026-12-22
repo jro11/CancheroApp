@@ -1,0 +1,39 @@
+# T-107. Booking, payment and cancellation screens
+
+| | |
+|---|---|
+| Phase | 1 |
+| Specs | [07](../specs/07-player-web.md) |
+| Depends on | T-004 |
+| Unblocks | T-108 |
+| Model | strong |
+| Size | L |
+| Branch | `task/T-107-booking-frontend` |
+
+## Owns
+
+You may create and edit only these paths:
+
+- `frontend/src/app/features/booking/**`
+- `frontend/public/i18n/booking/**`
+
+## Do
+
+1. `/reservar`, `/reserva/:reference/estado` and `/reserva/:reference`.
+2. The token travels in the fragment and is sent in the header. Add to calendar and share by WhatsApp.
+3. Work against the mock API, plus component tests for the states the mock does not give.
+
+## Acceptance criteria
+
+Each one has a test with its id in the name.
+
+- **AC-07-02** The language changes in the middle of the form and the data stays.
+- **AC-07-06** The return page opened by hand on an unpaid booking does not say it is confirmed.
+
+## Verify
+
+Run it and paste the result in the pull request.
+
+- [ ] `cd frontend && npm run check`
+- [ ] Press the pay button twice quickly: only one request goes out.
+- [ ] The *Definition of done* in `AGENTS.md`

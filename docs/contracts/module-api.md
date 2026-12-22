@@ -1,0 +1,118 @@
+# Contract between backend modules
+
+What each module offers the others. T-002 creates these types with minimal implementations, so the modules can be built at the same time. Names and signatures are fixed; ask the orchestrator to change them.
+
+All types live in the root package of their module. The rest goes in `internal`.
+
+## shared
+
+```java
+public final class Ids { public static UUID next(); }                 // UUID version 7
+
+public class ApiException extends RuntimeException {                  // → problem+json
+    public ApiException(ErrorCode code) { … }
+    public ApiException(ErrorCode code, List<SlotRef> conflicts) { … }
+}
+
+public interface AuditLog {
+    void record(UUID clubId, String action, String entityType, UUID entityId, Map<String, ?> data);
+}
+
+public interface CourtLock { void acquire(UUID courtId); }            // SELECT … FOR NO KEY UPDATE; needs a transaction
+```
+
+## identity
+
+```java
+public record AuthenticatedUser(UUID id, String email, boolean emailVerified, Locale locale) {}
+
+public interface CurrentUser {
+    Optional<AuthenticatedUser> find();
+    AuthenticatedUser require();                                      // UNAUTHENTICATED
+}
+
+public interface ClubAccess {
+    ClubRole require(UUID clubId, ClubRole minimum);                  // NOT_FOUND if not a member, FORBIDDEN if below
+    List<TeamMember> team(UUID clubId, ClubRole role);
+}
+
+public record EmailVerified(UUID userId, String email) {}             // event
+```
+
+## club
+
+```java
+public record ClubInfo(UUID id, String slug, String name, String address, String city, String phone,
+                       ZoneId zone, String currency, Policy policy, boolean active) {}
+
+public record CourtInfo(UUID id, UUID clubId, String name, Sport sport, boolean indoor,
+                        int slotMinutes, boolean active, int displayOrder) {}
+
+public record PricedSlot(UUID courtId, Instant startsAt, Instant endsAt, long priceCents) {}
+
+public interface ClubDirectory {
+    ClubInfo bySlug(String slug);                                     // active only, or NOT_FOUND
+    ClubInfo byId(UUID clubId);
+    List<CourtInfo> courts(UUID clubId, boolean includeInactive);
+}
+
+public interface SlotCatalog {
+    boolean isOpen(UUID clubId, LocalDate date);
+    List<PricedSlot> slots(UUID clubId, LocalDate date);              // active courts; slots without a price are left out
+    OptionalLong price(UUID courtId, Instant startsAt, Instant endsAt); // sum of the slots covered
+    long openMinutes(UUID clubId, LocalDate date);
+}
+```
+
+## payment
+
+```java
+public interface Payments {
+    UUID open(NewPayment payment);                                    // inside the caller's transaction, status CREATED
+    Checkout checkout(UUID paymentId, CheckoutDetails details);       // outside any transaction; PAYMENT_PROVIDER_UNAVAILABLE
+    Optional<PaymentView> ofBooking(UUID bookingId);
+    void requestFullRefund(UUID bookingId, RefundReason reason);      // inside the caller's transaction; no-op if nothing was paid
+    void checkIfStale(UUID bookingId);                                // at most one provider call every 5 s
+}
+
+public record NewPayment(UUID bookingId, UUID clubId, long amountCents, String currency) {}
+public record CheckoutDetails(String title, String payerEmail, Duration expiresIn, String bookingReference) {}
+public record Checkout(String providerOrderId, String url) {}
+public record PaymentView(PaymentStatus status, long amountCents, String checkoutUrl, Optional<RefundView> refund) {}
+
+// events
+public record PaymentApproved(UUID bookingId) {}
+public record PaymentRejected(UUID bookingId) {}
+public record RefundSucceeded(UUID refundId, UUID bookingId) {}
+public record RefundFailed(UUID refundId, UUID bookingId) {}
+public record PaymentChargedBack(UUID paymentId, UUID bookingId) {}
+```
+
+The `Payments` service is what `booking` uses. `PaymentGateway` (spec 04) is the port to the provider and is internal to `payment`.
+
+## booking
+
+```java
+public interface BookingReader {
+    BookingView get(UUID bookingId);
+    String manageLink(UUID bookingId);
+}
+
+public record PlayerTerms(int windowDays, int depositPercent) {}      // calculated by booking, spec 09
+
+// events; all carry what a listener needs to filter without a query
+public record BookingCreated(UUID bookingId, UUID clubId, UUID courtId, LocalDate localDate) {}
+public record BookingConfirmed(UUID bookingId, UUID clubId, UUID courtId, LocalDate localDate) {}
+public record BookingCancelled(UUID bookingId, UUID clubId, UUID courtId, LocalDate localDate, CancelledBy by, boolean refunded) {}
+public record BookingExpired(UUID bookingId, UUID clubId, UUID courtId, LocalDate localDate) {}
+public record LatePaymentRefunded(UUID bookingId, UUID clubId) {}
+```
+
+## notification
+
+```java
+public interface Outbox { void enqueue(OutboxMessage message); }      // inside the caller's transaction
+
+public record OutboxMessage(String type, String recipient, Locale locale, String dedupeKey,
+                            Instant availableAt, Map<String, ?> payload) {}
+```

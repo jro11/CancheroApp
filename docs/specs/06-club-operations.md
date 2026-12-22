@@ -1,0 +1,50 @@
+# Spec 06. Club operations
+
+**Goal.** The club runs its day from one screen, and phone bookings and online bookings can never clash.
+
+## Agenda
+
+`adminGetAgenda` returns everything that occupies a court on one local day, including what passes midnight, plus live holds. It does not include `CANCELLED` or `EXPIRED`.
+
+## Manual bookings and blocks
+
+1. Staff create `MANUAL` (with a name) or `BLOCK` (with a reason in `notes`). Both are `CONFIRMED` at once and have no payment.
+2. Start and end are multiples of 30 minutes, 30 minutes to 6 hours, up to 24 hours for a block. They may be outside opening hours and outside the booking window.
+3. Without `priceCents`, the price is the sum of the price rules for the slots it covers, or 0 if there is no rule.
+4. If it overlaps something, `SLOT_TAKEN`. Staff cannot step on a player who is paying.
+
+## Changes
+
+1. `COMPLETED` and `NO_SHOW` only after the start. A mistake can be corrected between them for 7 days.
+2. A job completes bookings 1 hour after they end if nobody marked them.
+3. `balancePaid` records that the rest was paid at the club. It is a note, not a payment.
+4. Cancelling notifies the player if there is an email, and refunds in full.
+5. Every action is written to `audit_log` with who did it.
+
+## Recurring bookings
+
+1. Same weekday and hour, between two dates, 26 weeks at most. It creates all the bookings at once, as `MANUAL` rows with `series_id`.
+2. With clashes and `skipConflicts = false`: nothing is created and `SERIES_CONFLICT` lists them. With `true`: the rest is created and `skipped` lists the ones left out.
+3. Cancelling the series cancels only future bookings.
+4. One of its bookings can be cancelled without touching the rest.
+
+## Statistics
+
+For a range of up to 92 local days:
+
+- **Occupancy** = occupied minutes ÷ open minutes of the active courts. Blocks do not count in either part. Counts `CONFIRMED`, `COMPLETED` and `NO_SHOW`.
+- Bookings, cancellations, no-shows, deposits collected and refunded, by day.
+- Heat map of occupancy by weekday and hour.
+
+Calculated with SQL in the club's time zone. No separate tables until it takes more than 300 ms with a year of data.
+
+## Acceptance criteria
+
+- **AC-06-01** Given a player paying for a slot, when staff add a manual booking there, then `SLOT_TAKEN`.
+- **AC-06-02** Given a booking from 23:30 to 01:00, then it appears in the agenda of the day it starts.
+- **AC-06-03** Given a 10-week series with 2 clashes, then by default nothing is created and both are listed; with `skipConflicts`, 8 are created.
+- **AC-06-04** Given a series with past and future bookings, when cancelling it, then the past ones do not change.
+- **AC-06-05** Given a future booking, when marking it as no-show, then `INVALID_STATUS_TRANSITION`.
+- **AC-06-06** Given a day with known data, then occupancy equals the value calculated by hand in the test.
+- **AC-06-07** Given an action by staff, then `audit_log` has who, what and when.
+- **AC-06-08** Given a paid booking cancelled by the club 1 hour before, then it is refunded in full.

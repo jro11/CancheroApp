@@ -1,0 +1,34 @@
+# T-102. Account screens, home and legal pages
+
+| | |
+|---|---|
+| Phase | 1 |
+| Specs | [01](../specs/01-identity.md), [07](../specs/07-player-web.md) |
+| Depends on | T-004 |
+| Unblocks | T-108 |
+| Model | standard |
+| Size | M |
+| Branch | `task/T-102-auth-frontend` |
+
+## Owns
+
+You may create and edit only these paths:
+
+- `frontend/src/app/features/auth/**`
+- `frontend/src/app/features/home/**`
+- `frontend/public/i18n/auth/**`
+- `frontend/public/i18n/home/**`
+
+## Do
+
+1. Login, register, forgot and reset password, verify email. Return to the previous page after logging in.
+2. Home page, privacy, terms and the "Botón de arrepentimiento" form with `resendBookingLink`. Legal texts are drafts and say so in a comment for the owner.
+3. Work against the mock API.
+
+## Verify
+
+Run it and paste the result in the pull request.
+
+- [ ] `cd frontend && npm run check`
+- [ ] Go through every form with the keyboard and with a server error.
+- [ ] The *Definition of done* in `AGENTS.md`

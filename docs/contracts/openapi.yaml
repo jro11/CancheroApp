@@ -1,0 +1,4023 @@
+# Contract of the API. Only the orchestrator edits this file.
+openapi: 3.0.3
+info:
+  title: Court Booking API
+  version: 1.0.0
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
+  description: 'Single source of truth for the API. The backend generates its interfaces and DTOs from this file
+    and the frontend generates its client, so a mismatch breaks the build.
+
+
+    Only the orchestrator changes this file. See docs/orchestration.md.
+
+
+    Authentication is a session cookie. Unsafe methods need the X-XSRF-TOKEN header, except /webhooks/**. Errors
+    are application/problem+json with a stable `code`.'
+servers:
+- url: /api/v1
+tags:
+- name: auth
+  description: Accounts and session
+- name: clubs
+  description: Public club data
+- name: realtime
+  description: Server-sent events
+- name: bookings
+  description: Player bookings
+- name: account
+  description: Registered player area
+- name: admin-club
+  description: Club settings
+- name: admin-bookings
+  description: Club agenda
+- name: admin-stats
+  description: Club statistics
+- name: webhooks
+  description: Provider callbacks
+- name: dev
+  description: Development only
+- name: demo
+  description: Demo only
+paths:
+  /auth/session:
+    get:
+      operationId: getSession
+      tags:
+      - auth
+      summary: Current session. Always 200; also sets the XSRF-TOKEN cookie
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+              example:
+                authenticated: true
+                user:
+                  id: 7b0e6c1e-6f0a-4c56-9a51-0d8f5a1c0a01
+                  email: owner@example.com
+                  fullName: Olivia Owner
+                  phone: null
+                  locale: es
+                  emailVerified: true
+                memberships:
+                - clubId: 7b0e6c1e-6f0a-4c56-9a51-0d8f5a1c0001
+                  clubSlug: club-demo
+                  clubName: Club Demo
+                  role: OWNER
+                demo: false
+      security: []
+  /auth/register:
+    post:
+      operationId: register
+      tags:
+      - auth
+      summary: Create an account, log in, send the verification email
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+        '400':
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: EMAIL_ALREADY_REGISTERED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      security: []
+  /auth/login:
+    post:
+      operationId: login
+      tags:
+      - auth
+      summary: Log in
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+        '400':
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: INVALID_CREDENTIALS
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      security: []
+  /auth/logout:
+    post:
+      operationId: logout
+      tags:
+      - auth
+      summary: Log out
+      responses:
+        '204':
+          description: No content
+      security: []
+  /auth/verify-email:
+    post:
+      operationId: verifyEmail
+      tags:
+      - auth
+      summary: Verify the email with the token from the message
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TokenRequest'
+      responses:
+        '204':
+          description: No content
+        '400':
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: TOKEN_INVALID
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      security: []
+  /auth/resend-verification:
+    post:
+      operationId: resendVerification
+      tags:
+      - auth
+      summary: Send the verification email again
+      responses:
+        '204':
+          description: No content
+        '401':
+          description: UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      security:
+      - session: []
+  /auth/forgot-password:
+    post:
+      operationId: forgotPassword
+      tags:
+      - auth
+      summary: Always 204, so it never reveals whether the email exists
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmailRequest'
+      responses:
+        '204':
+          description: No content
+        '400':
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      security: []
+  /auth/reset-password:
+    post:
+      operationId: resetPassword
+      tags:
+      - auth
+      summary: Set a new password and end the other sessions
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResetPasswordRequest'
+      responses:
+        '204':
+          description: No content
+        '400':
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: TOKEN_INVALID
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      security: []
+  /clubs:
+    get:
+      operationId: listClubs
+      tags:
+      - clubs
+      summary: Active clubs
+      parameters:
+      - name: city
+        in: query
+        required: false
+        schema:
+          type: string
+          maxLength: 100
+      - name: sport
+        in: query
+        required: false
+        schema:
+          $ref: '#/components/schemas/Sport'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ClubSummary'
+              example:
+              - id: 7b0e6c1e-6f0a-4c56-9a51-0d8f5a1c0001
+                slug: club-demo
+                name: Club Demo
+                city: Córdoba
+                sports:
+                - PADEL
+                - FOOTBALL_5
+                fromPriceCents: 2400000
+        '400':
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      security: []
+  /clubs/{slug}:
+    get:
+      operationId: getClub
+      tags:
+      - clubs
+      summary: Public club page
+      parameters:
+      - $ref: '#/components/parameters/ClubSlug'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClubDetail'
+              example:
+                id: 7b0e6c1e-6f0a-4c56-9a51-0d8f5a1c0001
+                slug: club-demo
+                name: Club Demo
+                description: Tres canchas en barrio General Paz.
+                address: Av. 24 de Septiembre 1500
+                city: Córdoba
+                phone: +54 351 555 0100
+                timezone: America/Argentina/Cordoba
+                currency: ARS
+                courts:
+                - id: 7b0e6c1e-6f0a-4c56-9a51-0d8f5a1c00c1
+                  name: Cancha 1
+                  sport: PADEL
+                  indoor: true
+                  slotMinutes: 90
+                - id: 7b0e6c1e-6f0a-4c56-9a51-0d8f5a1c00c2
+                  name: Cancha 2
+                  sport: PADEL
+                  indoor: false
+                  slotMinutes: 90
+                - id: 7b0e6c1e-6f0a-4c56-9a51-0d8f5a1c00c3
+                  name: Fútbol 5
+                  sport: FOOTBALL_5
+                  indoor: false
+                  slotMinutes: 60
+                openingHours:
+                - weekday: 1
+                  opensMinute: 540
+                  closesMinute: 1440
+                - weekday: 2
+                  opensMinute: 540
+                  closesMinute: 1440
+                - weekday: 3
+                  opensMinute: 540
+                  closesMinute: 1440
+                - weekday: 4
+                  opensMinute: 540
+                  closesMinute: 1440
+                - weekday: 5
+                  opensMinute: 540
+                  closesMinute: 1440
+                - weekday: 6
+                  opensMinute: 540
+                  closesMinute: 1530
+                - weekday: 7
+                  opensMinute: 540
+                  closesMinute: 1530
+                policy:
+                  depositPercent: 30
+                  holdMinutes: 10
+                  cancellationDeadlineHours: 24
+                  guestBookingWindowDays: 7
+                  memberBookingWindowDays: 14
+                  loyaltyEnabled: true
+                  loyaltyMinCompleted: 5
+                  loyaltyDepositPercent: 15
+        '400':
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      security: []
+  /clubs/{slug}/availability:
+    get:
+      operationId: getAvailability
+      tags:
+      - clubs
+      summary: Every slot of one local day
+      parameters:
+      - $ref: '#/components/parameters/ClubSlug'
+      - name: date
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date
+        description: Local date of the club
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DayAvailability'
+              example:
+                date: '2027-01-10'
+                open: true
+                lastBookableDate: '2027-01-17'
+                courts:
+                - court:
+                    id: 7b0e6c1e-6f0a-4c56-9a51-0d8f5a1c00c1
+                    name: Cancha 1
+                    sport: PADEL
+                    indoor: true
+                    slotMinutes: 90
+                  slots:
+                  - startsAt: '2027-01-10T12:00:00Z'
+                    endsAt: '2027-01-10T13:30:00Z'
+                    status: PAST
+                    priceCents: 2400000
+                    depositCents: 720000
+                  - startsAt: '2027-01-10T13:30:00Z'
+                    endsAt: '2027-01-10T15:00:00Z'
+                    status: TAKEN
+                    priceCents: 2400000
+                    depositCents: 720000
+                  - startsAt: '2027-01-10T15:00:00Z'
+                    endsAt: '2027-01-10T16:30:00Z'
+                    status: AVAILABLE
+                    priceCents: 2400000
+                    depositCents: 720000
+                  - startsAt: '2027-01-10T16:30:00Z'
+                    endsAt: '2027-01-10T18:00:00Z'
+                    status: AVAILABLE
+                    priceCents: 2400000
+                    depositCents: 720000
+                  - startsAt: '2027-01-10T18:00:00Z'
+                    endsAt: '2027-01-10T19:30:00Z'
+                    status: HELD
+                    priceCents: 2400000
+                    depositCents: 720000
+                  - startsAt: '2027-01-10T19:30:00Z'
+                    endsAt: '2027-01-10T21:00:00Z'
+                    status: AVAILABLE
+                    priceCents: 2400000
+                    depositCents: 720000
+                  - startsAt: '2027-01-10T21:00:00Z'
+                    endsAt: '2027-01-10T22:30:00Z'
+                    status: TAKEN
+                    priceCents: 3200000
+                    depositCents: 960000
+                  - startsAt: '2027-01-10T22:30:00Z'
+                    endsAt: '2027-01-11T00:00:00Z'
+                    status: AVAILABLE
+                    priceCents: 3200000
+                    depositCents: 960000
+                  - startsAt: '2027-01-11T00:00:00Z'
+                    endsAt: '2027-01-11T01:30:00Z'
+                    status: TAKEN
+                    priceCents: 3200000
+                    depositCents: 960000
+                  - startsAt: '2027-01-11T01:30:00Z'
+                    endsAt: '2027-01-11T03:00:00Z'
+                    status: AVAILABLE
+                    priceCents: 3200000
+                    depositCents: 960000
+                - court:
+                    id: 7b0e6c1e-6f0a-4c56-9a51-0d8f5a1c00c2
+                    name: Cancha 2
+                    sport: PADEL
+                    indoor: false
+                    slotMinutes: 90
+                  slots:
+                  - startsAt: '2027-01-10T12:00:00Z'
+                    endsAt: '2027-01-10T13:30:00Z'
+                    status: PAST
+                    priceCents: 2400000
+                    depositCents: 720000
+                  - startsAt: '2027-01-10T13:30:00Z'
+                    endsAt: '2027-01-10T15:00:00Z'
+                    status: AVAILABLE
+                    priceCents: 2400000
+                    depositCents: 720000
+                  - startsAt: '2027-01-10T15:00:00Z'
+                    endsAt: '2027-01-10T16:30:00Z'
+                    status: AVAILABLE
+                    priceCents: 2400000
+                    depositCents: 720000
+                  - startsAt: '2027-01-10T16:30:00Z'
+                    endsAt: '2027-01-10T18:00:00Z'
+                    status: HELD
+                    priceCents: 2400000
+                    depositCents: 720000
+                  - startsAt: '2027-01-10T18:00:00Z'
+                    endsAt: '2027-01-10T19:30:00Z'
+                    status: AVAILABLE
+                    priceCents: 2400000
+                    depositCents: 720000
+                  - startsAt: '2027-01-10T19:30:00Z'
+                    endsAt: '2027-01-10T21:00:00Z'
+                    status: TAKEN
+                    priceCents: 2400000
+                    depositCents: 720000
+                  - startsAt: '2027-01-10T21:00:00Z'
+                    endsAt: '2027-01-10T22:30:00Z'
+                    status: AVAILABLE
+                    priceCents: 3200000
+                    depositCents: 960000
+                  - startsAt: '2027-01-10T22:30:00Z'
+                    endsAt: '2027-01-11T00:00:00Z'
+                    status: TAKEN
+                    priceCents: 3200000
+                    depositCents: 960000
+                  - startsAt: '2027-01-11T00:00:00Z'
+                    endsAt: '2027-01-11T01:30:00Z'
+                    status: AVAILABLE
+                    priceCents: 3200000
+                    depositCents: 960000
+                  - startsAt: '2027-01-11T01:30:00Z'
+                    endsAt: '2027-01-11T03:00:00Z'
+                    status: AVAILABLE
+                    priceCents: 3200000
+                    depositCents: 960000
+                - court:
+                    id: 7b0e6c1e-6f0a-4c56-9a51-0d8f5a1c00c3
+                    name: Fútbol 5
+                    sport: FOOTBALL_5
+                    indoor: false
+                    slotMinutes: 60
+                  slots:
+                  - startsAt: '2027-01-10T12:00:00Z'
+                    endsAt: '2027-01-10T13:00:00Z'
+                    status: PAST
+                    priceCents: 3600000
+                    depositCents: 1080000
+                  - startsAt: '2027-01-10T13:00:00Z'
+                    endsAt: '2027-01-10T14:00:00Z'
+                    status: AVAILABLE
+                    priceCents: 3600000
+                    depositCents: 1080000
+                  - startsAt: '2027-01-10T14:00:00Z'
+                    endsAt: '2027-01-10T15:00:00Z'
+                    status: HELD
+                    priceCents: 3600000
+                    depositCents: 1080000
+                  - startsAt: '2027-01-10T15:00:00Z'
+                    endsAt: '2027-01-10T16:00:00Z'
+                    status: AVAILABLE
+                    priceCents: 3600000
+                    depositCents: 1080000
+                  - startsAt: '2027-01-10T16:00:00Z'
+                    endsAt: '2027-01-10T17:00:00Z'
+                    status: TAKEN
+                    priceCents: 3600000
+                    depositCents: 1080000
+                  - startsAt: '2027-01-10T17:00:00Z'
+                    endsAt: '2027-01-10T18:00:00Z'
+                    status: AVAILABLE
+                    priceCents: 3600000
+                    depositCents: 1080000
+                  - startsAt: '2027-01-10T18:00:00Z'
+                    endsAt: '2027-01-10T19:00:00Z'
+                    status: TAKEN
+                    priceCents: 3600000
+                    depositCents: 1080000
+                  - startsAt: '2027-01-10T19:00:00Z'
+                    endsAt: '2027-01-10T20:00:00Z'
+                    status: AVAILABLE
+                    priceCents: 3600000
+                    depositCents: 1080000
+                  - startsAt: '2027-01-10T20:00:00Z'
+                    endsAt: '2027-01-10T21:00:00Z'
+                    status: AVAILABLE
+                    priceCents: 3600000
+                    depositCents: 1080000
+                  - startsAt: '2027-01-10T21:00:00Z'
+                    endsAt: '2027-01-10T22:00:00Z'
+                    status: HELD
+                    priceCents: 4500000
+                    depositCents: 1350000
+                  - startsAt: '2027-01-10T22:00:00Z'
+                    endsAt: '2027-01-10T23:00:00Z'
+                    status: AVAILABLE
+                    priceCents: 4500000
+                    depositCents: 1350000
+                  - startsAt: '2027-01-10T23:00:00Z'
+                    endsAt: '2027-01-11T00:00:00Z'
+                    status: TAKEN
+                    priceCents: 4500000
+                    depositCents: 1350000
+                  - startsAt: '2027-01-11T00:00:00Z'
+                    endsAt: '2027-01-11T01:00:00Z'
+                    status: AVAILABLE
+                    priceCents: 4500000
+                    depositCents: 1350000
+                  - startsAt: '2027-01-11T01:00:00Z'
+                    endsAt: '2027-01-11T02:00:00Z'
+                    status: TAKEN
+                    priceCents: 4500000
+                    depositCents: 1350000
+                  - startsAt: '2027-01-11T02:00:00Z'
+                    endsAt: '2027-01-11T03:00:00Z'
+                    status: AVAILABLE
+                    priceCents: 4500000
+                    depositCents: 1350000
+        '400':
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      security: []
+  /clubs/{slug}/availability/stream:
+    get:
+      operationId: streamAvailability
+      tags:
+      - realtime
+      summary: 'Server-sent events. `event: availability-changed`, `data: {"date":"2027-01-10"}`. Consumed with
+        EventSource, not with the generated client'
+      parameters:
+      - $ref: '#/components/parameters/ClubSlug'
+      responses:
+        '200':
+          description: OK
+          content:
+            text/event-stream:
+              schema:
+                type: string
+        '400':
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      security: []
+  /clubs/{slug}/bookings:
+    post:
+      operationId: createBooking
+      tags:
+      - bookings
+      summary: Hold a slot and get the checkout URL
+      parameters:
+      - $ref: '#/components/parameters/ClubSlug'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateBookingRequest'
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookingCreated'
+              example:
+                reference: K7M2QX9P
+                manageToken: mock-manage-token-0000000000
+                checkoutUrl: /dev/checkout/mock-order
+                holdExpiresAt: '2027-01-10T22:40:00Z'
+        '400':
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: SLOT_TAKEN
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: SLOT_NOT_BOOKABLE, OUTSIDE_BOOKING_WINDOW
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '502':
+          description: PAYMENT_PROVIDER_UNAVAILABLE
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      security: []
+  /bookings/{reference}:
+    get:
+      operationId: getBooking
+      tags:
+      - bookings
+      summary: One booking, with the manage token or as its registered owner
+      parameters:
+      - $ref: '#/components/parameters/BookingReference'
+      - $ref: '#/components/parameters/ManageToken'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Booking'
+              example:
+                reference: K7M2QX9P
+                status: CONFIRMED
+                club:
+                  id: 7b0e6c1e-6f0a-4c56-9a51-0d8f5a1c0001
+                  slug: club-demo
+                  name: Club Demo
+                  address: Av. 24 de Septiembre 1500
+                  city: Córdoba
+                  phone: +54 351 555 0100
+                  timezone: America/Argentina/Cordoba
+                court:
+                  id: 7b0e6c1e-6f0a-4c56-9a51-0d8f5a1c00c1
+                  name: Cancha 1
+                  sport: PADEL
+                  indoor: true
+                  slotMinutes: 90
+                startsAt: '2027-01-10T22:30:00Z'
+                endsAt: '2027-01-11T00:00:00Z'
+                customerName: Ana Pérez
+                priceCents: 3200000
+                depositCents: 960000
+                checkoutUrl: null
+                holdExpiresAt: null
+                refundableUntil: '2027-01-09T22:30:00Z'
+                canCancel: true
+        '400':
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      security: []
+  /bookings/{reference}/cancel:
+    post:
+      operationId: cancelBooking
+      tags:
+      - bookings
+      summary: Cancel. Refunds the deposit when it is before `refundableUntil`
+      parameters:
+      - $ref: '#/components/parameters/BookingReference'
+      - $ref: '#/components/parameters/ManageToken'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Booking'
+              example:
+                reference: K7M2QX9P
+                status: CANCELLED
+                club:
+                  id: 7b0e6c1e-6f0a-4c56-9a51-0d8f5a1c0001
+                  slug: club-demo
+                  name: Club Demo
+                  address: Av. 24 de Septiembre 1500
+                  city: Córdoba
+                  phone: +54 351 555 0100
+                  timezone: America/Argentina/Cordoba
+                court:
+                  id: 7b0e6c1e-6f0a-4c56-9a51-0d8f5a1c00c1
+                  name: Cancha 1
+                  sport: PADEL
+                  indoor: true
+                  slotMinutes: 90
+                startsAt: '2027-01-10T22:30:00Z'
+                endsAt: '2027-01-11T00:00:00Z'
+                customerName: Ana Pérez
+                priceCents: 3200000
+                depositCents: 960000
+                checkoutUrl: null
+                holdExpiresAt: null
+                refundableUntil: '2027-01-09T22:30:00Z'
+                canCancel: false
+                refund:
+                  amountCents: 960000
+                  status: PENDING
+                  completedAt: null
+                cancelledBy: CUSTOMER
+        '400':
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: CANCELLATION_NOT_ALLOWED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      security: []
+  /booking-links:
+    post:
+      operationId: resendBookingLink
+      tags:
+      - bookings
+      summary: Email the manage link again. Always 204, so it reveals nothing
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BookingLinkRequest'
+      responses:
+        '204':
+          description: No content
+        '400':
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      security: []
+  /me:
+    patch:
+      operationId: updateProfile
+      tags:
+      - account
+      summary: Update the profile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateProfileRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '400':
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      security:
+      - session: []
+  /me/bookings:
+    get:
+      operationId: listMyBookings
+      tags:
+      - account
+      summary: My bookings
+      parameters:
+      - name: scope
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - UPCOMING
+          - PAST
+          default: UPCOMING
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 20
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookingPage'
+              example:
+                items:
+                - reference: K7M2QX9P
+                  status: CONFIRMED
+                  club:
+                    id: 7b0e6c1e-6f0a-4c56-9a51-0d8f5a1c0001
+                    slug: club-demo
+                    name: Club Demo
+                    address: Av. 24 de Septiembre 1500
+                    city: Córdoba
+                    phone: +54 351 555 0100
+                    timezone: America/Argentina/Cordoba
+                  court:
+                    id: 7b0e6c1e-6f0a-4c56-9a51-0d8f5a1c00c1
+                    name: Cancha 1
+                    sport: PADEL
+                    indoor: true
+                    slotMinutes: 90
+                  startsAt: '2027-01-10T22:30:00Z'
+                  endsAt: '2027-01-11T00:00:00Z'
+                  customerName: Ana Pérez
+                  priceCents: 3200000
+                  depositCents: 960000
+                  checkoutUrl: null
+                  holdExpiresAt: null
+                  refundableUntil: '2027-01-09T22:30:00Z'
+                  canCancel: true
+                page: 0
+                size: 20
+                totalItems: 1
+        '400':
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      security:
+      - session: []
+  /me/favorites:
+    get:
+      operationId: listFavorites
+      tags:
+      - account
+      summary: Favourite clubs
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ClubSummary'
+        '401':
+          description: UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      security:
+      - session: []
+  /me/favorites/{clubId}:
+    put:
+      operationId: addFavorite
+      tags:
+      - account
+      summary: Add a favourite
+      parameters:
+      - name: clubId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '204':
+          description: No content
+        '400':
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      security:
+      - session: []
+    delete:
+      operationId: removeFavorite
+      tags:
+      - account
+      summary: Remove a favourite
+      parameters:
+      - name: clubId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '204':
+          description: No content
+        '400':
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      security:
+      - session: []
+  /me/slot-alerts:
+    get:
+      operationId: listSlotAlerts
+      tags:
+      - account
+      summary: My pending alerts
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SlotAlert'
+        '401':
+          description: UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      security:
+      - session: []
+    post:
+      operationId: createSlotAlert
+      tags:
+      - account
+      summary: Email me if this taken slot frees up
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SlotAlertRequest'
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SlotAlert'
+        '400':
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: EMAIL_NOT_VERIFIED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: 'CONFLICT: the slot is free or the alert exists'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      security:
+      - session: []
+  /me/slot-alerts/{alertId}:
+    delete:
+      operationId: deleteSlotAlert
+      tags:
+      - account
+      summary: Remove an alert
+      parameters:
+      - name: alertId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '204':
+          description: No content
+        '400':
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      security:
+      - session: []
+  /admin/clubs/{clubId}:
+    get:
+      operationId: adminGetClub
+      tags:
+      - admin-club
+      summary: Club with its settings
+      parameters:
+      - $ref: '#/components/parameters/ClubId'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClubDetail'
+              example:
+                id: 7b0e6c1e-6f0a-4c56-9a51-0d8f5a1c0001
+                slug: club-demo
+                name: Club Demo
+                description: Tres canchas en barrio General Paz.
+                address: Av. 24 de Septiembre 1500
+                city: Córdoba
+                phone: +54 351 555 0100
+                timezone: America/Argentina/Cordoba
+                currency: ARS
+                courts:
+                - id: 7b0e6c1e-6f0a-4c56-9a51-0d8f5a1c00c1
+                  name: Cancha 1
+                  sport: PADEL
+                  indoor: true
+                  slotMinutes: 90
+                - id: 7b0e6c1e-6f0a-4c56-9a51-0d8f5a1c00c2
+                  name: Cancha 2
+                  sport: PADEL
+                  indoor: false
+                  slotMinutes: 90
+                - id: 7b0e6c1e-6f0a-4c56-9a51-0d8f5a1c00c3
+                  name: Fútbol 5
+                  sport: FOOTBALL_5
+                  indoor: false
+                  slotMinutes: 60
+                openingHours:
+                - weekday: 1
+                  opensMinute: 540
+                  closesMinute: 1440
+                - weekday: 2
+                  opensMinute: 540
+                  closesMinute: 1440
+                - weekday: 3
+                  opensMinute: 540
+                  closesMinute: 1440
+                - weekday: 4
+                  opensMinute: 540
+                  closesMinute: 1440
+                - weekday: 5
+                  opensMinute: 540
+                  closesMinute: 1440
+                - weekday: 6
+                  opensMinute: 540
+                  closesMinute: 1530
+                - weekday: 7
+                  opensMinute: 540
+                  closesMinute: 1530
+                policy:
+                  depositPercent: 30
+                  holdMinutes: 10
+                  cancellationDeadlineHours: 24
+                  guestBookingWindowDays: 7
+                  memberBookingWindowDays: 14
+                  loyaltyEnabled: true
+                  loyaltyMinCompleted: 5
+                  loyaltyDepositPercent: 15
+        '400':
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: NOT_FOUND (also when the caller is not a member of the club)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      security:
+      - session: []
+      x-required-role: STAFF
+    put:
+      operationId: adminUpdateClub
+      tags:
+      - admin-club
+      summary: Update data and policy
+      parameters:
+      - $ref: '#/components/parameters/ClubId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateClubRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClubDetail'
+        '400':
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: 'FORBIDDEN: OWNER role required'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: NOT_FOUND (also when the caller is not a member of the club)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      security:
+      - session: []
+      x-required-role: OWNER
+  /admin/clubs/{clubId}/courts:
+    get:
+      operationId: adminListCourts
+      tags:
+      - admin-club
+      summary: Courts, inactive included
+      parameters:
+      - $ref: '#/components/parameters/ClubId'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AdminCourt'
+              example:
+              - id: 7b0e6c1e-6f0a-4c56-9a51-0d8f5a1c00c1
+                name: Cancha 1
+                sport: PADEL
+                indoor: true
+                slotMinutes: 90
+                active: true
+                displayOrder: 0
+              - id: 7b0e6c1e-6f0a-4c56-9a51-0d8f5a1c00c2
+                name: Cancha 2
+                sport: PADEL
+                indoor: false
+                slotMinutes: 90
+                active: true
+                displayOrder: 1
+              - id: 7b0e6c1e-6f0a-4c56-9a51-0d8f5a1c00c3
+                name: Fútbol 5
+                sport: FOOTBALL_5
+                indoor: false
+                slotMinutes: 60
+                active: true
+                displayOrder: 2
+        '400':
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: NOT_FOUND (also when the caller is not a member of the club)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      security:
+      - session: []
+      x-required-role: STAFF
+    post:
+      operationId: adminCreateCourt
+      tags:
+      - admin-club
+      summary: Create a court
+      parameters:
+      - $ref: '#/components/parameters/ClubId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CourtInput'
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminCourt'
+        '400':
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: 'FORBIDDEN: OWNER role required'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: NOT_FOUND (also when the caller is not a member of the club)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: 'CONFLICT: duplicated name'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      security:
+      - session: []
+      x-required-role: OWNER
+  /admin/clubs/{clubId}/courts/{courtId}:
+    put:
+      operationId: adminUpdateCourt
+      tags:
+      - admin-club
+      summary: Update a court. Courts are deactivated, never deleted
+      parameters:
+      - $ref: '#/components/parameters/ClubId'
+      - name: courtId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CourtInput'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminCourt'
+        '400':
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: 'FORBIDDEN: OWNER role required'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: NOT_FOUND (also when the caller is not a member of the club)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: 'CONFLICT: duplicated name'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      security:
+      - session: []
+      x-required-role: OWNER
+  /admin/clubs/{clubId}/opening-hours:
+    put:
+      operationId: adminReplaceOpeningHours
+      tags:
+      - admin-club
+      summary: Replace the week. Missing weekday = closed
+      parameters:
+      - $ref: '#/components/parameters/ClubId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: '#/components/schemas/OpeningHours'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/OpeningHours'
+        '400':
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: 'FORBIDDEN: OWNER role required'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: NOT_FOUND (also when the caller is not a member of the club)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      security:
+      - session: []
+      x-required-role: OWNER
+  /admin/clubs/{clubId}/price-rules:
+    get:
+      operationId: adminListPriceRules
+      tags:
+      - admin-club
+      summary: Price rules
+      parameters:
+      - $ref: '#/components/parameters/ClubId'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PriceRule'
+        '400':
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: NOT_FOUND (also when the caller is not a member of the club)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      security:
+      - session: []
+      x-required-role: STAFF
+    post:
+      operationId: adminCreatePriceRule
+      tags:
+      - admin-club
+      summary: Create a price rule
+      parameters:
+      - $ref: '#/components/parameters/ClubId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PriceRuleInput'
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PriceRule'
+        '400':
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: 'FORBIDDEN: OWNER role required'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: NOT_FOUND (also when the caller is not a member of the club)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      security:
+      - session: []
+      x-required-role: OWNER
+  /admin/clubs/{clubId}/price-rules/{ruleId}:
+    put:
+      operationId: adminUpdatePriceRule
+      tags:
+      - admin-club
+      summary: Update a price rule
+      parameters:
+      - $ref: '#/components/parameters/ClubId'
+      - name: ruleId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PriceRuleInput'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PriceRule'
+        '400':
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: 'FORBIDDEN: OWNER role required'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: NOT_FOUND (also when the caller is not a member of the club)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      security:
+      - session: []
+      x-required-role: OWNER
+    delete:
+      operationId: adminDeletePriceRule
+      tags:
+      - admin-club
+      summary: Delete a price rule
+      parameters:
+      - $ref: '#/components/parameters/ClubId'
+      - name: ruleId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '204':
+          description: No content
+        '400':
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: 'FORBIDDEN: OWNER role required'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: NOT_FOUND (also when the caller is not a member of the club)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      security:
+      - session: []
+      x-required-role: OWNER
+  /admin/clubs/{clubId}/members:
+    get:
+      operationId: adminListMembers
+      tags:
+      - admin-club
+      summary: Team
+      parameters:
+      - $ref: '#/components/parameters/ClubId'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Member'
+        '400':
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: 'FORBIDDEN: OWNER role required'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: NOT_FOUND (also when the caller is not a member of the club)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      security:
+      - session: []
+      x-required-role: OWNER
+    post:
+      operationId: adminAddMember
+      tags:
+      - admin-club
+      summary: Add an existing user to the team
+      parameters:
+      - $ref: '#/components/parameters/ClubId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MemberInput'
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Member'
+        '400':
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: 'FORBIDDEN: OWNER role required'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: NOT_FOUND (also when the caller is not a member of the club)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: 'CONFLICT: already a member'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: USER_NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      security:
+      - session: []
+      x-required-role: OWNER
+  /admin/clubs/{clubId}/members/{userId}:
+    delete:
+      operationId: adminRemoveMember
+      tags:
+      - admin-club
+      summary: Remove from the team
+      parameters:
+      - $ref: '#/components/parameters/ClubId'
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '204':
+          description: No content
+        '400':
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: 'FORBIDDEN: OWNER role required'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: NOT_FOUND (also when the caller is not a member of the club)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: LAST_OWNER
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      security:
+      - session: []
+      x-required-role: OWNER
+  /admin/clubs/{clubId}/agenda:
+    get:
+      operationId: adminGetAgenda
+      tags:
+      - admin-bookings
+      summary: Everything on the courts for one local day
+      parameters:
+      - $ref: '#/components/parameters/ClubId'
+      - name: date
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Agenda'
+              example:
+                date: '2027-01-10'
+                opensMinute: 540
+                closesMinute: 1440
+                courts:
+                - id: 7b0e6c1e-6f0a-4c56-9a51-0d8f5a1c00c1
+                  name: Cancha 1
+                  sport: PADEL
+                  indoor: true
+                  slotMinutes: 90
+                  active: true
+                  displayOrder: 0
+                - id: 7b0e6c1e-6f0a-4c56-9a51-0d8f5a1c00c2
+                  name: Cancha 2
+                  sport: PADEL
+                  indoor: false
+                  slotMinutes: 90
+                  active: true
+                  displayOrder: 1
+                - id: 7b0e6c1e-6f0a-4c56-9a51-0d8f5a1c00c3
+                  name: Fútbol 5
+                  sport: FOOTBALL_5
+                  indoor: false
+                  slotMinutes: 60
+                  active: true
+                  displayOrder: 2
+                bookings:
+                - id: 7b0e6c1e-6f0a-4c56-9a51-0d8f5a1c0b00
+                  reference: K7M2QX9P
+                  kind: ONLINE
+                  status: CONFIRMED
+                  court:
+                    id: 7b0e6c1e-6f0a-4c56-9a51-0d8f5a1c00c1
+                    name: Cancha 1
+                    sport: PADEL
+                    indoor: true
+                    slotMinutes: 90
+                  startsAt: '2027-01-10T13:30:00Z'
+                  endsAt: '2027-01-10T15:00:00Z'
+                  customerName: Ana Pérez
+                  customerEmail: ana@example.com
+                  customerPhone: +54 351 555 0101
+                  registeredPlayer: true
+                  priceCents: 3200000
+                  depositCents: 960000
+                  balancePaidAt: null
+                  paymentStatus: PAID
+                  notes: null
+                  seriesId: null
+                  holdExpiresAt: null
+                  createdAt: '2027-01-08T15:00:00Z'
+                - id: 7b0e6c1e-6f0a-4c56-9a51-0d8f5a1c0b01
+                  reference: K7M2QX9Q
+                  kind: ONLINE
+                  status: PENDING_PAYMENT
+                  court:
+                    id: 7b0e6c1e-6f0a-4c56-9a51-0d8f5a1c00c1
+                    name: Cancha 1
+                    sport: PADEL
+                    indoor: true
+                    slotMinutes: 90
+                  startsAt: '2027-01-10T22:30:00Z'
+                  endsAt: '2027-01-11T00:00:00Z'
+                  customerName: Bruno Díaz
+                  customerEmail: ana@example.com
+                  customerPhone: +54 351 555 0101
+                  registeredPlayer: true
+                  priceCents: 3200000
+                  depositCents: 960000
+                  balancePaidAt: null
+                  paymentStatus: CREATED
+                  notes: null
+                  seriesId: null
+                  holdExpiresAt: '2027-01-10T19:40:00Z'
+                  createdAt: '2027-01-08T15:00:00Z'
+                - id: 7b0e6c1e-6f0a-4c56-9a51-0d8f5a1c0b02
+                  reference: K7M2QX9R
+                  kind: BLOCK
+                  status: CONFIRMED
+                  court:
+                    id: 7b0e6c1e-6f0a-4c56-9a51-0d8f5a1c00c2
+                    name: Cancha 2
+                    sport: PADEL
+                    indoor: false
+                    slotMinutes: 90
+                  startsAt: '2027-01-10T12:00:00Z'
+                  endsAt: '2027-01-10T16:30:00Z'
+                  customerName: null
+                  customerEmail: null
+                  customerPhone: null
+                  registeredPlayer: false
+                  priceCents: 0
+                  depositCents: 0
+                  balancePaidAt: null
+                  notes: Resurfacing
+                  seriesId: null
+                  holdExpiresAt: null
+                  createdAt: '2027-01-08T15:00:00Z'
+                - id: 7b0e6c1e-6f0a-4c56-9a51-0d8f5a1c0b03
+                  reference: K7M2QX9S
+                  kind: MANUAL
+                  status: CONFIRMED
+                  court:
+                    id: 7b0e6c1e-6f0a-4c56-9a51-0d8f5a1c00c3
+                    name: Fútbol 5
+                    sport: FOOTBALL_5
+                    indoor: false
+                    slotMinutes: 60
+                  startsAt: '2027-01-10T23:00:00Z'
+                  endsAt: '2027-01-11T00:00:00Z'
+                  customerName: Los Jueves FC
+                  customerEmail: null
+                  customerPhone: +54 351 555 0101
+                  registeredPlayer: false
+                  priceCents: 3200000
+                  depositCents: 0
+                  balancePaidAt: null
+                  notes: null
+                  seriesId: null
+                  holdExpiresAt: null
+                  createdAt: '2027-01-08T15:00:00Z'
+        '400':
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: NOT_FOUND (also when the caller is not a member of the club)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      security:
+      - session: []
+      x-required-role: STAFF
+  /admin/clubs/{clubId}/bookings:
+    get:
+      operationId: adminListBookings
+      tags:
+      - admin-bookings
+      summary: Search bookings
+      parameters:
+      - $ref: '#/components/parameters/ClubId'
+      - name: q
+        in: query
+        required: false
+        schema:
+          type: string
+          maxLength: 100
+        description: Reference, name, email or phone
+      - name: from
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+      - name: to
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: array
+          items:
+            $ref: '#/components/schemas/BookingStatus'
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 20
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminBookingPage'
+        '400':
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: NOT_FOUND (also when the caller is not a member of the club)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      security:
+      - session: []
+      x-required-role: STAFF
+    post:
+      operationId: adminCreateBooking
+      tags:
+      - admin-bookings
+      summary: Manual booking or maintenance block
+      parameters:
+      - $ref: '#/components/parameters/ClubId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ManualBookingRequest'
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminBooking'
+        '400':
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: NOT_FOUND (also when the caller is not a member of the club)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: SLOT_TAKEN
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      security:
+      - session: []
+      x-required-role: STAFF
+  /admin/clubs/{clubId}/bookings/{bookingId}:
+    get:
+      operationId: adminGetBooking
+      tags:
+      - admin-bookings
+      summary: Booking detail
+      parameters:
+      - $ref: '#/components/parameters/ClubId'
+      - name: bookingId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminBooking'
+        '400':
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: NOT_FOUND (also when the caller is not a member of the club)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      security:
+      - session: []
+      x-required-role: STAFF
+    patch:
+      operationId: adminUpdateBooking
+      tags:
+      - admin-bookings
+      summary: Mark completed or no-show, record the balance, edit notes
+      parameters:
+      - $ref: '#/components/parameters/ClubId'
+      - name: bookingId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateBookingRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminBooking'
+        '400':
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: NOT_FOUND (also when the caller is not a member of the club)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: INVALID_STATUS_TRANSITION
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      security:
+      - session: []
+      x-required-role: STAFF
+  /admin/clubs/{clubId}/bookings/{bookingId}/cancel:
+    post:
+      operationId: adminCancelBooking
+      tags:
+      - admin-bookings
+      summary: Cancel by the club. Always refunds a paid deposit in full
+      parameters:
+      - $ref: '#/components/parameters/ClubId'
+      - name: bookingId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CancelByClubRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminBooking'
+        '400':
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: NOT_FOUND (also when the caller is not a member of the club)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: INVALID_STATUS_TRANSITION
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      security:
+      - session: []
+      x-required-role: STAFF
+  /admin/clubs/{clubId}/series:
+    get:
+      operationId: adminListSeries
+      tags:
+      - admin-bookings
+      summary: Recurring bookings
+      parameters:
+      - $ref: '#/components/parameters/ClubId'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Series'
+        '400':
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: NOT_FOUND (also when the caller is not a member of the club)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      security:
+      - session: []
+      x-required-role: STAFF
+    post:
+      operationId: adminCreateSeries
+      tags:
+      - admin-bookings
+      summary: Create a weekly recurring booking
+      parameters:
+      - $ref: '#/components/parameters/ClubId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SeriesInput'
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SeriesCreated'
+        '400':
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: NOT_FOUND (also when the caller is not a member of the club)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: SERIES_CONFLICT, with `conflicts`
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      security:
+      - session: []
+      x-required-role: STAFF
+  /admin/clubs/{clubId}/series/{seriesId}/cancel:
+    post:
+      operationId: adminCancelSeries
+      tags:
+      - admin-bookings
+      summary: Cancel the series and its future bookings
+      parameters:
+      - $ref: '#/components/parameters/ClubId'
+      - name: seriesId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Series'
+        '400':
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: NOT_FOUND (also when the caller is not a member of the club)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: INVALID_STATUS_TRANSITION
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      security:
+      - session: []
+      x-required-role: STAFF
+  /admin/clubs/{clubId}/stats:
+    get:
+      operationId: adminGetStats
+      tags:
+      - admin-stats
+      summary: Occupancy and deposits, 92 days at most
+      parameters:
+      - $ref: '#/components/parameters/ClubId'
+      - name: from
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date
+      - name: to
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Stats'
+        '400':
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: 'FORBIDDEN: OWNER role required'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: NOT_FOUND (also when the caller is not a member of the club)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      security:
+      - session: []
+      x-required-role: OWNER
+  /webhooks/mercado-pago:
+    post:
+      operationId: mercadoPagoWebhook
+      tags:
+      - webhooks
+      summary: Mercado Pago notifications. Signature required, no session, no CSRF
+      parameters:
+      - name: data.id
+        in: query
+        required: true
+        schema:
+          type: string
+      - name: type
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: x-signature
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: x-request-id
+        in: header
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        '200':
+          description: OK
+        '400':
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Invalid signature
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      security: []
+  /dev/fake-payments/{orderId}/{outcome}:
+    post:
+      operationId: resolveFakePayment
+      tags:
+      - dev
+      summary: Only when app.payments.provider=fake. Plays the role of the provider
+      parameters:
+      - name: orderId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: outcome
+        in: path
+        required: true
+        schema:
+          type: string
+          enum:
+          - approve
+          - reject
+      responses:
+        '204':
+          description: No content
+        '400':
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      security: []
+  /demo/session:
+    post:
+      operationId: startDemo
+      tags:
+      - demo
+      summary: Only when app.demo.enabled=true. Creates a private demo club for this visitor and logs in
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DemoRequest'
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DemoSession'
+        '400':
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: 'NOT_FOUND: demo disabled'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      security: []
+components:
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: SESSION
+  parameters:
+    ClubSlug:
+      name: slug
+      in: path
+      required: true
+      schema:
+        type: string
+    ClubId:
+      name: clubId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    BookingReference:
+      name: reference
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: ^[A-HJ-NP-Z2-9]{8}$
+    ManageToken:
+      name: X-Manage-Token
+      in: header
+      required: false
+      schema:
+        type: string
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: One per checkout attempt. Repeating it returns the first result.
+  schemas:
+    ErrorCode:
+      type: string
+      enum:
+      - VALIDATION_FAILED
+      - UNAUTHENTICATED
+      - FORBIDDEN
+      - NOT_FOUND
+      - CONFLICT
+      - RATE_LIMITED
+      - INTERNAL_ERROR
+      - EMAIL_ALREADY_REGISTERED
+      - INVALID_CREDENTIALS
+      - TOKEN_INVALID
+      - EMAIL_NOT_VERIFIED
+      - SLOT_TAKEN
+      - SLOT_NOT_BOOKABLE
+      - OUTSIDE_BOOKING_WINDOW
+      - CANCELLATION_NOT_ALLOWED
+      - INVALID_STATUS_TRANSITION
+      - SERIES_CONFLICT
+      - PAYMENT_PROVIDER_UNAVAILABLE
+      - LAST_OWNER
+      - USER_NOT_FOUND
+      description: Stable codes. The frontend translates them; the backend never sends user-facing text.
+    FieldError:
+      type: object
+      properties:
+        field:
+          type: string
+        code:
+          type: string
+          description: e.g. NotBlank, Size, Email
+      required:
+      - field
+      - code
+    Problem:
+      type: object
+      properties:
+        type:
+          type: string
+        title:
+          type: string
+        status:
+          type: integer
+        code:
+          $ref: '#/components/schemas/ErrorCode'
+        detail:
+          type: string
+        instance:
+          type: string
+        errors:
+          type: array
+          items:
+            $ref: '#/components/schemas/FieldError'
+        conflicts:
+          type: array
+          items:
+            $ref: '#/components/schemas/SlotRef'
+      required:
+      - type
+      - title
+      - status
+      - code
+      description: RFC 9457 problem details plus a stable `code`.
+    SlotRef:
+      type: object
+      properties:
+        courtId:
+          type: string
+          format: uuid
+        startsAt:
+          type: string
+          format: date-time
+        endsAt:
+          type: string
+          format: date-time
+      required:
+      - courtId
+      - startsAt
+      - endsAt
+    Locale:
+      type: string
+      enum:
+      - es
+      - en
+    Sport:
+      type: string
+      enum:
+      - PADEL
+      - FOOTBALL_5
+      - TENNIS
+    ClubRole:
+      type: string
+      enum:
+      - OWNER
+      - STAFF
+    BookingStatus:
+      type: string
+      enum:
+      - PENDING_PAYMENT
+      - CONFIRMED
+      - COMPLETED
+      - NO_SHOW
+      - CANCELLED
+      - EXPIRED
+    BookingKind:
+      type: string
+      enum:
+      - ONLINE
+      - MANUAL
+      - BLOCK
+    PaymentStatus:
+      type: string
+      enum:
+      - CREATED
+      - PAID
+      - FAILED
+      - EXPIRED
+      - REFUNDED
+      - CHARGED_BACK
+    RefundStatus:
+      type: string
+      enum:
+      - PENDING
+      - SUCCEEDED
+      - FAILED
+    RegisterRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        password:
+          type: string
+          minLength: 10
+          maxLength: 72
+        fullName:
+          type: string
+          minLength: 2
+          maxLength: 120
+        phone:
+          type: string
+          maxLength: 30
+        locale:
+          $ref: '#/components/schemas/Locale'
+      required:
+      - email
+      - password
+      - fullName
+      - locale
+    LoginRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        password:
+          type: string
+          minLength: 1
+          maxLength: 72
+      required:
+      - email
+      - password
+    EmailRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 254
+      required:
+      - email
+    TokenRequest:
+      type: object
+      properties:
+        token:
+          type: string
+          minLength: 20
+          maxLength: 200
+      required:
+      - token
+    ResetPasswordRequest:
+      type: object
+      properties:
+        token:
+          type: string
+          minLength: 20
+          maxLength: 200
+        password:
+          type: string
+          minLength: 10
+          maxLength: 72
+      required:
+      - token
+      - password
+    Session:
+      type: object
+      properties:
+        authenticated:
+          type: boolean
+        user:
+          $ref: '#/components/schemas/User'
+        memberships:
+          type: array
+          items:
+            $ref: '#/components/schemas/Membership'
+        demo:
+          type: boolean
+      required:
+      - authenticated
+      - memberships
+      - demo
+    User:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        fullName:
+          type: string
+        phone:
+          type: string
+          nullable: true
+        locale:
+          $ref: '#/components/schemas/Locale'
+        emailVerified:
+          type: boolean
+      required:
+      - id
+      - email
+      - fullName
+      - locale
+      - emailVerified
+    Membership:
+      type: object
+      properties:
+        clubId:
+          type: string
+          format: uuid
+        clubSlug:
+          type: string
+        clubName:
+          type: string
+        role:
+          $ref: '#/components/schemas/ClubRole'
+      required:
+      - clubId
+      - clubSlug
+      - clubName
+      - role
+    UpdateProfileRequest:
+      type: object
+      properties:
+        fullName:
+          type: string
+          minLength: 2
+          maxLength: 120
+        phone:
+          type: string
+          maxLength: 30
+          nullable: true
+        locale:
+          $ref: '#/components/schemas/Locale'
+    ClubSummary:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        slug:
+          type: string
+        name:
+          type: string
+        city:
+          type: string
+        sports:
+          type: array
+          items:
+            $ref: '#/components/schemas/Sport'
+        fromPriceCents:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Money in cents
+          nullable: true
+      required:
+      - id
+      - slug
+      - name
+      - city
+      - sports
+      - fromPriceCents
+    Court:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        sport:
+          $ref: '#/components/schemas/Sport'
+        indoor:
+          type: boolean
+        slotMinutes:
+          type: integer
+          enum:
+          - 60
+          - 90
+          - 120
+      required:
+      - id
+      - name
+      - sport
+      - indoor
+      - slotMinutes
+    OpeningHours:
+      type: object
+      properties:
+        weekday:
+          type: integer
+          minimum: 1
+          maximum: 7
+          description: ISO weekday, 1 = Monday
+        opensMinute:
+          type: integer
+          minimum: 0
+          maximum: 1439
+          description: Minutes from local midnight of the club
+        closesMinute:
+          type: integer
+          minimum: 1
+          maximum: 1800
+          description: Minutes from local midnight; above 1440 means after midnight
+      required:
+      - weekday
+      - opensMinute
+      - closesMinute
+    BookingPolicy:
+      type: object
+      properties:
+        depositPercent:
+          type: integer
+        holdMinutes:
+          type: integer
+        cancellationDeadlineHours:
+          type: integer
+        guestBookingWindowDays:
+          type: integer
+        memberBookingWindowDays:
+          type: integer
+        loyaltyEnabled:
+          type: boolean
+        loyaltyMinCompleted:
+          type: integer
+        loyaltyDepositPercent:
+          type: integer
+      required:
+      - depositPercent
+      - holdMinutes
+      - cancellationDeadlineHours
+      - guestBookingWindowDays
+      - memberBookingWindowDays
+      - loyaltyEnabled
+      - loyaltyMinCompleted
+      - loyaltyDepositPercent
+    ClubDetail:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        slug:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+          nullable: true
+        address:
+          type: string
+        city:
+          type: string
+        phone:
+          type: string
+          nullable: true
+        timezone:
+          type: string
+        currency:
+          type: string
+        courts:
+          type: array
+          items:
+            $ref: '#/components/schemas/Court'
+        openingHours:
+          type: array
+          items:
+            $ref: '#/components/schemas/OpeningHours'
+        policy:
+          $ref: '#/components/schemas/BookingPolicy'
+      required:
+      - id
+      - slug
+      - name
+      - description
+      - address
+      - city
+      - phone
+      - timezone
+      - currency
+      - courts
+      - openingHours
+      - policy
+    SlotStatus:
+      type: string
+      enum:
+      - AVAILABLE
+      - HELD
+      - TAKEN
+      - PAST
+      description: 'HELD: someone is paying for it right now and it may free up.'
+    Slot:
+      type: object
+      properties:
+        startsAt:
+          type: string
+          format: date-time
+        endsAt:
+          type: string
+          format: date-time
+        status:
+          $ref: '#/components/schemas/SlotStatus'
+        priceCents:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Money in cents
+        depositCents:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Money in cents
+      required:
+      - startsAt
+      - endsAt
+      - status
+      - priceCents
+      - depositCents
+    CourtAvailability:
+      type: object
+      properties:
+        court:
+          $ref: '#/components/schemas/Court'
+        slots:
+          type: array
+          items:
+            $ref: '#/components/schemas/Slot'
+      required:
+      - court
+      - slots
+    DayAvailability:
+      type: object
+      properties:
+        date:
+          type: string
+          format: date
+        open:
+          type: boolean
+        lastBookableDate:
+          type: string
+          format: date
+        courts:
+          type: array
+          items:
+            $ref: '#/components/schemas/CourtAvailability'
+      required:
+      - date
+      - open
+      - lastBookableDate
+      - courts
+    CreateBookingRequest:
+      type: object
+      properties:
+        courtId:
+          type: string
+          format: uuid
+        startsAt:
+          type: string
+          format: date-time
+        customer:
+          $ref: '#/components/schemas/CustomerInput'
+        locale:
+          $ref: '#/components/schemas/Locale'
+      required:
+      - courtId
+      - startsAt
+      - customer
+      - locale
+    CustomerInput:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 120
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        phone:
+          type: string
+          minLength: 6
+          maxLength: 30
+      required:
+      - name
+      - email
+      - phone
+    BookingCreated:
+      type: object
+      properties:
+        reference:
+          type: string
+        manageToken:
+          type: string
+          description: Lets a guest open and cancel this booking. The email carries the same token.
+        checkoutUrl:
+          type: string
+        holdExpiresAt:
+          type: string
+          format: date-time
+      required:
+      - reference
+      - manageToken
+      - checkoutUrl
+      - holdExpiresAt
+    BookingLinkRequest:
+      type: object
+      properties:
+        reference:
+          type: string
+          pattern: ^[A-HJ-NP-Z2-9]{8}$
+        email:
+          type: string
+          format: email
+          maxLength: 254
+      required:
+      - reference
+      - email
+    Refund:
+      type: object
+      properties:
+        amountCents:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Money in cents
+        status:
+          $ref: '#/components/schemas/RefundStatus'
+        completedAt:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - amountCents
+      - status
+    BookingClub:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        slug:
+          type: string
+        name:
+          type: string
+        address:
+          type: string
+        city:
+          type: string
+        phone:
+          type: string
+          nullable: true
+        timezone:
+          type: string
+      required:
+      - id
+      - slug
+      - name
+      - address
+      - city
+      - phone
+      - timezone
+    Booking:
+      type: object
+      properties:
+        reference:
+          type: string
+        status:
+          $ref: '#/components/schemas/BookingStatus'
+        club:
+          $ref: '#/components/schemas/BookingClub'
+        court:
+          $ref: '#/components/schemas/Court'
+        startsAt:
+          type: string
+          format: date-time
+        endsAt:
+          type: string
+          format: date-time
+        customerName:
+          type: string
+        priceCents:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Money in cents
+        depositCents:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Money in cents
+        checkoutUrl:
+          type: string
+          description: Only while PENDING_PAYMENT
+          nullable: true
+        holdExpiresAt:
+          type: string
+          format: date-time
+          nullable: true
+        refundableUntil:
+          type: string
+          format: date-time
+        canCancel:
+          type: boolean
+        refund:
+          type: object
+          nullable: true
+          allOf:
+          - $ref: '#/components/schemas/Refund'
+        cancelledBy:
+          type: string
+          enum:
+          - CUSTOMER
+          - CLUB
+          nullable: true
+      required:
+      - reference
+      - status
+      - club
+      - court
+      - startsAt
+      - endsAt
+      - customerName
+      - priceCents
+      - depositCents
+      - refundableUntil
+      - canCancel
+    BookingPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Booking'
+        page:
+          type: integer
+        size:
+          type: integer
+        totalItems:
+          type: integer
+          format: int64
+      required:
+      - items
+      - page
+      - size
+      - totalItems
+    SlotAlertRequest:
+      type: object
+      properties:
+        courtId:
+          type: string
+          format: uuid
+        startsAt:
+          type: string
+          format: date-time
+      required:
+      - courtId
+      - startsAt
+    SlotAlert:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        club:
+          $ref: '#/components/schemas/BookingClub'
+        court:
+          $ref: '#/components/schemas/Court'
+        startsAt:
+          type: string
+          format: date-time
+        endsAt:
+          type: string
+          format: date-time
+      required:
+      - id
+      - club
+      - court
+      - startsAt
+      - endsAt
+    UpdateClubRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 120
+        description:
+          type: string
+          maxLength: 1000
+          nullable: true
+        address:
+          type: string
+          minLength: 2
+          maxLength: 200
+        city:
+          type: string
+          minLength: 2
+          maxLength: 100
+        phone:
+          type: string
+          maxLength: 30
+          nullable: true
+        policy:
+          $ref: '#/components/schemas/BookingPolicy'
+      required:
+      - name
+      - address
+      - city
+      - policy
+    AdminCourt:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        sport:
+          $ref: '#/components/schemas/Sport'
+        indoor:
+          type: boolean
+        slotMinutes:
+          type: integer
+          enum:
+          - 60
+          - 90
+          - 120
+        active:
+          type: boolean
+        displayOrder:
+          type: integer
+      required:
+      - id
+      - name
+      - sport
+      - indoor
+      - slotMinutes
+      - active
+      - displayOrder
+    CourtInput:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 60
+        sport:
+          $ref: '#/components/schemas/Sport'
+        indoor:
+          type: boolean
+        slotMinutes:
+          type: integer
+          enum:
+          - 60
+          - 90
+          - 120
+        active:
+          type: boolean
+        displayOrder:
+          type: integer
+          minimum: 0
+          maximum: 999
+      required:
+      - name
+      - sport
+      - indoor
+      - slotMinutes
+      - active
+      - displayOrder
+    PriceRule:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        courtId:
+          type: string
+          format: uuid
+          nullable: true
+        weekdays:
+          type: array
+          items:
+            type: integer
+            minimum: 1
+            maximum: 7
+            description: ISO weekday, 1 = Monday
+        startsMinute:
+          type: integer
+          minimum: 0
+          maximum: 1439
+          description: Minutes from local midnight of the club
+        endsMinute:
+          type: integer
+          minimum: 1
+          maximum: 1800
+          description: Minutes from local midnight; above 1440 means after midnight
+        priceCents:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Money in cents
+        priority:
+          type: integer
+      required:
+      - id
+      - name
+      - courtId
+      - weekdays
+      - startsMinute
+      - endsMinute
+      - priceCents
+      - priority
+    PriceRuleInput:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 60
+        courtId:
+          type: string
+          format: uuid
+          nullable: true
+        weekdays:
+          type: array
+          items:
+            type: integer
+            minimum: 1
+            maximum: 7
+            description: ISO weekday, 1 = Monday
+          minItems: 1
+          maxItems: 7
+          uniqueItems: true
+        startsMinute:
+          type: integer
+          minimum: 0
+          maximum: 1439
+          description: Minutes from local midnight of the club
+        endsMinute:
+          type: integer
+          minimum: 1
+          maximum: 1800
+          description: Minutes from local midnight; above 1440 means after midnight
+        priceCents:
+          type: integer
+          format: int64
+          minimum: 1
+        priority:
+          type: integer
+          minimum: 0
+          maximum: 100
+      required:
+      - name
+      - weekdays
+      - startsMinute
+      - endsMinute
+      - priceCents
+      - priority
+    AdminBooking:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        reference:
+          type: string
+        kind:
+          $ref: '#/components/schemas/BookingKind'
+        status:
+          $ref: '#/components/schemas/BookingStatus'
+        court:
+          $ref: '#/components/schemas/Court'
+        startsAt:
+          type: string
+          format: date-time
+        endsAt:
+          type: string
+          format: date-time
+        customerName:
+          type: string
+          nullable: true
+        customerEmail:
+          type: string
+          nullable: true
+        customerPhone:
+          type: string
+          nullable: true
+        registeredPlayer:
+          type: boolean
+        priceCents:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Money in cents
+        depositCents:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Money in cents
+        balancePaidAt:
+          type: string
+          format: date-time
+          nullable: true
+        paymentStatus:
+          type: string
+          nullable: true
+          allOf:
+          - $ref: '#/components/schemas/PaymentStatus'
+        refund:
+          type: object
+          nullable: true
+          allOf:
+          - $ref: '#/components/schemas/Refund'
+        notes:
+          type: string
+          nullable: true
+        seriesId:
+          type: string
+          format: uuid
+          nullable: true
+        holdExpiresAt:
+          type: string
+          format: date-time
+          nullable: true
+        cancelledBy:
+          type: string
+          enum:
+          - CUSTOMER
+          - CLUB
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+      required:
+      - id
+      - reference
+      - kind
+      - status
+      - court
+      - startsAt
+      - endsAt
+      - registeredPlayer
+      - priceCents
+      - depositCents
+      - createdAt
+    AdminBookingPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminBooking'
+        page:
+          type: integer
+        size:
+          type: integer
+        totalItems:
+          type: integer
+          format: int64
+      required:
+      - items
+      - page
+      - size
+      - totalItems
+    Agenda:
+      type: object
+      properties:
+        date:
+          type: string
+          format: date
+        opensMinute:
+          type: integer
+          minimum: 0
+          maximum: 1439
+          description: Minutes from local midnight of the club
+          nullable: true
+        closesMinute:
+          type: integer
+          minimum: 1
+          maximum: 1800
+          description: Minutes from local midnight; above 1440 means after midnight
+          nullable: true
+        courts:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminCourt'
+        bookings:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminBooking'
+      required:
+      - date
+      - opensMinute
+      - closesMinute
+      - courts
+      - bookings
+    ManualBookingRequest:
+      type: object
+      properties:
+        kind:
+          type: string
+          enum:
+          - MANUAL
+          - BLOCK
+        courtId:
+          type: string
+          format: uuid
+        startsAt:
+          type: string
+          format: date-time
+        endsAt:
+          type: string
+          format: date-time
+        customerName:
+          type: string
+          maxLength: 120
+        customerPhone:
+          type: string
+          maxLength: 30
+        notes:
+          type: string
+          maxLength: 500
+        priceCents:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Money in cents
+      required:
+      - kind
+      - courtId
+      - startsAt
+      - endsAt
+    UpdateBookingRequest:
+      type: object
+      properties:
+        status:
+          type: string
+          enum:
+          - COMPLETED
+          - NO_SHOW
+          - CONFIRMED
+        balancePaid:
+          type: boolean
+        notes:
+          type: string
+          maxLength: 500
+          nullable: true
+    CancelByClubRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          maxLength: 300
+    Series:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        court:
+          $ref: '#/components/schemas/AdminCourt'
+        weekday:
+          type: integer
+          minimum: 1
+          maximum: 7
+          description: ISO weekday, 1 = Monday
+        startsMinute:
+          type: integer
+          minimum: 0
+          maximum: 1439
+          description: Minutes from local midnight of the club
+        endsMinute:
+          type: integer
+          minimum: 1
+          maximum: 1800
+          description: Minutes from local midnight; above 1440 means after midnight
+        startsOn:
+          type: string
+          format: date
+        endsOn:
+          type: string
+          format: date
+        customerName:
+          type: string
+        customerPhone:
+          type: string
+          nullable: true
+        cancelledAt:
+          type: string
+          format: date-time
+          nullable: true
+        upcomingCount:
+          type: integer
+      required:
+      - id
+      - court
+      - weekday
+      - startsMinute
+      - endsMinute
+      - startsOn
+      - endsOn
+      - customerName
+      - upcomingCount
+    SeriesInput:
+      type: object
+      properties:
+        courtId:
+          type: string
+          format: uuid
+        weekday:
+          type: integer
+          minimum: 1
+          maximum: 7
+          description: ISO weekday, 1 = Monday
+        startsMinute:
+          type: integer
+          minimum: 0
+          maximum: 1439
+          description: Minutes from local midnight of the club
+        endsMinute:
+          type: integer
+          minimum: 1
+          maximum: 1800
+          description: Minutes from local midnight; above 1440 means after midnight
+        startsOn:
+          type: string
+          format: date
+        endsOn:
+          type: string
+          format: date
+        customerName:
+          type: string
+          minLength: 2
+          maxLength: 120
+        customerPhone:
+          type: string
+          maxLength: 30
+        priceCents:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Money in cents
+        skipConflicts:
+          type: boolean
+          default: false
+          description: 'false: any clash returns 409 SERIES_CONFLICT with the list. true: create the rest.'
+      required:
+      - courtId
+      - weekday
+      - startsMinute
+      - endsMinute
+      - startsOn
+      - endsOn
+      - customerName
+    SeriesCreated:
+      type: object
+      properties:
+        series:
+          $ref: '#/components/schemas/Series'
+        skipped:
+          type: array
+          items:
+            $ref: '#/components/schemas/SlotRef'
+      required:
+      - series
+      - skipped
+    Member:
+      type: object
+      properties:
+        userId:
+          type: string
+          format: uuid
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        fullName:
+          type: string
+        role:
+          $ref: '#/components/schemas/ClubRole'
+      required:
+      - userId
+      - email
+      - fullName
+      - role
+    MemberInput:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        role:
+          $ref: '#/components/schemas/ClubRole'
+      required:
+      - email
+      - role
+    Stats:
+      type: object
+      properties:
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date
+        bookings:
+          type: integer
+        cancelled:
+          type: integer
+        noShows:
+          type: integer
+        occupancyPercent:
+          type: number
+        depositsCents:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Money in cents
+        refundsCents:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Money in cents
+        byDay:
+          type: array
+          items:
+            $ref: '#/components/schemas/DayStat'
+        heatmap:
+          type: array
+          items:
+            $ref: '#/components/schemas/HeatCell'
+      required:
+      - from
+      - to
+      - bookings
+      - cancelled
+      - noShows
+      - occupancyPercent
+      - depositsCents
+      - refundsCents
+      - byDay
+      - heatmap
+    DayStat:
+      type: object
+      properties:
+        date:
+          type: string
+          format: date
+        bookings:
+          type: integer
+        occupancyPercent:
+          type: number
+        depositsCents:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Money in cents
+      required:
+      - date
+      - bookings
+      - occupancyPercent
+      - depositsCents
+    HeatCell:
+      type: object
+      properties:
+        weekday:
+          type: integer
+          minimum: 1
+          maximum: 7
+          description: ISO weekday, 1 = Monday
+        hour:
+          type: integer
+          minimum: 0
+          maximum: 29
+        occupancyPercent:
+          type: number
+      required:
+      - weekday
+      - hour
+      - occupancyPercent
+    DemoRequest:
+      type: object
+      properties:
+        role:
+          type: string
+          enum:
+          - PLAYER
+          - OWNER
+        locale:
+          $ref: '#/components/schemas/Locale'
+      required:
+      - role
+      - locale
+    DemoSession:
+      type: object
+      properties:
+        session:
+          $ref: '#/components/schemas/Session'
+        clubSlug:
+          type: string
+        clubId:
+          type: string
+          format: uuid
+        expiresAt:
+          type: string
+          format: date-time
+      required:
+      - session
+      - clubSlug
+      - clubId
+      - expiresAt

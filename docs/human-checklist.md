@@ -1,0 +1,33 @@
+# What only a person can do
+
+## Before phase 0
+
+- [ ] Empty GitHub repository with `main` protected.
+- [ ] Docker, Git, Java 25 and Node 24 on the machine.
+- [ ] Orca with at least two agents working, and the documentation MCP in each.
+- [ ] Decide the public name of the product. Until then it is "Court Booking", and it lives in one configuration value.
+
+## Before phase 1 ends
+
+- [ ] A VM for the demo (2 cores and 4 GB are enough) and SSH access. Oracle Always Free and Azure for Students were the free options found in December 2026; check their conditions again.
+- [ ] A domain with two subdomains, `demo.` and the main one.
+- [x] Confirm the player benefits of spec 09. Accepted on 2026-12-22.
+
+## Before phase 2
+
+- [ ] Application in the Mercado Pago developer panel, with Checkout Pro.
+- [ ] Test seller and test buyer accounts, and their credentials in `.env`. Never in the repository or in a chat with an agent.
+- [ ] Webhook with the event "Order (Mercado Pago)" to `/api/v1/webhooks/mercado-pago`, and its secret.
+- [ ] An account with an email provider and the domain verified (SPF, DKIM).
+
+## Before a real club or a real payment
+
+These are legal and tax matters. The documents say what we know, but a professional has to confirm them.
+
+- [ ] Who collects the deposit: the club, with its own Mercado Pago account. See "Before a second real club" in the vision.
+- [ ] Invoices and tax registration, if you charge the club.
+- [ ] Terms of use and privacy policy, reviewed.
+- [ ] Registration of the database with the AAIP (Ley 25.326).
+- [ ] "Botón de arrepentimiento" (Disposición 954/2025) and how it applies to a court booked for a fixed date.
+- [ ] A written agreement with the club: what it includes, support, what happens to the data if it ends.
+- [ ] Production credentials only on the server, and a real payment of a small amount, with its refund.

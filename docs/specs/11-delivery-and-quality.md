@@ -1,0 +1,62 @@
+# Spec 11. Delivery, security and quality
+
+## CI
+
+On each pull request, in parallel, under 10 minutes:
+
+1. **contract:** `redocly lint`, and both generated clients compile.
+2. **backend:** `./mvnw verify`, including Testcontainers, ArchUnit and the concurrency test.
+3. **frontend:** `npm run check`.
+4. **e2e:** the app with the fake provider and Playwright's `@smoke` tests.
+5. **security:** secret scan, vulnerable dependencies.
+
+`main` is protected: green CI and no direct pushes.
+
+## Deployment
+
+- One Linux VM with Docker Compose: Caddy (automatic TLS, static files, proxy), the backend and PostgreSQL. Two environments, `demo` and `prod`, with separate databases, secrets and domains.
+- Merging to `main` builds amd64 and arm64 images and deploys `demo`. `prod` is manual with approval.
+- After deploying, a health check and a smoke test; if they fail, back to the previous image.
+- Database changes are compatible with the previous version of the code (expand, then contract).
+- Caddy does not buffer `text/event-stream`.
+- Backups: `pg_dump` every night, encrypted, outside the VM, 14 days kept. **A restore script that has been run at least once**, with its date in the runbook.
+- An external monitor on `/actuator/health/readiness` and on the club page.
+
+## Security
+
+- Headers: a CSP without `unsafe-inline` for scripts, HSTS, `nosniff`, `frame-ancestors 'none'`, `Referrer-Policy: strict-origin-when-cross-origin`.
+- Limits per IP: 10 booking attempts per 10 minutes, plus those of specs 01 and 10. Bucket4j in memory is enough with one instance. The real IP comes only from our own proxy.
+- At most 2 live holds per email and 10 per IP (mobile networks share addresses), so nobody can block the whole day without paying.
+- Logs without passwords, tokens, cookies, full emails or phones.
+- Input limits come from the contract, plus 64 KB per request.
+- Actuator shows only health to the outside.
+
+## Privacy
+
+- Data is what is needed for a booking: name, email, phone. The privacy page says what, why, how long, and how to see, correct or delete it (Ley 25.326).
+- Bookings older than 24 months lose their personal data and stay for the statistics.
+- Registering the database with the AAIP and the terms of use are the owner's responsibility before real customers. See `docs/human-checklist.md`.
+
+## Observability
+
+JSON logs with a request id that also reaches the response. Micrometer metrics: bookings by result, clashes, payments by state, webhook delay, pending and dead messages, refunds failed.
+
+## Performance
+
+With k6, one club with 8 courts and a year of data (about 30,000 bookings), on a 2-core machine:
+
+- Availability: p95 under 150 ms with 50 requests per second.
+- 100 people for 10 slots at once: 10 bookings, 90 clear rejections, no 500 error.
+- Initial JavaScript for the club page: under 200 KB compressed.
+
+Publish the real numbers with their conditions, also if they fall short.
+
+## Acceptance criteria
+
+- **AC-11-01** `git clone`, `docker compose up -d` and two commands give a working app with data. Tested on a clean machine.
+- **AC-11-02** A change in `openapi.yaml` that the code does not follow breaks the build.
+- **AC-11-03** A missing translation breaks the build.
+- **AC-11-04** A backup is restored in an empty database and the application starts.
+- **AC-11-05** A third live hold from the same email is rejected with `RATE_LIMITED`.
+- **AC-11-06** The performance goals are measured and written in the README.
+- **AC-11-07** A failed deployment goes back on its own.

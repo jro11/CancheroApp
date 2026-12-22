@@ -1,0 +1,98 @@
+# Spec 04. Payments and refunds
+
+**Goal.** Every payment ends in a confirmed booking or a refund, even with repeated, late, lost or false notifications.
+
+## Port
+
+```java
+public interface PaymentGateway {
+    CheckoutSession createCheckout(CheckoutRequest request);      // order id and URL
+    ProviderOrder getOrder(ClubId club, String providerOrderId);  // state, amount, currency, external reference
+    ProviderRefund refund(RefundRequest request);                 // full refund, idempotent
+}
+```
+
+Every call carries the club. Today all clubs resolve to the same credentials through `PaymentCredentials.forClub(clubId)`; per-club accounts will change only that class.
+
+## Adapters
+
+**Fake.** For development, tests and the demo. The checkout URL is `/dev/checkout/{orderId}`, a page of our own that says clearly it is a simulation, with "Pagar" and "Rechazar". It follows exactly the same path as a real notification from "process the order" on. It can be told to fail, delay or repeat, for tests.
+
+**Mercado Pago.** Checkout Pro on the **Orders API**. Most examples on the internet, and most AI models, use the older *preferences* API (`/checkout/preferences`). Do not use it.
+
+- Create: `POST /v1/orders` with `X-Idempotency-Key` = `payment.id`.
+
+  | Field | Value |
+  |---|---|
+  | `type` / `processing_mode` | `online` / `manual` |
+  | `external_reference` | `payment.id` (letters, numbers and hyphens, up to 64) |
+  | `total_amount` | Text with two decimals, `"9600.00"`. Equal to the sum of the items |
+  | `items` | One: title "Seña Cancha 1, 10/01 19:30", quantity 1, `unit_price` as text |
+  | `payer.email` | The player's. Required for Checkout Pro |
+  | `expiration_time` | What is left of the hold, as an ISO 8601 duration: `PT10M` |
+  | `config.online` | `success_url`, `failure_url`, `pending_url` → `/reserva/{reference}/estado`; `auto_return: all` |
+  | `config.payment_method.not_allowed_types` | Cash and ATM. They are paid days later and a hold lasts minutes |
+
+- The answer brings `id` and `checkout_url`. Read the state with `GET /v1/orders/{id}`. Refund in full with `POST /v1/orders/{id}/refund`, **empty body**, and `X-Idempotency-Key` = `refund.id`.
+- Repeating a create key gives `409 idempotency_key_already_used`. Treat it as "it may exist": look the order up by external reference before giving up.
+- Timeouts: 3 s to connect, 10 s to read. One retry, only for network errors, with the same key.
+- Use the official Java SDK (`com.mercadopago:sdk-java`) if its version covers these fields; otherwise a small `RestClient`. Decide in T-201 and write it in the PR.
+
+**To confirm in the sandbox, because the documentation does not say it** (T-201 reports each answer):
+1. The minimum `expiration_time`.
+2. The exact names of the cash and ATM types, from `GET /v1/payment_methods`.
+3. Whether an expired order sends a notification.
+4. Whether a payment can still be approved after the order expired.
+
+## Webhook
+
+`POST /api/v1/webhooks/mercado-pago`, event "Order (Mercado Pago)".
+
+1. Check `x-signature` (`ts=…,v1=…`): HMAC-SHA256 with the webhook secret over `id:{data.id from the query};request-id:{x-request-id};ts:{ts};`. Use the SDK's validator if available. Not valid: 401 and nothing is stored.
+2. Store the event for auditing, answer 200 quickly and process it. Mercado Pago waits 22 seconds and then retries for days.
+3. **Do not trust the body.** Take only the order id and ask for the order.
+4. An unknown order: answer 200 and log it.
+
+## Processing an order
+
+One method, `PaymentProcessor.process(providerOrderId)`, used by the webhook, the reconciliation job and the return page. It asks the provider first, outside the transaction, and then locks the payment row.
+
+| Order in Mercado Pago | Payment | Event |
+|---|---|---|
+| `created`, `action_required`, `processing` | stays `CREATED` | |
+| `processed` / `accredited` | `PAID` | `PaymentApproved` |
+| `failed`, `canceled` | `FAILED` | `PaymentRejected` |
+| `expired` | `EXPIRED` | `PaymentRejected` |
+| `refunded` | `REFUNDED` | |
+| `charged_back` | `CHARGED_BACK` | Email to the owners |
+| Anything else | No change | Warning in the log |
+
+Before accepting `PAID`, check that external reference, currency and amount match ours. If the amount does not, refund it with `AMOUNT_MISMATCH` and log an error.
+
+Correctness comes from the state of the payment under a lock, not from remembering which notifications arrived.
+
+## Reconciliation
+
+Notifications get lost. Every minute, ask about `CREATED` payments older than 2 minutes, with growing intervals (2, 5, 15, 60 min) and up to 24 hours. After that, `EXPIRED`.
+
+When the player returns from checkout, the page asks for the booking every 2 seconds for up to 60 seconds. If the payment is still open, `getBooking` triggers one check at most every 5 seconds, so the confirmation does not depend on the webhook.
+
+## Refunds
+
+1. The refund row is created in the same transaction as the reason for it.
+2. A job sends it: attempts after 0, 1, 5, 30 minutes, 2 and 12 hours. Then `FAILED`, an email to the club's owners and a visible notice in the panel.
+3. "Already refunded" from the provider counts as success.
+4. A payment has one refund at most (unique in the database).
+
+## Acceptance criteria
+
+- **AC-04-01** Given the same valid notification 5 times, also in parallel, then one confirmation and one email.
+- **AC-04-02** Given an invalid signature, then 401 and no change.
+- **AC-04-03** Given a body that says "processed" and an order that is `created` at the provider, then the booking is not confirmed.
+- **AC-04-04** Given the notification never arrives, then the job confirms the booking.
+- **AC-04-05** Given an approved payment of a different amount, then it is refunded and the booking is not confirmed.
+- **AC-04-06** Given the provider fails twice when refunding, then the third attempt succeeds with the same idempotency key.
+- **AC-04-07** Given notifications in the wrong order (`processed`, then `created`), then the payment stays `PAID`.
+- **AC-04-08** Given `prod` with the fake provider and the demo disabled, then the application does not start.
+- **AC-04-09** Card data, tokens and secrets never appear in logs. A test checks the masking.
+- **AC-04-10** The same contract test suite passes for the fake adapter and for Mercado Pago against WireMock.

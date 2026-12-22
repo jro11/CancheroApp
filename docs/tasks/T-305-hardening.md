@@ -1,0 +1,39 @@
+# T-305. Hardening and observability
+
+| | |
+|---|---|
+| Phase | 3 |
+| Specs | [11](../specs/11-delivery-and-quality.md) |
+| Depends on | T-109, T-208 |
+| Unblocks | T-401, T-402 |
+| Model | strong |
+| Size | M |
+| Branch | `task/T-305-hardening` |
+
+## Owns
+
+You may create and edit only these paths:
+
+- `backend/src/main/java/com/courtbooking/shared/**`
+- `backend/src/test/java/com/courtbooking/shared/**`
+- `infra/Caddyfile`
+
+## Do
+
+1. Limits, security headers, log masking, metrics, request size.
+2. Personal data removed from bookings older than 24 months.
+3. Go through the OWASP Top 10 and write what was checked in the PR.
+
+## Acceptance criteria
+
+Each one has a test with its id in the name.
+
+- **AC-11-05** A third live hold from the same email is rejected with `RATE_LIMITED`.
+
+## Verify
+
+Run it and paste the result in the pull request.
+
+- [ ] `cd backend && ./mvnw verify`
+- [ ] Check the deployed headers. Search the logs of a whole journey for emails, phones and tokens: there are none.
+- [ ] The *Definition of done* in `AGENTS.md`
