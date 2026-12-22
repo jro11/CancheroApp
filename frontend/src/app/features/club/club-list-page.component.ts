@@ -15,18 +15,17 @@ import { Sport } from '../../api/models/sport';
 import { isApiError } from '../../core/http/api-error';
 import { PlayerLayoutService } from '../../shared/layouts/player-layout/player-layout.service';
 import {
-  CourtPlanComponent,
+  CourtSceneComponent,
   EmptyStateComponent,
   ErrorStateComponent,
   MoneyPipe,
   PageHeroComponent,
   SkeletonComponent,
+  SPORT_ORDER,
   SportTabsComponent,
 } from '../../shared/ui';
 
 type ViewState = 'loading' | 'error' | 'empty' | 'success';
-
-const SPORT_ORDER: readonly Sport[] = ['PADEL', 'FOOTBALL_5', 'TENNIS'];
 
 @Component({
   selector: 'app-club-list-page',
@@ -36,12 +35,99 @@ const SPORT_ORDER: readonly Sport[] = ['PADEL', 'FOOTBALL_5', 'TENNIS'];
     MoneyPipe,
     PageHeroComponent,
     SportTabsComponent,
-    CourtPlanComponent,
+    CourtSceneComponent,
     SkeletonComponent,
     EmptyStateComponent,
     ErrorStateComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  styles: `
+    .club-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      align-items: stretch;
+      height: 100%;
+      width: 100%;
+      color: var(--color-surface);
+      text-decoration: none;
+      overflow: hidden;
+    }
+
+    .club-card-pic {
+      display: flex;
+      height: 272px;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .club-card-pane {
+      position: relative;
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    .club-card-pane + .club-card-pane {
+      border-left: 6px solid var(--color-surface);
+    }
+
+    .club-card-scene {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 388px;
+    }
+
+    .club-card-floor {
+      display: flex;
+      position: absolute;
+      inset: 271px 0 0;
+    }
+
+    .club-card-floor-pane {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .club-card-floor-pane[data-floor-sport='PADEL'] {
+      background-color: var(--color-court);
+    }
+
+    .club-card-floor-pane[data-floor-sport='FOOTBALL_5'] {
+      background-color: var(--color-art-turf-floor);
+    }
+
+    .club-card-floor-pane[data-floor-sport='TENNIS'] {
+      background-color: var(--color-clay);
+    }
+
+    .club-card-body {
+      position: relative;
+      flex: 1;
+      border-top: 6px solid var(--color-surface);
+      padding: 0.875rem 1rem 1.125rem;
+      min-height: 8.25rem;
+    }
+
+    .club-card-name {
+      margin: 0;
+      font-size: 2rem;
+      line-height: 0.92;
+      font-weight: 900;
+      font-stretch: 122%;
+      font-variation-settings: 'wdth' 122;
+      letter-spacing: -0.02em;
+      overflow-wrap: break-word;
+    }
+
+    .club-card-name--long {
+      font-size: 1.5625rem;
+      line-height: 0.96;
+    }
+  `,
   template: `
     <app-page-hero [title]="'club.list.heading' | transloco" />
 
@@ -55,7 +141,7 @@ const SPORT_ORDER: readonly Sport[] = ['PADEL', 'FOOTBALL_5', 'TENNIS'];
         />
       }
 
-      <div class="mt-6">
+      <div class="mt-5">
         @switch (state()) {
           @case ('loading') {
             <app-skeleton
@@ -88,39 +174,49 @@ const SPORT_ORDER: readonly Sport[] = ['PADEL', 'FOOTBALL_5', 'TENNIS'];
           }
 
           @case ('success') {
-            <ul class="grid grid-cols-[repeat(auto-fill,minmax(min(20rem,100%),1fr))] gap-x-6 gap-y-9">
+            <ul
+              class="grid grid-cols-[repeat(auto-fill,minmax(min(18.125rem,100%),1fr))] gap-[1.125rem]"
+            >
               @for (club of clubs(); track club.id) {
+                @let shownSports = displayedSports(club);
                 <li class="min-w-0">
-                  <a
-                    [routerLink]="['/c', club.slug]"
-                    class="group block text-ink no-underline"
-                  >
-                    @if (club.sports.length > 0) {
-                      <div class="flex gap-1" aria-hidden="true">
-                        @for (sport of club.sports; track sport) {
-                          <app-court-plan
+                  <a [routerLink]="['/c', club.slug]" class="club-card">
+                    <span class="club-card-pic" aria-hidden="true">
+                      @for (sport of shownSports; track sport) {
+                        <span class="club-card-pane">
+                          <app-court-scene
                             [sport]="sport"
-                            class="h-[10.625rem] flex-1"
+                            [panesCount]="shownSports.length"
+                            class="club-card-scene"
                           />
-                        }
-                      </div>
-                    }
+                        </span>
+                      }
+                    </span>
 
-                    <h2
-                      class="mt-3.5 mb-1 text-title text-ink transition-colors duration-[var(--motion-fast)] group-hover:text-court"
-                    >
-                      {{ club.name }}
-                    </h2>
+                    <span class="club-card-floor" aria-hidden="true">
+                      @for (sport of shownSports; track sport) {
+                        <span class="club-card-floor-pane" [attr.data-floor-sport]="sport"></span>
+                      }
+                    </span>
 
-                    <p class="text-body text-muted">
-                      {{ clubSummaryLine(club) }}
-                    </p>
+                    <div class="club-card-body">
+                      <h2
+                        class="club-card-name text-surface"
+                        [class.club-card-name--long]="club.name.length > 18"
+                      >
+                        {{ club.name }}
+                      </h2>
 
-                    @if (club.fromPriceCents !== null) {
-                      <p class="text-body font-bold text-ink">
-                        {{ 'club.list.fromPrice' | transloco: { price: (club.fromPriceCents | money) } }}
+                      <p class="mt-2 text-[0.9375rem] leading-5 font-[550] text-surface">
+                        {{ clubSummaryLine(club) }}
                       </p>
-                    }
+
+                      @if (club.fromPriceCents !== null) {
+                        <p class="mt-1.5 text-[0.9375rem] leading-5 font-extrabold text-surface">
+                          {{ 'club.list.fromPrice' | transloco: { price: (club.fromPriceCents | money) } }}
+                        </p>
+                      }
+                    </div>
                   </a>
                 </li>
               }
@@ -201,6 +297,15 @@ export class ClubListPageComponent implements OnInit {
       );
       this.state.set('error');
     }
+  }
+
+  protected displayedSports(club: ClubSummary): readonly Sport[] {
+    const ordered = SPORT_ORDER.filter((s) => club.sports.includes(s));
+    const active = this.selectedSport();
+    if (active && ordered.includes(active)) {
+      return [active];
+    }
+    return ordered.length > 0 ? ordered : ['PADEL'];
   }
 
   protected clubSummaryLine(club: ClubSummary): string {

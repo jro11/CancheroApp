@@ -93,7 +93,7 @@ describe('ClubListPageComponent', () => {
     httpMock.verify();
   });
 
-  it('AC-07-08: shows skeleton while loading, renders clubs as single links with CourtPlan, and switches language', async () => {
+  it('AC-07-08: shows skeleton while loading, renders clubs as single links with CourtScene, and switches language', async () => {
     const fixture = TestBed.createComponent(ClubListPageComponent);
     fixture.detectChanges();
 
@@ -119,7 +119,10 @@ describe('ClubListPageComponent', () => {
       '/c/club-demo',
       '/c/club-norte',
     ]);
-    expect(fixture.nativeElement.querySelectorAll('app-court-plan').length).toBe(4);
+    // 2 two-sport clubs render 4 side-by-side CourtScene panes
+    expect(fixture.nativeElement.querySelectorAll('app-court-scene').length).toBe(4);
+    expect(links[0].querySelectorAll('app-court-scene').length).toBe(2);
+    expect(links[1].querySelectorAll('app-court-scene').length).toBe(2);
 
     const locale = TestBed.inject(LocaleService);
     await locale.setLang('en', { persist: false, syncProfile: false });
@@ -132,11 +135,20 @@ describe('ClubListPageComponent', () => {
     expect(textEn).toContain('Slots from');
   });
 
-  it('filters clubs with SportTabs using the sport parameter of listClubs', async () => {
+  it('filters clubs with SportTabs, showing only the filtered sport court per club and supporting 3-sport clubs', async () => {
+    const threeSportClub: ClubSummary = {
+      id: '7b0e6c1e-6f0a-4c56-9a51-0d8f5a1c0003',
+      slug: 'club-total',
+      name: 'Club Deportivo Completo',
+      city: 'Córdoba',
+      sports: ['PADEL', 'FOOTBALL_5', 'TENNIS'],
+      fromPriceCents: 2_600_000,
+    };
+
     const fixture = TestBed.createComponent(ClubListPageComponent);
     fixture.detectChanges();
 
-    httpMock.expectOne('/api/v1/clubs').flush(SEEDED_CLUBS);
+    httpMock.expectOne('/api/v1/clubs').flush([...SEEDED_CLUBS, threeSportClub]);
     await settle(fixture);
 
     const tabs = Array.from(
@@ -149,16 +161,29 @@ describe('ClubListPageComponent', () => {
       'Tenis',
     ]);
 
+    // Under "Todos", the 3-sport club renders all 3 courts side by side
+    const allCards = Array.from(fixture.nativeElement.querySelectorAll('ul a')) as HTMLElement[];
+    expect(allCards[2].querySelectorAll('app-court-scene').length).toBe(3);
+
     tabs[2].click();
     fixture.detectChanges();
 
     const filteredReq = httpMock.expectOne('/api/v1/clubs?sport=FOOTBALL_5');
     expect(filteredReq.request.method).toBe('GET');
-    filteredReq.flush([SEEDED_CLUBS[0]]);
+    filteredReq.flush([SEEDED_CLUBS[0], threeSportClub]);
     await settle(fixture);
 
     expect(fixture.nativeElement.textContent).toContain('Club Demo');
     expect(fixture.nativeElement.textContent).not.toContain('Club Norte');
+
+    // Under "Fútbol 5", each matching club shows ONLY the football court
+    const filteredCards = Array.from(fixture.nativeElement.querySelectorAll('ul a')) as HTMLElement[];
+    expect(filteredCards.length).toBe(2);
+    for (const card of filteredCards) {
+      const scenes = card.querySelectorAll('app-court-scene');
+      expect(scenes.length).toBe(1);
+      expect(scenes[0].querySelector('image')?.getAttribute('href')).toBe('/art/court-football5.svg');
+    }
 
     tabs[0].click();
     fixture.detectChanges();
@@ -166,6 +191,7 @@ describe('ClubListPageComponent', () => {
     httpMock.expectOne('/api/v1/clubs').flush(SEEDED_CLUBS);
     await settle(fixture);
     expect(fixture.nativeElement.textContent).toContain('Club Norte');
+    expect(fixture.nativeElement.querySelectorAll('ul a')[0].querySelectorAll('app-court-scene').length).toBe(2);
   });
 
   it('AC-07-08: renders the empty state when the backend returns no clubs', async () => {

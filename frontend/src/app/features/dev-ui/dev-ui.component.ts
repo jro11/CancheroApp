@@ -194,7 +194,7 @@ const DEFAULT_SLOT_BY_SPORT: Record<Sport, string> = {
       <section class="border-b-[3px] border-ink py-8" aria-labelledby="sec-preview">
         <div class="flex items-baseline gap-3">
           <span class="text-hour text-muted">01</span>
-          <h2 id="sec-preview" class="text-title text-ink">
+          <h2 id="sec-preview" class="min-w-0 text-title text-ink">
             {{ 'dev-ui.sections.clubPreview' | transloco }}
           </h2>
         </div>
@@ -207,7 +207,9 @@ const DEFAULT_SLOT_BY_SPORT: Record<Sport, string> = {
             [name]="'dev-ui.preview.clubName' | transloco"
             [subtitle]="'dev-ui.preview.clubAddress' | transloco"
             [sport]="previewSport()"
+            [sports]="allSports"
             [headingLevel]="2"
+            (sportSelected)="onPreviewSportChange($event)"
           />
 
           <div class="flex min-w-0 flex-col bg-surface">
@@ -277,7 +279,7 @@ const DEFAULT_SLOT_BY_SPORT: Record<Sport, string> = {
       <section class="border-b border-line py-8" aria-labelledby="sec-plans">
         <div class="flex items-baseline gap-3">
           <span class="text-hour text-muted">02</span>
-          <h2 id="sec-plans" class="text-title text-ink">
+          <h2 id="sec-plans" class="min-w-0 text-title text-ink">
             {{ 'dev-ui.sections.courtPlans' | transloco }}
           </h2>
         </div>
@@ -306,7 +308,7 @@ const DEFAULT_SLOT_BY_SPORT: Record<Sport, string> = {
       <section class="border-b border-line py-8" aria-labelledby="sec-tokens">
         <div class="flex items-baseline gap-3">
           <span class="text-hour text-muted">03</span>
-          <h2 id="sec-tokens" class="text-title text-ink">
+          <h2 id="sec-tokens" class="min-w-0 text-title text-ink">
             {{ 'dev-ui.sections.tokens' | transloco }}
           </h2>
         </div>
@@ -394,7 +396,7 @@ const DEFAULT_SLOT_BY_SPORT: Record<Sport, string> = {
       <section class="border-b border-line py-8" aria-labelledby="sec-buttons">
         <div class="flex items-baseline gap-3">
           <span class="text-hour text-muted">04</span>
-          <h2 id="sec-buttons" class="text-title text-ink">
+          <h2 id="sec-buttons" class="min-w-0 text-title text-ink">
             {{ 'dev-ui.sections.buttons' | transloco }}
           </h2>
         </div>
@@ -425,7 +427,7 @@ const DEFAULT_SLOT_BY_SPORT: Record<Sport, string> = {
       <section class="border-b border-line py-8" aria-labelledby="sec-fields">
         <div class="flex items-baseline gap-3">
           <span class="text-hour text-muted">05</span>
-          <h2 id="sec-fields" class="text-title text-ink">
+          <h2 id="sec-fields" class="min-w-0 text-title text-ink">
             {{ 'dev-ui.sections.fields' | transloco }}
           </h2>
         </div>
@@ -480,7 +482,7 @@ const DEFAULT_SLOT_BY_SPORT: Record<Sport, string> = {
       <section class="border-b border-line py-8" aria-labelledby="sec-status">
         <div class="flex items-baseline gap-3">
           <span class="text-hour text-muted">06</span>
-          <h2 id="sec-status" class="text-title text-ink">
+          <h2 id="sec-status" class="min-w-0 text-title text-ink">
             {{ 'dev-ui.sections.status' | transloco }}
           </h2>
         </div>
@@ -546,7 +548,7 @@ const DEFAULT_SLOT_BY_SPORT: Record<Sport, string> = {
       <section class="border-b border-line py-8" aria-labelledby="sec-overlays">
         <div class="flex items-baseline gap-3">
           <span class="text-hour text-muted">07</span>
-          <h2 id="sec-overlays" class="text-title text-ink">
+          <h2 id="sec-overlays" class="min-w-0 text-title text-ink">
             {{ 'dev-ui.sections.overlays' | transloco }}
           </h2>
         </div>
@@ -637,7 +639,7 @@ const DEFAULT_SLOT_BY_SPORT: Record<Sport, string> = {
       <section class="border-b border-line py-8" aria-labelledby="sec-states">
         <div class="flex items-baseline gap-3">
           <span class="text-hour text-muted">08</span>
-          <h2 id="sec-states" class="text-title text-ink">
+          <h2 id="sec-states" class="min-w-0 text-title text-ink">
             {{ 'dev-ui.sections.states' | transloco }}
           </h2>
         </div>
@@ -684,7 +686,7 @@ const DEFAULT_SLOT_BY_SPORT: Record<Sport, string> = {
       <section class="py-8" aria-labelledby="sec-table">
         <div class="flex items-baseline gap-3">
           <span class="text-hour text-muted">09</span>
-          <h2 id="sec-table" class="text-title text-ink">
+          <h2 id="sec-table" class="min-w-0 text-title text-ink">
             {{ 'dev-ui.sections.table' | transloco }}
           </h2>
         </div>
