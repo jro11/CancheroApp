@@ -64,6 +64,7 @@ Do not read every document. Your task lists what you need.
 - Backend: JUnit 5. Anything touching the database runs on real PostgreSQL through Testcontainers, never H2.
 - Frontend: Vitest for logic and components, Playwright for journeys.
 - No `Thread.sleep` or fixed waits. Control time with the `Clock`, or wait for a condition.
+- While working, run the tests for what you changed. Run the full suite once at the end. Do not re-run passing tests, unless your task asks for repeated runs (concurrency, payments, end-to-end).
 
 ## Commands
 
