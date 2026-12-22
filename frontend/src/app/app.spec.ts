@@ -1,5 +1,6 @@
 import { Injectable } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { provideTransloco, Translation, TranslocoLoader } from '@jsverse/transloco';
 import { Observable, of } from 'rxjs';
 import { ApiConfiguration } from './api/api-configuration';
@@ -33,6 +34,7 @@ describe('App', () => {
     await TestBed.configureTestingModule({
       imports: [App],
       providers: [
+        provideRouter([]),
         provideTransloco({
           config: {
             availableLangs: ['es', 'en'],
@@ -45,11 +47,12 @@ describe('App', () => {
     }).compileComponents();
   });
 
-  it('should create the app and render translated product name', async () => {
+  it('should create the app shell with router outlet and toast container', async () => {
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('h1')?.textContent).toContain('Canchero');
+    expect(compiled.querySelector('router-outlet')).not.toBeNull();
+    expect(compiled.querySelector('app-toast-container')).not.toBeNull();
   });
 
   it('AC-11-02: generated OpenAPI models and operations compile with expected contract fields', () => {
