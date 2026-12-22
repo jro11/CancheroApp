@@ -1,7 +1,20 @@
 {
   "list": {
     "title": "Clubs",
-    "heading": "Available clubs"
+    "heading": "Available clubs",
+    "subtitle": "Choose a club to see available time slots.",
+    "loading": "Loading clubs",
+    "emptyTitle": "No clubs available yet",
+    "emptyDescription": "Once a club opens its schedule, it will appear here.",
+    "errorTitle": "We couldn't load the clubs",
+    "errorDescription": "There was a problem loading the clubs. Try again.",
+    "fromPrice": "From",
+    "viewTimes": "View time slots"
+  },
+  "sports": {
+    "PADEL": "Padel",
+    "FOOTBALL_5": "5-a-side football",
+    "TENNIS": "Tennis"
   },
   "detail": {
     "title": "Club schedule",

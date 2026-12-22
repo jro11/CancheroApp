@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { provideTranslocoScope } from '@jsverse/transloco';
 import { PlaceholderPageComponent } from '../../shared/ui/placeholder-page/placeholder-page.component';
+import { ClubListPageComponent } from './club-list-page.component';
 
 export const CLUB_ROUTES: Routes = [
   {
@@ -10,8 +11,7 @@ export const CLUB_ROUTES: Routes = [
       {
         path: 'clubes',
         title: 'club:list.title',
-        component: PlaceholderPageComponent,
-        data: { headingKey: 'club.list.heading' },
+        component: ClubListPageComponent,
       },
       {
         path: 'c/:slug',
