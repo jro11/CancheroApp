@@ -8,7 +8,7 @@
 | Unblocks | T-208 |
 | Model | strong |
 | Size | M |
-| Branch | `task/T-201-mercado-pago` |
+| Branch | `feature/T-201-mercado-pago` |
 
 ## Owns
 

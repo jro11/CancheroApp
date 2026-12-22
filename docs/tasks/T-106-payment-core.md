@@ -8,7 +8,7 @@
 | Unblocks | T-108 |
 | Model | strong |
 | Size | L |
-| Branch | `task/T-106-payment-core` |
+| Branch | `feature/T-106-payment-core` |
 
 ## Owns
 

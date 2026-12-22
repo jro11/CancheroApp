@@ -8,7 +8,7 @@
 | Unblocks | T-403 |
 | Model | strong |
 | Size | M |
-| Branch | `task/T-401-frontend-audit` |
+| Branch | `feature/T-401-frontend-audit` |
 
 ## Owns
 

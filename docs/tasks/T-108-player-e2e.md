@@ -8,7 +8,7 @@
 | Unblocks | T-201, T-202, T-203, T-204, T-205 |
 | Model | strong |
 | Size | M |
-| Branch | `task/T-108-player-e2e` |
+| Branch | `feature/T-108-player-e2e` |
 
 ## Owns
 

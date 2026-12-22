@@ -8,7 +8,7 @@
 | Unblocks | T-208 |
 | Model | standard |
 | Size | M |
-| Branch | `task/T-202-notifications` |
+| Branch | `feature/T-202-notifications` |
 
 ## Owns
 

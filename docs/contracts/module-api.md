@@ -4,6 +4,8 @@ What each module offers the others. T-002 creates these types with minimal imple
 
 All types live in the root package of their module. The rest goes in `internal`.
 
+**Enums.** `ErrorCode`, `Sport`, `BookingKind`, `BookingStatus`, `PaymentStatus` and `RefundStatus` are the ones generated from `openapi.yaml` (`com.courtbooking.api.model`); do not declare them again. Every module may use the generated package. `ClubRole` is declared in `identity`, because its order has a meaning.
+
 ## shared
 
 ```java
@@ -14,7 +16,12 @@ public class ApiException extends RuntimeException {                  // → pro
     public ApiException(ErrorCode code, List<SlotRef> conflicts) { … }
 }
 
-public interface AuditLog {
+public record SlotRef(UUID courtId, Instant startsAt, Instant endsAt) {}
+
+// Authentication.getName() is the id of the user, as text. Empty for guests and for jobs.
+public interface SignedInUser { Optional<UUID> id(); }
+
+public interface AuditLog {                                           // the actor is SignedInUser
     void record(UUID clubId, String action, String entityType, UUID entityId, Map<String, ?> data);
 }
 
@@ -62,6 +69,10 @@ public record EmailVerified(UUID userId, String email) {}             // event
 public record ClubInfo(UUID id, String slug, String name, String address, String city, String phone,
                        ZoneId zone, String currency, Policy policy, boolean active) {}
 
+public record Policy(int depositPercent, int holdMinutes, int cancellationDeadlineHours,
+                     int guestBookingWindowDays, int memberBookingWindowDays,
+                     boolean loyaltyEnabled, int loyaltyMinCompleted, int loyaltyDepositPercent) {}
+
 public record CourtInfo(UUID id, UUID clubId, String name, Sport sport, boolean indoor,
                         int slotMinutes, boolean active, int displayOrder) {}
 
@@ -95,6 +106,8 @@ public interface Payments {
 public record NewPayment(UUID bookingId, UUID clubId, long amountCents, String currency) {}
 public record CheckoutDetails(String title, String payerEmail, Duration expiresIn, String bookingReference) {}
 public record Checkout(String providerOrderId, String url) {}
+public enum RefundReason { CUSTOMER_CANCELLED, CLUB_CANCELLED, LATE_PAYMENT, AMOUNT_MISMATCH }
+public record RefundView(RefundStatus status, long amountCents, Optional<Instant> completedAt) {}
 public record PaymentView(PaymentStatus status, long amountCents, String checkoutUrl, Optional<RefundView> refund) {}
 
 // events
@@ -114,6 +127,14 @@ public interface BookingReader {
     BookingView get(UUID bookingId);
     String manageLink(UUID bookingId);
 }
+
+public enum CancelledBy { CUSTOMER, CLUB }
+
+public record BookingView(UUID id, String reference, UUID clubId, UUID courtId, Optional<UUID> userId,
+                          BookingKind kind, BookingStatus status, Instant startsAt, Instant endsAt,
+                          @Nullable String customerName, @Nullable String customerEmail, @Nullable String customerPhone,
+                          Locale locale, long priceCents, long depositCents, Instant refundableUntil,
+                          Optional<CancelledBy> cancelledBy) {}
 
 public record PlayerTerms(int windowDays, int depositPercent) {}      // calculated by booking, spec 09
 

@@ -8,7 +8,7 @@
 | Unblocks | nothing |
 | Model | strong |
 | Size | S |
-| Branch | `task/T-403-presentation` |
+| Branch | `feature/T-403-presentation` |
 
 ## Owns
 

@@ -8,7 +8,7 @@
 | Unblocks | T-401, T-402 |
 | Model | standard |
 | Size | M |
-| Branch | `task/T-301-benefits-backend` |
+| Branch | `feature/T-301-benefits-backend` |
 
 ## Owns
 

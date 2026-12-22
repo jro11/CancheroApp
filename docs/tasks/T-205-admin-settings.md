@@ -8,7 +8,7 @@
 | Unblocks | T-208 |
 | Model | standard |
 | Size | M |
-| Branch | `task/T-205-admin-settings` |
+| Branch | `feature/T-205-admin-settings` |
 
 ## Owns
 

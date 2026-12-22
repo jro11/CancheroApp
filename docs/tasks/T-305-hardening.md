@@ -8,7 +8,7 @@
 | Unblocks | T-401, T-402 |
 | Model | strong |
 | Size | M |
-| Branch | `task/T-305-hardening` |
+| Branch | `feature/T-305-hardening` |
 
 ## Owns
 

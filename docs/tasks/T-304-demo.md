@@ -8,7 +8,7 @@
 | Unblocks | T-401, T-402 |
 | Model | standard |
 | Size | M |
-| Branch | `task/T-304-demo` |
+| Branch | `feature/T-304-demo` |
 
 ## Owns
 

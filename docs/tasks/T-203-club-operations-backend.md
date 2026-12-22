@@ -8,7 +8,7 @@
 | Unblocks | T-206, T-207 |
 | Model | strong |
 | Size | M |
-| Branch | `task/T-203-club-operations-backend` |
+| Branch | `feature/T-203-club-operations-backend` |
 
 ## Owns
 

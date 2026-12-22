@@ -8,7 +8,7 @@
 | Unblocks | T-104 |
 | Model | standard |
 | Size | M |
-| Branch | `task/T-103-club-backend` |
+| Branch | `feature/T-103-club-backend` |
 
 ## Owns
 

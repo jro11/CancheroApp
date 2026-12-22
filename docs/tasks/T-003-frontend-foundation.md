@@ -8,7 +8,7 @@
 | Unblocks | T-004 |
 | Model | strong |
 | Size | L |
-| Branch | `task/T-003-frontend-foundation` |
+| Branch | `feature/T-003-frontend-foundation` |
 
 ## Owns
 
