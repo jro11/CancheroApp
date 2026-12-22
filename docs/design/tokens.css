@@ -1,0 +1,28 @@
+/* Values of docs/04-design-system.md. The project's styles/tokens.css has them with its own prefix: --color-court, not --court. */
+:root {
+  --bg: #f3f6fb;
+  --surface: #ffffff;
+  --ink: #0a1f44;
+  --muted: #4b5d7e;
+  --line: #d3dcea;
+  --control: #71829f;
+  --court: #0b57c2;
+  --court-strong: #0a3b86;
+  --ball: #d9ea2f;
+  --taken: #e8eef7;
+  --turf: #1c7048;
+  --turf-strong: #12502f;
+  --clay: #a8482a;
+  --clay-strong: #7c3119;
+  --warn: #855300;
+  --held: #fff1d6;
+  --danger: #b3261e;
+
+  /* Only inside drawings. Never for text, buttons or backgrounds of the interface. */
+  --art-sky: #8cc4f2;
+  --art-hill: #5a9fdd;
+  --art-glass: #c9e6fb;
+  --art-floor: #1467dd;
+  --art-floor-light: #1a72ea;
+  --art-ball-shade: #aebd12;
+}

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="es">
+<!-- Visual reference, not production code. The behavior is in docs/specs/07-player-web.md. -->
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..900&display=swap"><link rel="stylesheet" href="reference.css"><title>Reference: club page</title></head>
+<body class="club">
+<section class="hero"><img src="court-header.svg" alt=""><header class="top"><a class="brand" href="clubs-list.html">Canchero</a><div class="lang"><button aria-pressed="true">ES</button><button aria-pressed="false">EN</button></div></header>
+<div><h1>Club Demo</h1><p>Av. 24 de Septiembre 1500, Córdoba</p></div></section>
+<main>
+<div class="pick"><div class="days" id="days"></div><div class="tabs" id="sports"></div></div>
+<div class="hours" id="hours"></div>
+<div class="bar"><div><strong id="title"></strong><span id="detail"></span></div><button class="main-action">Reservar</button></div>
+</main>
+<script>
+const DAYS = [['Hoy', 'domingo 10'], ['Lun', 'lunes 11'], ['Mar', 'martes 12'], ['Mié', 'miércoles 13'], ['Jue', 'jueves 14'], ['Vie', 'viernes 15'], ['Sáb', 'sábado 16']];
+// F free, T taken, H held
+const SPORTS = {
+  'Pádel': { courts: ['Cancha 1', 'Cancha 2'], start: '19:30/0', rows: [['16:30', 24000, 'FF'], ['18:00', 32000, 'TF'], ['19:30', 32000, 'FH'], ['21:00', 32000, 'FT'], ['22:30', 32000, 'FF']] },
+  'Fútbol 5': { courts: ['Cancha 3'], start: '19:00/0', rows: [['18:00', 45000, 'T'], ['19:00', 45000, 'F'], ['20:00', 45000, 'T'], ['21:00', 45000, 'H'], ['22:00', 45000, 'F']] },
+};
+let day = 0, sport = 'Pádel', chosen = '19:30/0';
+const money = (n) => '$\u00a0' + n.toLocaleString('es-AR');
+const el = (id) => document.getElementById(id);
+function draw() {
+  el('days').innerHTML = DAYS.map(([n, d], i) => `<button data-day="${i}" aria-pressed="${i === day}"><small>${n}</small>${d.split(' ')[1]}</button>`).join('');
+  el('sports').innerHTML = Object.keys(SPORTS).map((s) => `<button data-sport="${s}" aria-pressed="${s === sport}">${s}</button>`).join('');
+  const { courts, rows } = SPORTS[sport];
+  el('hours').innerHTML = rows.map(([time, price, states]) => `<div class="row"><time>${time}</time><div class="courts">${courts.map((c, i) => {
+    const key = time + '/' + i;
+    if (states[i] !== 'F') return `<div class="slot">${c}<b>${states[i] === 'H' ? 'Reservándose' : 'Ocupado'}</b></div>`;
+    if (key === chosen) { el('title').textContent = `${c}, ${DAYS[day][1]}, ${time}`; el('detail').textContent = `Seña ${money(price * .3)}. El resto, ${money(price * .7)}, en el club.`; }
+    return `<button class="slot" data-slot="${key}" aria-pressed="${key === chosen}">${c}<b>${money(price)}</b></button>`;
+  }).join('')}</div></div>`).join('');
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.day) day = +b.dataset.day;
+  if (b.dataset.sport) { sport = b.dataset.sport; chosen = SPORTS[sport].start; }
+  if (b.dataset.slot) chosen = b.dataset.slot;
+  draw();
+});
+draw();
+</script>
+</body></html>

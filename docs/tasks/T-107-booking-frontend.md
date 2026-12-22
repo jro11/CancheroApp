@@ -4,7 +4,7 @@
 |---|---|
 | Phase | 1 |
 | Specs | [07](../specs/07-player-web.md) |
-| Depends on | T-004 |
+| Depends on | T-005 |
 | Unblocks | T-108 |
 | Model | strong |
 | Size | L |
