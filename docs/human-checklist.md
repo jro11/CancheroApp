@@ -9,6 +9,8 @@
 
 ## Before phase 1 ends
 
+The owner decided on 2026-12-22 to get the VM and the domain once the MVP works. Until then, T-109 is proved with Docker on the local machine, and nothing is deployed.
+
 - [ ] A VM for the demo (2 cores and 4 GB are enough) and SSH access. Oracle Always Free and Azure for Students were the free options found in December 2026; check their conditions again.
 - [ ] A domain with two subdomains, `demo.` and the main one.
 - [x] Confirm the player benefits of spec 09. Accepted on 2026-12-22.
