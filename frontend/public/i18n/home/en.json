@@ -32,8 +32,10 @@
       "useBody": "We use your data only to manage bookings, send confirmations, cancellation links, slot alerts, and operational notices from the club you chose.",
       "sharingTitle": "3. Who we share it with",
       "sharingBody": "We share each booking's details with the corresponding club so they can manage their schedule and welcome you, and with the payment provider to process deposits and refunds.",
-      "rightsTitle": "4. Your rights and account deletion",
-      "rightsBody": "You can request access, correction, or deletion of your data or account by emailing the service operator (privacidad@example.com) from your registered address. We will confirm your request and delete or anonymize data that does not need to be retained by law."
+      "retentionTitle": "4. How long we keep it",
+      "retentionBody": "Bookings older than 24 months have their personal data (name, email, and phone number) removed and are kept only in anonymized form for statistics.",
+      "rightsTitle": "5. Your rights and account deletion (Ley 25.326)",
+      "rightsBody": "Under Argentina's Personal Data Protection Law (Ley 25.326), you can request access, correction, or deletion of your data or account by emailing the service operator (privacidad@example.com) from your registered address. We will confirm your request and delete or anonymize data that does not need to be retained by law."
     }
   },
   "terms": {

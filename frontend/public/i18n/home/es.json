@@ -32,8 +32,10 @@
       "useBody": "Usamos tus datos únicamente para gestionar reservas, enviar confirmaciones, enlaces de cancelación, avisos de horarios disponibles y comunicaciones operativas del club que elegiste.",
       "sharingTitle": "3. Con quién se comparten",
       "sharingBody": "Compartimos los datos de cada reserva con el club correspondiente para que pueda administrar su agenda y atenderte al llegar, y con el proveedor de pagos para acreditar señas o devoluciones.",
-      "rightsTitle": "4. Derechos y eliminación de cuenta",
-      "rightsBody": "Podés pedir acceso, rectificación o eliminación de tus datos o de tu cuenta escribiendo por email al responsable del servicio (privacidad@example.com) desde la dirección registrada. Vamos a confirmar el pedido y eliminar o anonimizar los datos que no deban conservarse por obligación legal o contable."
+      "retentionTitle": "4. Cuánto tiempo los conservamos",
+      "retentionBody": "Las reservas con más de 24 meses pierden sus datos personales (nombre, email y teléfono) y se conservan únicamente de forma anónima para estadísticas.",
+      "rightsTitle": "5. Tus derechos y eliminación de cuenta (Ley 25.326)",
+      "rightsBody": "De acuerdo con la Ley 25.326 de Protección de Datos Personales, podés pedir acceso, rectificación o eliminación de tus datos o de tu cuenta escribiendo por email al responsable del servicio (privacidad@example.com) desde la dirección registrada. Vamos a confirmar el pedido y eliminar o anonimizar los datos que no deban conservarse por obligación legal o contable."
     }
   },
   "terms": {

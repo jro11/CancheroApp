@@ -209,14 +209,35 @@ describe('Home, regret, and legal pages', () => {
 
       expect(fixture.nativeElement.textContent).toContain('Si los datos coinciden con una reserva');
     });
+
+    it('treats whitespace-only booking reference as empty and sends no request', async () => {
+      const fixture = TestBed.createComponent(RegretPageComponent);
+      fixture.detectChanges();
+
+      const refInput = fixture.nativeElement.querySelector('input[type="text"]') as HTMLInputElement;
+      const emailInput = fixture.nativeElement.querySelector('input[type="email"]') as HTMLInputElement;
+      const formEl = fixture.nativeElement.querySelector('form') as HTMLFormElement;
+
+      setInputValue(refInput, '     ');
+      setInputValue(emailInput, 'player@example.com');
+      fixture.detectChanges();
+
+      formEl.dispatchEvent(new Event('submit'));
+      await settle(fixture);
+
+      httpMock.expectNone('/api/v1/booking-links');
+      expect(fixture.nativeElement.textContent).toContain(homeEs.regret.validation.referenceRequired);
+    });
   });
 
   describe('Legal pages', () => {
-    it('renders PrivacyPageComponent and TermsPageComponent in both languages', async () => {
+    it('renders PrivacyPageComponent (including 24-month retention and Ley 25.326) and TermsPageComponent in both languages', async () => {
       const privacyFixture = TestBed.createComponent(PrivacyPageComponent);
       privacyFixture.detectChanges();
       expect(privacyFixture.nativeElement.textContent).toContain(homeEs.privacy.heading);
       expect(privacyFixture.nativeElement.textContent).toContain(homeEs.privacy.draftNotice);
+      expect(privacyFixture.nativeElement.textContent).toContain('24 meses');
+      expect(privacyFixture.nativeElement.textContent).toContain('Ley 25.326');
 
       const termsFixture = TestBed.createComponent(TermsPageComponent);
       termsFixture.detectChanges();
@@ -228,6 +249,8 @@ describe('Home, regret, and legal pages', () => {
       await settle(termsFixture);
 
       expect(privacyFixture.nativeElement.textContent).toContain(homeEn.privacy.heading);
+      expect(privacyFixture.nativeElement.textContent).toContain('24 months');
+      expect(privacyFixture.nativeElement.textContent).toContain('Ley 25.326');
       expect(termsFixture.nativeElement.textContent).toContain(homeEn.terms.heading);
     });
   });

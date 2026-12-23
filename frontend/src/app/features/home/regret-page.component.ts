@@ -6,6 +6,7 @@ import {
   FormRoot,
   maxLength,
   required,
+  validate,
 } from '@angular/forms/signals';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
@@ -139,6 +140,12 @@ export class RegretPageComponent {
     this.model,
     (path) => {
       required(path.reference);
+      validate(path.reference, ({ value }) => {
+        if (value().trim().length === 0) {
+          return { kind: 'required' };
+        }
+        return undefined;
+      });
       maxLength(path.reference, MAX_REFERENCE_LENGTH);
       required(path.email);
       emailRule(path.email);

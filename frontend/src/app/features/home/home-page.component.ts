@@ -141,10 +141,12 @@ type ViewState = 'loading' | 'error' | 'empty' | 'success';
 
     <section class="court-container pt-8 pb-10">
       <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2 border-b-[3px] border-ink pb-3">
-        <h2 class="text-title text-ink">{{ 'home.clubsSectionTitle' | transloco }}</h2>
+        <h2 class="min-w-0 max-w-full break-words text-title text-ink">
+          {{ 'home.clubsSectionTitle' | transloco }}
+        </h2>
         <a
           routerLink="/clubes"
-          class="text-body font-bold text-court underline decoration-2 underline-offset-4 hover:text-court-strong"
+          class="max-w-full break-words text-body font-bold text-court underline decoration-2 underline-offset-4 hover:text-court-strong"
         >
           {{ 'home.seeAllClubs' | transloco }}
         </a>
@@ -238,7 +240,7 @@ type ViewState = 'loading' | 'error' | 'empty' | 'success';
 
         <a
           routerLink="/arrepentimiento"
-          class="inline-flex min-h-[2.75rem] items-center justify-center border-2 border-ink bg-surface px-5 py-2.5 text-body font-bold text-ink no-underline transition-colors duration-[var(--motion-fast)] hover:bg-taken"
+          class="inline-flex min-h-[2.75rem] max-w-full items-center justify-center border-2 border-ink bg-surface px-5 py-2.5 text-center text-body font-bold break-words text-ink no-underline transition-colors duration-[var(--motion-fast)] hover:bg-taken"
         >
           {{ 'home.regretBannerLink' | transloco }}
         </a>

@@ -46,6 +46,15 @@ import { TranslocoPipe } from '@jsverse/transloco';
 
           <section>
             <h2 class="text-lead text-ink">
+              {{ 'home.privacy.sections.retentionTitle' | transloco }}
+            </h2>
+            <p class="mt-2 text-body text-ink">
+              {{ 'home.privacy.sections.retentionBody' | transloco }}
+            </p>
+          </section>
+
+          <section>
+            <h2 class="text-lead text-ink">
               {{ 'home.privacy.sections.rightsTitle' | transloco }}
             </h2>
             <p class="mt-2 text-body text-ink">
