@@ -14,13 +14,17 @@ describe('auth.utils', () => {
       expect(sanitizeReturnUrl('/mi-cuenta')).toBe('/mi-cuenta');
     });
 
-    it('rejects open-redirect and unsafe URLs', () => {
-      expect(sanitizeReturnUrl('//evil.com')).toBe('/');
-      expect(sanitizeReturnUrl('//evil.com/path')).toBe('/');
-      expect(sanitizeReturnUrl('/\\evil.com')).toBe('/');
+    it('rejects open-redirect, encoded, and unsafe URLs', () => {
+      expect(sanitizeReturnUrl('//evil.example')).toBe('/');
+      expect(sanitizeReturnUrl('//evil.example/path')).toBe('/');
+      expect(sanitizeReturnUrl('/\\evil.example')).toBe('/');
       expect(sanitizeReturnUrl('/path\\evil')).toBe('/');
-      expect(sanitizeReturnUrl('https://evil.com')).toBe('/');
-      expect(sanitizeReturnUrl('http://evil.com/clubes')).toBe('/');
+      expect(sanitizeReturnUrl('https://evil.example')).toBe('/');
+      expect(sanitizeReturnUrl('http://evil.example/clubes')).toBe('/');
+      expect(sanitizeReturnUrl('%2F%2Fevil.example')).toBe('/');
+      expect(sanitizeReturnUrl('/%2f/evil.example')).toBe('/');
+      expect(sanitizeReturnUrl('/%5cevil.example')).toBe('/');
+      expect(sanitizeReturnUrl('https%3A%2F%2Fevil.example')).toBe('/');
       expect(sanitizeReturnUrl('javascript:alert(1)')).toBe('/');
       expect(sanitizeReturnUrl('javascript://comment%0aalert(1)')).toBe('/');
       expect(sanitizeReturnUrl('data:text/html,<script>alert(1)</script>')).toBe('/');
@@ -49,6 +53,12 @@ describe('auth.utils', () => {
       expect(isPasswordWithinBcryptLimit('ñ'.repeat(36))).toBe(true);
       expect(utf8ByteLength('ñ'.repeat(37))).toBe(74);
       expect(isPasswordWithinBcryptLimit('ñ'.repeat(37))).toBe(false);
+
+      // '🎾' is 4 bytes in UTF-8: 18 * 4 = 72 bytes (allowed), 19 * 4 = 76 bytes (rejected)
+      expect(utf8ByteLength('🎾'.repeat(18))).toBe(72);
+      expect(isPasswordWithinBcryptLimit('🎾'.repeat(18))).toBe(true);
+      expect(utf8ByteLength('🎾'.repeat(19))).toBe(76);
+      expect(isPasswordWithinBcryptLimit('🎾'.repeat(19))).toBe(false);
     });
   });
 });

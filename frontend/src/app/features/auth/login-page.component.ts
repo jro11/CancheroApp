@@ -75,13 +75,6 @@ import {
             [required]="true"
             [error]="passwordError()"
           >
-            <a
-              field-label-extra
-              routerLink="/recuperar-clave"
-              class="text-small font-semibold text-court underline decoration-2 underline-offset-4 hover:text-court-strong"
-            >
-              {{ 'auth.login.forgotLink' | transloco }}
-            </a>
             <input
               appInput
               type="password"
@@ -98,6 +91,15 @@ import {
           >
             {{ (submitting() ? 'auth.login.submitting' : 'auth.login.submit') | transloco }}
           </app-button>
+
+          <p class="text-small">
+            <a
+              routerLink="/recuperar-clave"
+              class="font-semibold text-court underline decoration-2 underline-offset-4 hover:text-court-strong"
+            >
+              {{ 'auth.login.forgotLink' | transloco }}
+            </a>
+          </p>
         </form>
 
         <div class="mt-8 border-t-[3px] border-ink pt-5 text-body text-muted">

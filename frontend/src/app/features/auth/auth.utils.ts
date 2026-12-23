@@ -41,6 +41,21 @@ export function sanitizeReturnUrl(raw: string | null | undefined): string {
     return '/';
   }
 
+  let decoded: string;
+  try {
+    decoded = decodeURIComponent(trimmed);
+  } catch {
+    return '/';
+  }
+  if (
+    decoded.startsWith('//') ||
+    decoded.startsWith('/\\') ||
+    decoded.includes('\\') ||
+    hasControlChar(decoded)
+  ) {
+    return '/';
+  }
+
   try {
     const parsed = new URL(trimmed, SAFE_ORIGIN);
     if (parsed.origin !== SAFE_ORIGIN) {
