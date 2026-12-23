@@ -15,14 +15,14 @@ class StubTranslocoLoader implements TranslocoLoader {
     if (lang === 'en') {
       return of({
         app: {
-          name: 'Canchero',
+          name: 'Doble Pared',
           tagline: 'Book your court in a minute.',
         },
       });
     }
     return of({
       app: {
-        name: 'Canchero',
+        name: 'Doble Pared',
         tagline: 'Reservá tu cancha en un minuto.',
       },
     });

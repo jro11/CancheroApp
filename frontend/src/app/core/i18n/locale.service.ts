@@ -10,7 +10,7 @@ import { Session } from '../../api/models/session';
 
 export type AppLang = Locale;
 
-const STORAGE_KEY = 'canchero.lang';
+const STORAGE_KEY = 'doblepared.lang';
 const SUPPORTED_LANGS: readonly AppLang[] = ['es', 'en'];
 
 @Injectable({ providedIn: 'root' })

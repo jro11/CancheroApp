@@ -1,3 +1,7 @@
+# A worktree sets its own COMPOSE_PROJECT_NAME in .env (scripts/worktree-setup.sh),
+# so it never shares containers or data with another one.
+name: doblepared
+
 services:
   postgres:
     image: postgres:18.7-alpine

@@ -9,6 +9,6 @@ app:
   base-url: http://localhost:4200
   manage-token-secret: test-only-secret-0123456789-abcdefghij
   mail:
-    from: no-reply@canchero.test
+    from: no-reply@doblepared.test
   payments:
     provider: fake

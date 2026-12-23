@@ -1,5 +1,9 @@
 # 00. Vision and scope
 
+## Name
+
+The product is called **Doble Pared** and its domain is `doblepared.com.ar`. In padel, a *doble pared* is a shot where the ball bounces off two walls.
+
 ## Problem
 
 Small padel and 5-a-side clubs take bookings over WhatsApp. Someone has to answer every message, two people end up with the same court, and players book and do not show up because it costs them nothing.

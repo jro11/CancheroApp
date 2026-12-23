@@ -68,14 +68,14 @@ describe('LocaleService & TranslatedTitleStrategy', () => {
     await router.navigateByUrl('/clubes');
 
     expect(doc.documentElement.lang).toBe('es');
-    expect(localStorage.getItem('canchero.lang')).toBe('es');
-    expect(title.getTitle()).toBe('Clubes · Canchero');
+    expect(localStorage.getItem('doblepared.lang')).toBe('es');
+    expect(title.getTitle()).toBe('Clubes · Doble Pared');
 
     await locale.setLang('en', { persist: true, syncProfile: false });
 
     expect(doc.documentElement.lang).toBe('en');
-    expect(localStorage.getItem('canchero.lang')).toBe('en');
-    expect(title.getTitle()).toBe('Clubs · Canchero');
+    expect(localStorage.getItem('doblepared.lang')).toBe('en');
+    expect(title.getTitle()).toBe('Clubs · Doble Pared');
   });
 
   it('uses browser language on first visit when no stored preference exists', async () => {

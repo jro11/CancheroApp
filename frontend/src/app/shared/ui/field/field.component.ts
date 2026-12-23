@@ -35,7 +35,7 @@ let nextFieldId = 0;
   `,
 })
 export class FieldComponent {
-  private readonly generatedId = `canchero-field-${++nextFieldId}`;
+  private readonly generatedId = `doblepared-field-${++nextFieldId}`;
 
   readonly label = input.required<string>();
   readonly forId = input<string>('');

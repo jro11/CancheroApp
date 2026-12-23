@@ -86,79 +86,79 @@ describe('Application routes render headings and titles for every public and pri
   });
 
   const publicRoutes: readonly RouteExpectation[] = [
-    { url: '/', heading: homeEs.heading, title: `${homeEs.title} · Canchero` },
-    { url: '/clubes', heading: clubEs.list.heading, title: `${clubEs.list.title} · Canchero` },
+    { url: '/', heading: homeEs.heading, title: `${homeEs.title} · Doble Pared` },
+    { url: '/clubes', heading: clubEs.list.heading, title: `${clubEs.list.title} · Doble Pared` },
     {
       url: '/c/club-demo',
       heading: clubEs.detail.heading,
-      title: `${clubEs.detail.title} · Canchero`,
+      title: `${clubEs.detail.title} · Doble Pared`,
     },
     {
       url: '/reservar',
       heading: bookingEs.checkout.heading,
-      title: `${bookingEs.checkout.title} · Canchero`,
+      title: `${bookingEs.checkout.title} · Doble Pared`,
     },
     {
       url: '/reserva/K7M2QX9P/estado',
       heading: bookingEs.status.heading,
-      title: `${bookingEs.status.title} · Canchero`,
+      title: `${bookingEs.status.title} · Doble Pared`,
     },
     {
       url: '/reserva/K7M2QX9P',
       heading: bookingEs.detail.heading,
-      title: `${bookingEs.detail.title} · Canchero`,
+      title: `${bookingEs.detail.title} · Doble Pared`,
     },
     {
       url: '/dev/checkout/mock-order',
       heading: devCheckoutEs.heading,
-      title: `${devCheckoutEs.title} · Canchero`,
+      title: `${devCheckoutEs.title} · Doble Pared`,
     },
     {
       url: '/legal/privacidad',
       heading: homeEs.privacy.heading,
-      title: `${homeEs.privacy.title} · Canchero`,
+      title: `${homeEs.privacy.title} · Doble Pared`,
     },
     {
       url: '/legal/terminos',
       heading: homeEs.terms.heading,
-      title: `${homeEs.terms.title} · Canchero`,
+      title: `${homeEs.terms.title} · Doble Pared`,
     },
     {
       url: '/arrepentimiento',
       heading: homeEs.regret.heading,
-      title: `${homeEs.regret.title} · Canchero`,
+      title: `${homeEs.regret.title} · Doble Pared`,
     },
     {
       url: '/ingresar',
       heading: authEs.login.heading,
-      title: `${authEs.login.title} · Canchero`,
+      title: `${authEs.login.title} · Doble Pared`,
     },
     {
       url: '/crear-cuenta',
       heading: authEs.register.heading,
-      title: `${authEs.register.title} · Canchero`,
+      title: `${authEs.register.title} · Doble Pared`,
     },
     {
       url: '/recuperar-clave',
       heading: authEs.forgotPassword.heading,
-      title: `${authEs.forgotPassword.title} · Canchero`,
+      title: `${authEs.forgotPassword.title} · Doble Pared`,
     },
     {
       url: '/restablecer-clave',
       heading: authEs.resetPassword.heading,
-      title: `${authEs.resetPassword.title} · Canchero`,
+      title: `${authEs.resetPassword.title} · Doble Pared`,
     },
     {
       url: '/verificar-email',
       heading: authEs.verifyEmail.heading,
-      title: `${authEs.verifyEmail.title} · Canchero`,
+      title: `${authEs.verifyEmail.title} · Doble Pared`,
     },
-    { url: '/demo', heading: demoEs.heading, title: `${demoEs.title} · Canchero` },
-    { url: '/dev/ui', heading: devUiEs.heading, title: `${devUiEs.title} · Canchero` },
+    { url: '/demo', heading: demoEs.heading, title: `${demoEs.title} · Doble Pared` },
+    { url: '/dev/ui', heading: devUiEs.heading, title: `${devUiEs.title} · Doble Pared` },
     {
       url: '/ruta-inexistente',
       heading: commonEs.notFound.heading,
-      title: `${commonEs.notFound.title} · Canchero`,
+      title: `${commonEs.notFound.title} · Doble Pared`,
     },
   ];
 
@@ -166,67 +166,67 @@ describe('Application routes render headings and titles for every public and pri
     {
       url: '/mi-cuenta/reservas',
       heading: accountEs.bookings.heading,
-      title: `${accountEs.bookings.title} · Canchero`,
+      title: `${accountEs.bookings.title} · Doble Pared`,
     },
     {
       url: '/mi-cuenta/favoritos',
       heading: accountEs.favorites.heading,
-      title: `${accountEs.favorites.title} · Canchero`,
+      title: `${accountEs.favorites.title} · Doble Pared`,
     },
     {
       url: '/mi-cuenta/alertas',
       heading: accountEs.alerts.heading,
-      title: `${accountEs.alerts.title} · Canchero`,
+      title: `${accountEs.alerts.title} · Doble Pared`,
     },
     {
       url: '/mi-cuenta/perfil',
       heading: accountEs.profile.heading,
-      title: `${accountEs.profile.title} · Canchero`,
+      title: `${accountEs.profile.title} · Doble Pared`,
     },
     {
       url: '/admin/club-1/agenda',
       heading: adminAgendaEs.heading,
-      title: `${adminAgendaEs.title} · Canchero`,
+      title: `${adminAgendaEs.title} · Doble Pared`,
     },
     {
       url: '/admin/club-1/reservas',
       heading: adminBookingsEs.heading,
-      title: `${adminBookingsEs.title} · Canchero`,
+      title: `${adminBookingsEs.title} · Doble Pared`,
     },
     {
       url: '/admin/club-1/turnos-fijos',
       heading: adminSeriesEs.heading,
-      title: `${adminSeriesEs.title} · Canchero`,
+      title: `${adminSeriesEs.title} · Doble Pared`,
     },
     {
       url: '/admin/club-1/estadisticas',
       heading: adminStatsEs.heading,
-      title: `${adminStatsEs.title} · Canchero`,
+      title: `${adminStatsEs.title} · Doble Pared`,
     },
     {
       url: '/admin/club-1/configuracion/club',
       heading: adminSettingsEs.club.heading,
-      title: `${adminSettingsEs.club.title} · Canchero`,
+      title: `${adminSettingsEs.club.title} · Doble Pared`,
     },
     {
       url: '/admin/club-1/configuracion/canchas',
       heading: adminSettingsEs.courts.heading,
-      title: `${adminSettingsEs.courts.title} · Canchero`,
+      title: `${adminSettingsEs.courts.title} · Doble Pared`,
     },
     {
       url: '/admin/club-1/configuracion/horarios',
       heading: adminSettingsEs.hours.heading,
-      title: `${adminSettingsEs.hours.title} · Canchero`,
+      title: `${adminSettingsEs.hours.title} · Doble Pared`,
     },
     {
       url: '/admin/club-1/configuracion/precios',
       heading: adminSettingsEs.prices.heading,
-      title: `${adminSettingsEs.prices.title} · Canchero`,
+      title: `${adminSettingsEs.prices.title} · Doble Pared`,
     },
     {
       url: '/admin/club-1/configuracion/equipo',
       heading: adminSettingsEs.team.heading,
-      title: `${adminSettingsEs.team.title} · Canchero`,
+      title: `${adminSettingsEs.team.title} · Doble Pared`,
     },
   ];
 

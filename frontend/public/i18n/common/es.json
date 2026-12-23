@@ -1,6 +1,6 @@
 {
   "app": {
-    "name": "Canchero",
+    "name": "Doble Pared",
     "tagline": "Reservá tu cancha en un minuto."
   },
   "a11y": {
@@ -27,7 +27,7 @@
     "privacy": "Privacidad",
     "terms": "Términos",
     "regretButton": "Botón de arrepentimiento",
-    "copyright": "Canchero · Reservas de canchas"
+    "copyright": "Doble Pared · Reservas de canchas"
   },
   "admin": {
     "panelTitle": "Panel del club",

@@ -11,17 +11,17 @@ test('AC-11-03: passes when all translation scopes have matching es and en keys'
 });
 
 test('AC-11-03: fails when a key is missing from an English translation file', () => {
-  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'canchero-i18n-'));
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'doblepared-i18n-'));
   try {
     const scopeDir = path.join(tmpRoot, 'common');
     fs.mkdirSync(scopeDir, { recursive: true });
     fs.writeFileSync(
       path.join(scopeDir, 'es.json'),
-      JSON.stringify({ app: { name: 'Canchero', tagline: 'Reservá tu cancha.' } }),
+      JSON.stringify({ app: { name: 'Doble Pared', tagline: 'Reservá tu cancha.' } }),
     );
     fs.writeFileSync(
       path.join(scopeDir, 'en.json'),
-      JSON.stringify({ app: { name: 'Canchero' } }),
+      JSON.stringify({ app: { name: 'Doble Pared' } }),
     );
 
     const errors = validateI18nDirectory(tmpRoot);

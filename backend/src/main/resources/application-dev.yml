@@ -26,6 +26,6 @@ app:
   base-url: ${APP_BASE_URL:http://localhost:4200}
   manage-token-secret: ${APP_MANAGE_TOKEN_SECRET:local-development-only-secret-not-for-production}
   mail:
-    from: ${APP_MAIL_FROM:no-reply@canchero.local}
+    from: ${APP_MAIL_FROM:no-reply@doblepared.local}
   payments:
     provider: ${APP_PAYMENTS_PROVIDER:fake}

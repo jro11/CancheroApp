@@ -125,7 +125,7 @@ let nextClubHeroId = 0;
   `,
 })
 export class ClubHeroComponent {
-  protected readonly headingId = `canchero-club-hero-${++nextClubHeroId}`;
+  protected readonly headingId = `doblepared-club-hero-${++nextClubHeroId}`;
 
   readonly name = input.required<string>();
   readonly subtitle = input<string>('');

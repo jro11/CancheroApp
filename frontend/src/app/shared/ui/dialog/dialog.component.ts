@@ -88,8 +88,8 @@ export class DialogComponent {
   private readonly destroyRef = inject(DestroyRef);
 
   private readonly uid = ++nextDialogId;
-  protected readonly titleId = `canchero-dialog-title-${this.uid}`;
-  protected readonly descriptionId = `canchero-dialog-desc-${this.uid}`;
+  protected readonly titleId = `doblepared-dialog-title-${this.uid}`;
+  protected readonly descriptionId = `doblepared-dialog-desc-${this.uid}`;
 
   readonly open = model(false);
   readonly title = input.required<string>();
