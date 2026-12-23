@@ -25,6 +25,8 @@ You may create and edit only these paths:
 2. Home page, privacy, terms and the "Botón de arrepentimiento" form with `resendBookingLink`. Legal texts are drafts and say so in a comment for the owner.
 3. The password fields check the 72 bytes of spec 01 too, with a clear message.
 4. Work against the mock API.
+5. `/ingresar` and `/crear-cuenta` read `returnUrl`, which the guards already send, and pass it to each other. Only a path of this site is accepted: anything else goes to `/`.
+6. The access to the demo on the home page is of T-304. Leave it out.
 
 ## Verify
 

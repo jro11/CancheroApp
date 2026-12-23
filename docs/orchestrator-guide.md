@@ -7,8 +7,8 @@ Update *Where we are* at the end of each day and at each gate.
 ## Where we are
 
 - **Phase 0:** finished. Gate 0 approved by the owner on 2026-12-22.
-- **Phase 1:** merged T-101, T-103, T-104, T-106 and T-005 (from phase 0, the visual style). Open: nothing.
-- **Next, already authorized:** T-102 (Neon `medium`), T-105 and T-107 (Neon `high`), all three at the same time. Their files do not overlap. T-109 (Neon `medium`) can run as the fourth: it is proved with Docker on the local machine, nothing is deployed.
+- **Phase 1:** merged T-101, T-103, T-104, T-106 and T-005 (from phase 0, the visual style). Open: see the board.
+- **Started on 2026-12-23:** T-102 (Neon `medium`), T-105 and T-107 (Neon `high`), all three at the same time. Their files do not overlap. T-109 (Neon `medium`) can run as the fourth: it is proved with Docker on the local machine, nothing is deployed.
 - **Then:** T-108, when all the others are merged. Then prepare **Gate 1 and stop**.
 - The screens are new for the owner: show T-102, T-105 and T-107 running before asking for the merge.
 - To suggest to the owner at gate 1: make `E2E` a required check of `develop`. Today it runs but does not block.

@@ -25,6 +25,8 @@ You may create and edit only these paths:
 2. The same list by hour on every size, as in `docs/design/club-page.html`. State in the URL.
 3. Changing sport changes the court of the header and the color of the slots, with the components of T-005. Opening a link that already has a sport shows it without the animation.
 4. Work against the mock API; the examples cover all slot states.
+5. `/clubes`: add the filter by city, visible only when there are clubs in more than one.
+6. The alert for registered players is of T-302. Leave it out.
 
 ## Acceptance criteria
 
