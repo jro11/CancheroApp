@@ -1,3 +1,4 @@
+import { DOCUMENT } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -7,7 +8,7 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import {
   email,
   form,
@@ -22,6 +23,7 @@ import {
 } from '@angular/forms/signals';
 import { ActivatedRoute, ParamMap, Router, RouterLink } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
+import { firstValueFrom, of, switchMap } from 'rxjs';
 import { Api } from '../../api/api';
 import { getAvailability } from '../../api/fn/availability/get-availability';
 import { createBooking } from '../../api/fn/bookings/create-booking';
@@ -198,16 +200,12 @@ interface TranslatedKey {
                   class="flex flex-col gap-5"
                   (submit)="onSubmit($event)"
                 >
-                  @if (submitError(); as submitErr) {
+                  @if (submitErrorMessage(); as submitErrMsg) {
                     <div
                       role="alert"
                       class="border-2 border-danger border-l-4 bg-danger-tint px-4 py-3 text-small font-semibold text-danger"
                     >
-                      @if (submitErr.scope) {
-                        {{ submitErr.key | transloco: {} : submitErr.scope }}
-                      } @else {
-                        {{ submitErr.key | transloco }}
-                      }
+                      {{ submitErrMsg }}
                     </div>
                   }
 
@@ -305,6 +303,7 @@ export class BookingCheckoutPageComponent {
   private readonly api = inject(Api);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly document = inject(DOCUMENT);
   private readonly transloco = inject(TranslocoService);
   private readonly locale = inject(LocaleService);
   private readonly session = inject(SessionService);
@@ -321,6 +320,19 @@ export class BookingCheckoutPageComponent {
   protected readonly submitting = signal(false);
   protected readonly loadErrorKey = signal<string>('booking.checkout.errorDescription');
   protected readonly submitError = signal<TranslatedKey | null>(null);
+  protected readonly submitErrorMessage = toSignal(
+    toObservable(this.submitError).pipe(
+      switchMap((err) => {
+        if (!err) {
+          return of('');
+        }
+        return err.scope
+          ? this.transloco.selectTranslate(err.key, {}, err.scope)
+          : this.transloco.selectTranslate(err.key);
+      }),
+    ),
+    { initialValue: '' },
+  );
 
   protected readonly customerModel = signal<CheckoutCustomerModel>({
     name: '',
@@ -366,6 +378,12 @@ export class BookingCheckoutPageComponent {
   private loadRequestId = 0;
   private userEdited = false;
   private prefilledFromSession = false;
+
+  private readonly onPageShow = (event: Event): void => {
+    if ((event as PageTransitionEvent).persisted) {
+      this.submitting.set(false);
+    }
+  };
 
   protected readonly balanceCents = computed(() => {
     const sel = this.selection();
@@ -417,7 +435,10 @@ export class BookingCheckoutPageComponent {
 
   constructor() {
     this.layout.setHeaderTone('surface');
+    const win = this.document.defaultView;
+    win?.addEventListener('pageshow', this.onPageShow);
     this.destroyRef.onDestroy(() => {
+      win?.removeEventListener('pageshow', this.onPageShow);
       this.layout.reset();
     });
 
@@ -505,6 +526,8 @@ export class BookingCheckoutPageComponent {
       phone: trimmed.phone,
     });
 
+    let keepBusyWhileLeaving = false;
+
     try {
       const created = await this.api.invoke(createBooking, {
         slug: sel.clubSlug,
@@ -520,7 +543,7 @@ export class BookingCheckoutPageComponent {
       const resolvedUrl = resolveCheckoutUrl(created.checkoutUrl, created.reference);
       if (!resolvedUrl) {
         this.draftService.resetKey();
-        this.submitError.set({ key: 'booking.checkout.invalidCheckoutUrl' });
+        this.submitError.set({ key: 'checkout.invalidCheckoutUrl', scope: 'booking' });
         return undefined;
       }
 
@@ -528,15 +551,19 @@ export class BookingCheckoutPageComponent {
       this.draftService.resetKey();
 
       if (resolvedUrl.kind === 'internal') {
-        await this.router.navigateByUrl(resolvedUrl.url);
+        const navigated = await this.router.navigateByUrl(resolvedUrl.url);
+        keepBusyWhileLeaving = navigated;
       } else {
+        keepBusyWhileLeaving = true;
         this.navigation.goToExternal(resolvedUrl.href);
       }
       return undefined;
     } catch (error: unknown) {
       return this.handleSubmitError(error, sel, fieldTree);
     } finally {
-      this.submitting.set(false);
+      if (!keepBusyWhileLeaving) {
+        this.submitting.set(false);
+      }
     }
   }
 
@@ -556,7 +583,7 @@ export class BookingCheckoutPageComponent {
       error.code === 'OUTSIDE_BOOKING_WINDOW'
     ) {
       this.draftService.resetKey();
-      this.toast.warning(this.translateErrorCode(error));
+      this.toast.warning(await this.translateErrorCodeAsync(error));
       await this.router.navigate(['/c', sel.clubSlug], {
         queryParams: {
           dia: sel.day,
@@ -636,7 +663,7 @@ export class BookingCheckoutPageComponent {
     }
 
     if (!isValidLocalDate(day) || !courtId || !isValidLocalTime(hour)) {
-      this.toast.warning(this.transloco.translate('checkout.slotUnavailableToast', {}, 'booking'));
+      this.toast.warning(await this.translateAsync('checkout.slotUnavailableToast', 'booking'));
       await this.router.navigate(['/c', clubSlug], {
         queryParams: isValidLocalDate(day) ? { dia: day } : {},
       });
@@ -661,8 +688,8 @@ export class BookingCheckoutPageComponent {
       if (!availability.open || day > availability.lastBookableDate) {
         const message =
           day > availability.lastBookableDate
-            ? this.transloco.translate('OUTSIDE_BOOKING_WINDOW', {}, 'errors')
-            : this.transloco.translate('checkout.slotUnavailableToast', {}, 'booking');
+            ? await this.translateAsync('OUTSIDE_BOOKING_WINDOW', 'errors')
+            : await this.translateAsync('checkout.slotUnavailableToast', 'booking');
         this.toast.warning(message);
         await this.router.navigate(['/c', clubSlug], {
           queryParams: {
@@ -676,7 +703,7 @@ export class BookingCheckoutPageComponent {
       if (!matched || matched.slot.status !== 'AVAILABLE') {
         const fallbackCourt = club.courts.find((c) => c.id === courtId);
         const sport = matched?.court.sport ?? fallbackCourt?.sport;
-        this.toast.warning(this.transloco.translate('checkout.slotUnavailableToast', {}, 'booking'));
+        this.toast.warning(await this.translateAsync('checkout.slotUnavailableToast', 'booking'));
         await this.router.navigate(['/c', clubSlug], {
           queryParams: {
             dia: day,
@@ -762,10 +789,17 @@ export class BookingCheckoutPageComponent {
     return 'booking.checkout.validation.genericInvalid';
   }
 
-  private translateErrorCode(error: ApiError): string {
+  private translateAsync(key: string, scope?: string): Promise<string> {
+    const stream$ = scope
+      ? this.transloco.selectTranslate(key, {}, scope)
+      : this.transloco.selectTranslate(key);
+    return firstValueFrom(stream$);
+  }
+
+  private translateErrorCodeAsync(error: ApiError): Promise<string> {
     if (error.code === 'NETWORK_ERROR') {
-      return this.transloco.translate('errors.network');
+      return this.translateAsync('errors.network');
     }
-    return this.transloco.translate(error.code, {}, 'errors');
+    return this.translateAsync(error.code, 'errors');
   }
 }

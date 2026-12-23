@@ -11,7 +11,7 @@ import {
   TranslocoLoader,
   TranslocoService,
 } from '@jsverse/transloco';
-import { firstValueFrom, Observable, of } from 'rxjs';
+import { firstValueFrom, Observable, of, Subject } from 'rxjs';
 import bookingEn from '../../../../public/i18n/booking/en.json';
 import bookingEs from '../../../../public/i18n/booking/es.json';
 import commonEn from '../../../../public/i18n/common/en.json';
@@ -327,6 +327,8 @@ describe('BookingStatusPageComponent', () => {
 
     expect(text()).toContain('La reserva venció');
     expect(text()).toContain('Elegir otro horario');
+    expect(text()).toContain('Ver detalle de la reserva');
+    expect(text()).not.toContain('Ver o cancelar reserva');
     expect(text()).not.toContain('Recibimos tu pago tarde');
 
     // EXPIRED with late-payment refund PENDING
@@ -355,6 +357,169 @@ describe('BookingStatusPageComponent', () => {
         .flush(makeBooking({ reference: `REF${status.slice(0, 4)}`, status, canCancel: false }));
       await flushMicrotasks();
       expect(text()).toContain('Estado actual de tu reserva');
+    }
+  });
+
+  it('keeps the hold countdown running after the 60s polling timeout while polling stays stopped', async () => {
+    vi.useFakeTimers();
+    TestBed.inject(ManageTokenStore).save('K7M2QX9P', 'tok-countdown');
+
+    const pending = makeBooking({
+      status: 'PENDING_PAYMENT',
+      holdExpiresAt: new Date(nowMs + 10 * 60 * 1000).toISOString(),
+      canCancel: false,
+    });
+
+    harness = await RouterTestingHarness.create('/reserva/K7M2QX9P/estado');
+    await flushMicrotasks();
+    httpMock.expectOne('/api/v1/bookings/K7M2QX9P').flush(pending);
+    await flushMicrotasks();
+    expect(text()).toContain('10:00');
+
+    // Hit the 60s polling timeout
+    nowMs += 60_000;
+    await vi.advanceTimersByTimeAsync(2_000);
+    await flushMicrotasks();
+    httpMock.expectNone('/api/v1/bookings/K7M2QX9P');
+    expect(text()).toContain('Está tardando más de lo normal');
+    expect(text()).toContain('09:00');
+
+    // Two minutes later: polling is still stopped, but countdown continues ticking down
+    nowMs += 120_000;
+    await vi.advanceTimersByTimeAsync(1_000);
+    await flushMicrotasks();
+    httpMock.expectNone('/api/v1/bookings/K7M2QX9P');
+    expect(text()).toContain('07:00');
+    expect(text()).not.toContain('09:00');
+  });
+
+  it('ignores transient poll failures (503 / network) when PENDING_PAYMENT is already shown, keeps polling, and still handles 404', async () => {
+    vi.useFakeTimers();
+    TestBed.inject(ManageTokenStore).save('K7M2QX9P', 'tok-flaky');
+
+    const pending = makeBooking({
+      status: 'PENDING_PAYMENT',
+      holdExpiresAt: new Date(nowMs + 8 * 60 * 1000).toISOString(),
+      canCancel: false,
+    });
+
+    harness = await RouterTestingHarness.create('/reserva/K7M2QX9P/estado');
+    await flushMicrotasks();
+    httpMock.expectOne('/api/v1/bookings/K7M2QX9P').flush(pending);
+    await flushMicrotasks();
+    expect(text()).toContain('Estamos confirmando tu pago');
+
+    // Second poll fails with 503 -> stay on waiting screen and keep polling
+    nowMs += 2_000;
+    await vi.advanceTimersByTimeAsync(2_000);
+    await flushMicrotasks();
+    httpMock
+      .expectOne('/api/v1/bookings/K7M2QX9P')
+      .flush({ code: 'INTERNAL_ERROR', status: 503 }, { status: 503, statusText: 'Unavailable' });
+    await flushMicrotasks();
+
+    expect(rootEl().querySelector('app-error-state')).toBeNull();
+    expect(text()).toContain('Estamos confirmando tu pago');
+
+    // Third poll fails with network error -> still waiting and keeps polling
+    nowMs += 2_000;
+    await vi.advanceTimersByTimeAsync(2_000);
+    await flushMicrotasks();
+    httpMock.expectOne('/api/v1/bookings/K7M2QX9P').error(new ProgressEvent('error'));
+    await flushMicrotasks();
+
+    expect(rootEl().querySelector('app-error-state')).toBeNull();
+    expect(text()).toContain('Estamos confirmando tu pago');
+
+    // Fourth poll returns 404 -> must transition to noAccess
+    nowMs += 2_000;
+    await vi.advanceTimersByTimeAsync(2_000);
+    await flushMicrotasks();
+    httpMock
+      .expectOne('/api/v1/bookings/K7M2QX9P')
+      .flush({ code: 'NOT_FOUND', status: 404 }, { status: 404, statusText: 'Not Found' });
+    await flushMicrotasks();
+
+    expect(text()).toContain('Necesitás el enlace de tu email');
+  });
+});
+
+describe('BookingStatusPageComponent cold-start console cleanliness', () => {
+  afterEach(() => {
+    localStorage.clear();
+  });
+
+  it('logs no Missing translation warnings when CONFIRMED renders before the lazy booking scope finishes loading', async () => {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const bookingEsGate = new Subject<Translation>();
+
+    @Injectable()
+    class GatedBookingI18nLoader implements TranslocoLoader {
+      getTranslation(path: string): Observable<Translation> {
+        if (path === 'booking/es') {
+          return bookingEsGate.asObservable();
+        }
+        return of((TRANSLATIONS[path] ?? {}) as Translation);
+      }
+    }
+
+    try {
+      TestBed.configureTestingModule({
+        providers: [
+          provideHttpClient(withInterceptors([apiErrorInterceptor])),
+          provideHttpClientTesting(),
+          provideRouter([
+            ...BOOKING_ROUTES,
+            { path: 'c/:slug', component: RouteStubComponent },
+            { path: 'crear-cuenta', component: RouteStubComponent },
+          ]),
+          provideApiConfiguration('/api/v1'),
+          provideTransloco({
+            config: {
+              availableLangs: ['es', 'en'],
+              defaultLang: 'es',
+              reRenderOnLangChange: true,
+              scopes: { keepCasing: true },
+            },
+            loader: GatedBookingI18nLoader,
+          }),
+        ],
+      });
+
+      const httpMock = TestBed.inject(HttpTestingController);
+      TestBed.inject(SessionService).clear();
+      const harness = await RouterTestingHarness.create('/reserva/K7M2QX9P/estado#tok-clean');
+      await Promise.resolve();
+      await Promise.resolve();
+
+      // API answers CONFIRMED BEFORE booking/es.json finishes loading
+      httpMock.expectOne('/api/v1/bookings/K7M2QX9P').flush(makeBooking({ status: 'CONFIRMED' }));
+      await Promise.resolve();
+      await Promise.resolve();
+      harness.detectChanges();
+
+      const missingBeforeLoad = warnSpy.mock.calls
+        .flat()
+        .map(String)
+        .filter((msg) => msg.includes('Missing translation'));
+      expect(missingBeforeLoad).toEqual([]);
+
+      // Now booking/es.json finishes loading
+      bookingEsGate.next(bookingEs as unknown as Translation);
+      bookingEsGate.complete();
+      await Promise.resolve();
+      await Promise.resolve();
+      harness.detectChanges();
+
+      const wa = harness.routeNativeElement?.querySelector(
+        'a[href^="https://wa.me/"]',
+      ) as HTMLAnchorElement;
+      expect(wa).not.toBeNull();
+      expect(decodeURIComponent(wa.href)).toContain('Reservé Cancha 1 en Club Demo');
+      expect(wa.href).not.toContain('tok-clean');
+      httpMock.verify();
+    } finally {
+      warnSpy.mockRestore();
     }
   });
 });

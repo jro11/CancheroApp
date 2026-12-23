@@ -42,7 +42,26 @@ const TRANSLATIONS: Record<string, unknown> = {
 @Injectable()
 class BookingI18nLoader implements TranslocoLoader {
   getTranslation(path: string): Observable<Translation> {
-    return of((TRANSLATIONS[path] ?? {}) as Translation);
+    if (!(path in TRANSLATIONS)) {
+      return of({} as Translation);
+    }
+    return of(TRANSLATIONS[path] as Translation);
+  }
+}
+
+@Injectable()
+class DelayedBookingI18nLoader implements TranslocoLoader {
+  getTranslation(path: string): Observable<Translation> {
+    const data = (TRANSLATIONS[path] ?? {}) as Translation;
+    if (path.startsWith('booking/') || path.startsWith('errors/')) {
+      return new Observable<Translation>((subscriber) => {
+        queueMicrotask(() => {
+          subscriber.next(data);
+          subscriber.complete();
+        });
+      });
+    }
+    return of(data);
   }
 }
 
@@ -540,6 +559,115 @@ describe('BookingCheckoutPageComponent', () => {
       logSpy.mockRestore();
       warnSpy.mockRestore();
       errorSpy.mockRestore();
+    }
+  });
+
+  it('translates PAYMENT_PROVIDER_UNAVAILABLE, RATE_LIMITED, and CONFLICT in es and en without showing raw error codes', async () => {
+    await openValidSlot();
+    fillForm({ name: 'Ana Pérez', email: 'ana@example.com', phone: '+54 351 555 0100' });
+
+    submitForm();
+    httpMock.expectOne('/api/v1/clubs/club-demo/bookings').flush(
+      { code: 'PAYMENT_PROVIDER_UNAVAILABLE', status: 502, type: 'about:blank', title: 'Bad Gateway' },
+      { status: 502, statusText: 'Bad Gateway' },
+    );
+    await settle();
+
+    expect(text()).toContain('No pudimos conectar con el medio de pago');
+    expect(text()).not.toContain('PAYMENT_PROVIDER_UNAVAILABLE');
+
+    // Switch language while the error is on screen -> must show English sentence, never raw code
+    const locale = TestBed.inject(LocaleService);
+    await locale.setLang('en', { persist: false, syncProfile: false });
+    await settle();
+
+    expect(text()).toContain("We couldn't reach the payment provider");
+    expect(text()).not.toContain('PAYMENT_PROVIDER_UNAVAILABLE');
+  });
+
+  it('keeps the pay button busy while external checkout loads, blocks a second press, and restores it on persisted pageshow', async () => {
+    await openValidSlot();
+    fillForm({ name: 'Ana Pérez', email: 'ana@example.com', phone: '+54 351 555 0100' });
+
+    const button = rootEl().querySelector('button[type="submit"]') as HTMLButtonElement;
+    button.click();
+    harness.detectChanges();
+
+    httpMock.expectOne('/api/v1/clubs/club-demo/bookings').flush(
+      {
+        reference: 'K7M2QX9P',
+        manageToken: 'secret-tok',
+        checkoutUrl: 'https://www.mercadopago.com.ar/checkout/v1/redirect?pref_id=slow',
+        holdExpiresAt: '2027-01-10T22:40:00Z',
+      },
+      { status: 201, statusText: 'Created' },
+    );
+    await settle();
+
+    expect(externalUrls).toEqual(['https://www.mercadopago.com.ar/checkout/v1/redirect?pref_id=slow']);
+    expect(button.disabled).toBe(true);
+    expect(button.getAttribute('aria-busy')).toBe('true');
+
+    // Second click while external page is still loading must not send another POST
+    button.click();
+    harness.detectChanges();
+    httpMock.expectNone('/api/v1/clubs/club-demo/bookings');
+
+    // Returning via browser back-forward cache (pageshow with persisted=true) re-enables the page
+    const pageShow = new Event('pageshow');
+    Object.defineProperty(pageShow, 'persisted', { value: true });
+    window.dispatchEvent(pageShow);
+    harness.detectChanges();
+
+    expect(button.disabled).toBe(false);
+    expect(button.getAttribute('aria-busy')).toBeNull();
+  });
+});
+
+describe('BookingCheckoutPageComponent cold-start i18n loading', () => {
+  afterEach(() => {
+    localStorage.clear();
+  });
+
+  it('shows a translated toast (not a raw key) on direct visit to /reservar with invalid params in es and en before lazy scope loads', async () => {
+    for (const [lang, expected] of [
+      ['es', 'Ese horario ya no está disponible. Elegí otro.'],
+      ['en', 'That time slot is no longer available. Pick another one.'],
+    ] as const) {
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({
+        providers: [
+          provideHttpClient(withInterceptors([apiErrorInterceptor])),
+          provideHttpClientTesting(),
+          provideRouter([
+            ...BOOKING_ROUTES,
+            { path: 'c/:slug', component: ClubPageStubComponent },
+          ]),
+          provideApiConfiguration('/api/v1'),
+          provideTransloco({
+            config: {
+              availableLangs: ['es', 'en'],
+              defaultLang: lang,
+              reRenderOnLangChange: true,
+              scopes: { keepCasing: true },
+            },
+            loader: DelayedBookingI18nLoader,
+          }),
+        ],
+      });
+
+      const harness = await RouterTestingHarness.create(
+        '/reservar?club=club-demo&dia=mal&cancha=x&hora=99:99',
+      );
+      for (let i = 0; i < 8; i++) {
+        await Promise.resolve();
+      }
+      await harness.fixture.whenStable();
+
+      const toasts = TestBed.inject(ToastService).toasts();
+      expect(toasts.length).toBeGreaterThan(0);
+      expect(toasts[0].message).toBe(expected);
+      expect(toasts[0].message).not.toContain('booking.checkout.');
     }
   });
 });

@@ -2,20 +2,21 @@ import { DOCUMENT } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   DestroyRef,
   inject,
   signal,
 } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { combineLatest } from 'rxjs';
+import { combineLatest, firstValueFrom, of, switchMap } from 'rxjs';
 import { Api } from '../../api/api';
 import { cancelBooking } from '../../api/fn/bookings/cancel-booking';
 import { getBooking } from '../../api/fn/bookings/get-booking';
 import { Booking } from '../../api/models/booking';
 import { isApiError } from '../../core/http/api-error';
-import { LocaleService } from '../../core/i18n/locale.service';
+import { AppLang, LocaleService } from '../../core/i18n/locale.service';
 import { ClubTimePipe } from '../../core/pipes/club-time.pipe';
 import { formatMoney, MoneyPipe } from '../../core/pipes/money.pipe';
 import { SessionService } from '../../core/session/session.service';
@@ -199,8 +200,10 @@ interface TranslatedKey {
                             | transloco: { amount: (refund.amountCents | money) }
                         }}
                       }
-                    } @else {
+                    } @else if (current.cancelledBy === 'CUSTOMER') {
                       {{ 'booking.detail.noRefund' | transloco }}
+                    } @else {
+                      {{ 'booking.detail.noRefundNeutral' | transloco }}
                     }
                   </p>
                 </section>
@@ -300,11 +303,7 @@ interface TranslatedKey {
                   <dl class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
                     <div class="min-w-0">
                       <dt class="text-small text-muted">
-                        {{
-                          (current.status === 'PENDING_PAYMENT'
-                            ? 'booking.detail.depositPendingLabel'
-                            : 'booking.detail.depositPaidLabel') | transloco
-                        }}
+                        {{ depositLabelKey(current) | transloco }}
                       </dt>
                       <dd class="mt-0.5 text-price text-ink">
                         {{ current.depositCents | money }}
@@ -370,7 +369,7 @@ interface TranslatedKey {
                   </app-button>
 
                   <a
-                    [href]="whatsappUrl(current)"
+                    [href]="whatsappHref()"
                     target="_blank"
                     rel="noopener noreferrer"
                     class="inline-flex min-h-[2.75rem] items-center border-2 border-ink bg-surface px-5 py-2.5 text-body font-bold text-ink no-underline transition-colors duration-[var(--motion-fast)] hover:bg-taken"
@@ -456,16 +455,12 @@ interface TranslatedKey {
                     }
                   </p>
 
-                  @if (cancelError(); as cancelErr) {
+                  @if (cancelErrorMessage(); as cancelErrMsg) {
                     <p
                       role="alert"
                       class="border-2 border-danger bg-danger-tint px-4 py-3 text-small font-semibold text-danger"
                     >
-                      @if (cancelErr.scope) {
-                        {{ cancelErr.key | transloco: {} : cancelErr.scope }}
-                      } @else {
-                        {{ cancelErr.key | transloco }}
-                      }
+                      {{ cancelErrMsg }}
                     </p>
                   }
                 </div>
@@ -520,6 +515,45 @@ export class BookingDetailPageComponent {
   protected readonly errorKey = signal<string>('booking.detail.errorDescription');
   protected readonly cancelError = signal<TranslatedKey | null>(null);
 
+  protected readonly cancelErrorMessage = toSignal(
+    toObservable(this.cancelError).pipe(
+      switchMap((err) => {
+        if (!err) {
+          return of('');
+        }
+        return err.scope
+          ? this.transloco.selectTranslate(err.key, {}, err.scope)
+          : this.transloco.selectTranslate(err.key);
+      }),
+    ),
+    { initialValue: '' },
+  );
+
+  private readonly whatsappMessage = toSignal(
+    combineLatest([toObservable(this.booking), this.transloco.langChanges$]).pipe(
+      switchMap(([current, lang]) => {
+        if (!current) {
+          return of('');
+        }
+        const dateTime = formatBookingDateTimeRange(current, lang as AppLang);
+        return this.transloco.selectTranslate(
+          'calendar.whatsappText',
+          {
+            court: current.court.name,
+            club: current.club.name,
+            dateTime,
+            address: current.club.address,
+            city: current.club.city,
+          },
+          'booking',
+        );
+      }),
+    ),
+    { initialValue: '' },
+  );
+
+  protected readonly whatsappHref = computed(() => buildWhatsAppShareUrl(this.whatsappMessage()));
+
   private reference = '';
   private manageToken: string | null = null;
   private tokenCameFromFragment = false;
@@ -562,6 +596,31 @@ export class BookingDetailPageComponent {
   protected isRefundableNow(booking: Booking): boolean {
     const deadlineMs = Date.parse(booking.refundableUntil);
     return !Number.isNaN(deadlineMs) && this.clock.now() <= deadlineMs;
+  }
+
+  protected depositLabelKey(booking: Booking): string {
+    if (booking.status === 'PENDING_PAYMENT') {
+      return 'booking.detail.depositPendingLabel';
+    }
+    if (booking.refund) {
+      if (booking.refund.status === 'SUCCEEDED') {
+        return 'booking.detail.depositRefundedLabel';
+      }
+      if (booking.refund.status === 'PENDING') {
+        return 'booking.detail.depositRefundingLabel';
+      }
+      return 'booking.detail.depositPaidLabel';
+    }
+    if (booking.status === 'EXPIRED') {
+      return 'booking.detail.depositUnpaidLabel';
+    }
+    if (booking.status === 'CANCELLED') {
+      return 'booking.detail.depositNeutralLabel';
+    }
+    if (booking.depositCents > 0) {
+      return 'booking.detail.depositPaidLabel';
+    }
+    return 'booking.detail.depositNeutralLabel';
   }
 
   protected cancelledByKey(booking: Booking): string {
@@ -621,23 +680,6 @@ export class BookingDetailPageComponent {
     triggerIcsDownload(this.document, filename, ics);
   }
 
-  protected whatsappUrl(booking: Booking): string {
-    const lang = this.locale.lang();
-    const dateTime = formatBookingDateTimeRange(booking, lang);
-    const message = this.transloco.translate(
-      'calendar.whatsappText',
-      {
-        court: booking.court.name,
-        club: booking.club.name,
-        dateTime,
-        address: booking.club.address,
-        city: booking.club.city,
-      },
-      'booking',
-    );
-    return buildWhatsAppShareUrl(message);
-  }
-
   protected openCancelDialog(): void {
     this.cancelError.set(null);
     this.cancelDialogOpen.set(true);
@@ -668,7 +710,10 @@ export class BookingDetailPageComponent {
       }
       this.booking.set(updated);
       this.cancelDialogOpen.set(false);
-      this.toast.success(this.transloco.translate('detail.cancelSuccessToast', {}, 'booking'));
+      const toastMsg = await firstValueFrom(
+        this.transloco.selectTranslate('detail.cancelSuccessToast', {}, 'booking'),
+      );
+      this.toast.success(toastMsg);
     } catch (error: unknown) {
       if (this.destroyed) {
         return;

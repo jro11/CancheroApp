@@ -7,15 +7,15 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { combineLatest } from 'rxjs';
+import { combineLatest, of, switchMap } from 'rxjs';
 import { Api } from '../../api/api';
 import { getBooking } from '../../api/fn/bookings/get-booking';
 import { Booking } from '../../api/models/booking';
 import { isApiError } from '../../core/http/api-error';
-import { LocaleService } from '../../core/i18n/locale.service';
+import { AppLang, LocaleService } from '../../core/i18n/locale.service';
 import { ClubTimePipe } from '../../core/pipes/club-time.pipe';
 import { formatMoney, MoneyPipe } from '../../core/pipes/money.pipe';
 import { SessionService } from '../../core/session/session.service';
@@ -285,7 +285,7 @@ const COUNTDOWN_TICK_MS = 1_000;
                     </app-button>
 
                     <a
-                      [href]="whatsappUrl(current)"
+                      [href]="whatsappHref()"
                       target="_blank"
                       rel="noopener noreferrer"
                       class="inline-flex min-h-[2.75rem] items-center border-2 border-ink bg-surface px-5 py-2.5 text-body font-bold text-ink no-underline transition-colors duration-[var(--motion-fast)] hover:bg-taken"
@@ -298,7 +298,11 @@ const COUNTDOWN_TICK_MS = 1_000;
                       [fragment]="fragmentForNavigation()"
                       class="inline-flex min-h-[2.75rem] items-center px-2 text-body font-bold text-court underline decoration-2 underline-offset-4 hover:text-court-strong"
                     >
-                      {{ 'booking.status.viewBooking' | transloco }}
+                      {{
+                        (current.canCancel
+                          ? 'booking.status.viewBooking'
+                          : 'booking.status.viewDetails') | transloco
+                      }}
                     </a>
                   </div>
 
@@ -325,7 +329,7 @@ const COUNTDOWN_TICK_MS = 1_000;
             @case ('PENDING_PAYMENT') {
               <section class="court-container py-8 pb-12">
                 <div class="max-w-xl space-y-6">
-                  <div class="space-y-3">
+                  <div class="flex flex-col items-start gap-3">
                     <app-status-tag bookingStatus="PENDING_PAYMENT" />
 
                     <h1 class="text-title text-ink">
@@ -401,7 +405,7 @@ const COUNTDOWN_TICK_MS = 1_000;
             @case ('EXPIRED') {
               <section class="court-container py-8 pb-12">
                 <div class="max-w-xl space-y-6">
-                  <div class="space-y-3">
+                  <div class="flex flex-col items-start gap-3">
                     <app-status-tag bookingStatus="EXPIRED" />
                     <h1 class="text-title text-ink">
                       {{ 'booking.status.expiredHeading' | transloco }}
@@ -451,7 +455,7 @@ const COUNTDOWN_TICK_MS = 1_000;
                       [fragment]="fragmentForNavigation()"
                       class="inline-flex min-h-[2.75rem] items-center border-2 border-ink bg-surface px-5 py-2.5 text-body font-bold text-ink no-underline transition-colors duration-[var(--motion-fast)] hover:bg-taken"
                     >
-                      {{ 'booking.status.viewBooking' | transloco }}
+                      {{ 'booking.status.viewDetails' | transloco }}
                     </a>
                   </div>
                 </div>
@@ -461,7 +465,7 @@ const COUNTDOWN_TICK_MS = 1_000;
             @default {
               <section class="court-container py-8 pb-12">
                 <div class="max-w-xl space-y-6">
-                  <div class="space-y-3">
+                  <div class="flex flex-col items-start gap-3">
                     <app-status-tag [bookingStatus]="current.status" />
                     <h1 class="text-title text-ink">
                       {{ 'booking.status.otherStatusHeading' | transloco }}
@@ -486,7 +490,7 @@ const COUNTDOWN_TICK_MS = 1_000;
                       [fragment]="fragmentForNavigation()"
                       class="inline-flex min-h-[3.375rem] items-center bg-ink px-6 py-3 text-action text-surface no-underline transition-colors duration-[var(--motion-fast)] hover:bg-court-strong"
                     >
-                      {{ 'booking.status.viewBooking' | transloco }}
+                      {{ 'booking.status.viewDetails' | transloco }}
                     </a>
 
                     <a
@@ -524,6 +528,31 @@ export class BookingStatusPageComponent {
   protected readonly errorKey = signal<string>('booking.status.errorDescription');
   private readonly clockTick = signal(0);
 
+  private readonly whatsappMessage = toSignal(
+    combineLatest([toObservable(this.booking), this.transloco.langChanges$]).pipe(
+      switchMap(([current, lang]) => {
+        if (!current) {
+          return of('');
+        }
+        const dateTime = formatBookingDateTimeRange(current, lang as AppLang);
+        return this.transloco.selectTranslate(
+          'calendar.whatsappText',
+          {
+            court: current.court.name,
+            club: current.club.name,
+            dateTime,
+            address: current.club.address,
+            city: current.club.city,
+          },
+          'booking',
+        );
+      }),
+    ),
+    { initialValue: '' },
+  );
+
+  protected readonly whatsappHref = computed(() => buildWhatsAppShareUrl(this.whatsappMessage()));
+
   private reference = '';
   private manageToken: string | null = null;
   private tokenCameFromFragment = false;
@@ -544,15 +573,17 @@ export class BookingStatusPageComponent {
     }
 
     const current = this.booking();
-    if (this.state() === 'ready' && current?.status === 'PENDING_PAYMENT' && !this.pollingTimedOut()) {
-      const elapsed = this.clock.now() - this.pollingStartedAtMs;
-      if (elapsed >= POLL_TIMEOUT_MS) {
-        this.pollingTimedOut.set(true);
-        this.clearTimers();
-        return;
-      }
+    if (this.state() === 'ready' && current?.status === 'PENDING_PAYMENT') {
       this.startCountdownTimer();
-      void this.pollOnce();
+      if (!this.pollingTimedOut()) {
+        const elapsed = this.clock.now() - this.pollingStartedAtMs;
+        if (elapsed >= POLL_TIMEOUT_MS) {
+          this.pollingTimedOut.set(true);
+          this.clearPollTimer();
+          return;
+        }
+        void this.pollOnce();
+      }
     }
   };
 
@@ -655,23 +686,6 @@ export class BookingStatusPageComponent {
     triggerIcsDownload(this.document, filename, ics);
   }
 
-  protected whatsappUrl(booking: Booking): string {
-    const lang = this.locale.lang();
-    const dateTime = formatBookingDateTimeRange(booking, lang);
-    const message = this.transloco.translate(
-      'calendar.whatsappText',
-      {
-        court: booking.court.name,
-        club: booking.club.name,
-        dateTime,
-        address: booking.club.address,
-        city: booking.club.city,
-      },
-      'booking',
-    );
-    return buildWhatsAppShareUrl(message);
-  }
-
   protected checkAgain(): void {
     if (!this.reference) {
       return;
@@ -729,12 +743,14 @@ export class BookingStatusPageComponent {
       this.layout.setHeaderTone(loaded.status === 'CONFIRMED' ? 'court' : 'surface');
 
       if (loaded.status === 'PENDING_PAYMENT') {
+        if (!this.isHidden()) {
+          this.startCountdownTimer();
+        }
         const elapsed = this.clock.now() - this.pollingStartedAtMs;
         if (elapsed >= POLL_TIMEOUT_MS) {
           this.pollingTimedOut.set(true);
-          this.clearTimers();
+          this.clearPollTimer();
         } else if (!this.isHidden()) {
-          this.startCountdownTimer();
           this.scheduleNextPoll();
         }
       } else {
@@ -744,14 +760,28 @@ export class BookingStatusPageComponent {
       if (this.destroyed || loadId !== this.activeLoadId) {
         return;
       }
-      this.clearTimers();
-      this.layout.setHeaderTone('surface');
 
       if (isApiError(error) && error.code === 'NOT_FOUND') {
+        this.clearTimers();
+        this.layout.setHeaderTone('surface');
         this.state.set('noAccess');
         return;
       }
 
+      // Transient poll error while PENDING_PAYMENT is already visible: stay on waiting screen and keep polling.
+      if (!showLoading && this.state() === 'ready' && this.booking()?.status === 'PENDING_PAYMENT') {
+        const elapsed = this.clock.now() - this.pollingStartedAtMs;
+        if (elapsed >= POLL_TIMEOUT_MS) {
+          this.pollingTimedOut.set(true);
+          this.clearPollTimer();
+        } else if (!this.isHidden()) {
+          this.scheduleNextPoll();
+        }
+        return;
+      }
+
+      this.clearTimers();
+      this.layout.setHeaderTone('surface');
       this.errorKey.set(
         isApiError(error) && error.code === 'NETWORK_ERROR'
           ? 'errors.network'
@@ -772,16 +802,14 @@ export class BookingStatusPageComponent {
     const elapsed = this.clock.now() - this.pollingStartedAtMs;
     if (elapsed >= POLL_TIMEOUT_MS) {
       this.pollingTimedOut.set(true);
-      this.clearTimers();
+      this.clearPollTimer();
       return;
     }
     await this.fetchBooking(false);
   }
 
   private scheduleNextPoll(): void {
-    if (this.pollTimer !== null) {
-      clearTimeout(this.pollTimer);
-    }
+    this.clearPollTimer();
     this.pollTimer = setTimeout(() => {
       this.pollTimer = null;
       void this.pollOnce();
@@ -794,18 +822,30 @@ export class BookingStatusPageComponent {
     }
     this.countdownTimer = setInterval(() => {
       this.clockTick.update((v) => v + 1);
+      const expiresAt = this.booking()?.holdExpiresAt;
+      if (!expiresAt || Date.parse(expiresAt) <= this.clock.now()) {
+        this.clearCountdownTimer();
+      }
     }, COUNTDOWN_TICK_MS);
   }
 
-  private clearTimers(): void {
+  private clearPollTimer(): void {
     if (this.pollTimer !== null) {
       clearTimeout(this.pollTimer);
       this.pollTimer = null;
     }
+  }
+
+  private clearCountdownTimer(): void {
     if (this.countdownTimer !== null) {
       clearInterval(this.countdownTimer);
       this.countdownTimer = null;
     }
+  }
+
+  private clearTimers(): void {
+    this.clearPollTimer();
+    this.clearCountdownTimer();
   }
 
   private isHidden(): boolean {

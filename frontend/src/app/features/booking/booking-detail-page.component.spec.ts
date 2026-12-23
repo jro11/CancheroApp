@@ -20,6 +20,7 @@ import errorsEs from '../../../../public/i18n/errors/es.json';
 import { provideApiConfiguration } from '../../api/api-configuration';
 import { Booking } from '../../api/models/booking';
 import { apiErrorInterceptor } from '../../core/http/api-error.interceptor';
+import { LocaleService } from '../../core/i18n/locale.service';
 import { SessionService } from '../../core/session/session.service';
 import { ToastService } from '../../core/ui/toast.service';
 import { BOOKING_ROUTES } from './booking.routes';
@@ -354,5 +355,90 @@ describe('BookingDetailPageComponent', () => {
       );
     await settle();
     expect(text()).toContain('Necesitás el enlace de tu email');
+  });
+
+  it('never claims the deposit was paid on EXPIRED unpaid or CANCELLED without refund, and matches refund status when refunded', async () => {
+    TestBed.inject(ManageTokenStore).save('EXPUNPD1', 'tok-1');
+    TestBed.inject(ManageTokenStore).save('EXPREFD1', 'tok-2');
+    TestBed.inject(ManageTokenStore).save('CANCNRF1', 'tok-3');
+
+    // EXPIRED unpaid -> explicitly says not paid, never "Seña pagada"
+    harness = await RouterTestingHarness.create('/reserva/EXPUNPD1');
+    await settle();
+    httpMock
+      .expectOne('/api/v1/bookings/EXPUNPD1')
+      .flush(makeBooking({ reference: 'EXPUNPD1', status: 'EXPIRED', canCancel: false, refund: null }));
+    await settle();
+    expect(text()).toContain('Seña (no pagada)');
+    expect(text()).not.toContain('Seña pagada');
+
+    // EXPIRED with late-payment refund SUCCEEDED -> agrees with refund text
+    await harness.navigateByUrl('/reserva/EXPREFD1');
+    await settle();
+    httpMock.expectOne('/api/v1/bookings/EXPREFD1').flush(
+      makeBooking({
+        reference: 'EXPREFD1',
+        status: 'EXPIRED',
+        canCancel: false,
+        refund: { amountCents: 960_000, status: 'SUCCEEDED', completedAt: '2027-01-10T18:00:00Z' },
+      }),
+    );
+    await settle();
+    expect(text()).toContain('Seña devuelta');
+    expect(text()).not.toContain('Seña (no pagada)');
+
+    // CANCELLED without refund -> neutral label (does not guess whether paid or unpaid)
+    await harness.navigateByUrl('/reserva/CANCNRF1');
+    await settle();
+    httpMock.expectOne('/api/v1/bookings/CANCNRF1').flush(
+      makeBooking({
+        reference: 'CANCNRF1',
+        status: 'CANCELLED',
+        canCancel: false,
+        cancelledBy: 'CLUB',
+        refund: null,
+      }),
+    );
+    await settle();
+    expect(text()).not.toContain('Seña pagada');
+    expect(text()).not.toContain('fuera de plazo');
+  });
+
+  it('translates cancel dialog error codes in es and en without showing raw error codes', async () => {
+    TestBed.inject(ManageTokenStore).save('K7M2QX9P', 'tok-err');
+
+    harness = await RouterTestingHarness.create('/reserva/K7M2QX9P');
+    await settle();
+    httpMock.expectOne('/api/v1/bookings/K7M2QX9P').flush(makeBooking());
+    await settle();
+
+    const cancelBtn = Array.from(rootEl().querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Cancelar reserva'),
+    ) as HTMLButtonElement;
+    cancelBtn.click();
+    harness.detectChanges();
+
+    const dialog = rootEl().querySelector('[role="dialog"]') as HTMLElement;
+    const confirmBtn = Array.from(dialog.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Sí, cancelar reserva'),
+    ) as HTMLButtonElement;
+    confirmBtn.click();
+    harness.detectChanges();
+
+    httpMock.expectOne('/api/v1/bookings/K7M2QX9P/cancel').flush(
+      { code: 'CANCELLATION_NOT_ALLOWED', status: 409, type: 'about:blank', title: 'Conflict' },
+      { status: 409, statusText: 'Conflict' },
+    );
+    await settle();
+
+    expect(dialog.textContent).toContain('Ya no se puede cancelar esta reserva.');
+    expect(dialog.textContent).not.toContain('CANCELLATION_NOT_ALLOWED');
+
+    const locale = TestBed.inject(LocaleService);
+    await locale.setLang('en', { persist: false, syncProfile: false });
+    await settle();
+
+    expect(dialog.textContent).toContain('This booking can no longer be cancelled.');
+    expect(dialog.textContent).not.toContain('CANCELLATION_NOT_ALLOWED');
   });
 });
