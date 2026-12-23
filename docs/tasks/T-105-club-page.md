@@ -16,6 +16,8 @@ You may create and edit only these paths:
 
 - `frontend/src/app/features/club/**`
 - `frontend/public/i18n/club/**`
+- `frontend/src/app/shared/ui/slot-button/**`, only for the note about narrow slots
+- `e2e/tests/clubs.spec.ts`, only if the structure of `/clubes` changes. It keeps checking everything it checks now
 
 ## Do
 
@@ -42,3 +44,6 @@ Run it and paste the result in the pull request.
 ## Notes
 
 - This is the screen a recruiter sees first. It is worth the time.
+- Narrow slots: in `/dev/ui` at 390 px the word "Reservándose" splits as "Reservándos-e". With normal text no word of a slot may split from 320 px up: give the column of a court enough width, or use fewer columns. Only at 200 % may a long word break.
+- `/clubes` is already done by T-005 and approved by the owner. Do not change how it looks.
+- `CourtScene` keeps one drawing per court with a fixed `href`. Changing it brings back a blink that the owner saw in Firefox.

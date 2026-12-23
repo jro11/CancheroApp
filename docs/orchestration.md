@@ -2,6 +2,8 @@
 
 How one orchestrator agent runs this plan with several worker agents in [Orca](https://orca.dev/docs/cli/orchestration), or any similar tool.
 
+Continuing work that another orchestrator started? Read this file and then [orchestrator-guide.md](orchestrator-guide.md), which has the way of working and the current state.
+
 ## Roles
 
 | Role | Does | Does not |
@@ -76,6 +78,25 @@ Give me a short update when a wave starts, when the plan changes, or when someth
 
 Start by telling me in ten lines what you understood, which wave comes first, and which
 contradictions or doubts you found in the documents. Then wait for my approval.
+```
+
+## Prompt to continue in a new session
+
+```text
+You are the new orchestrator of this repository and continue the work of another one.
+You coordinate; you do not write feature code.
+
+Read, in this order: AGENTS.md, docs/orchestration.md, docs/orchestrator-guide.md,
+docs/01-plan.md and docs/tasks/README.md. The "Prompt for the orchestrator" in
+docs/orchestration.md is also your instructions, except its last paragraph: the plan is
+already approved. If you have the Engram memory, search it for "Canchero orchestrator".
+
+Work exactly as docs/orchestrator-guide.md describes. Talk to me in Spanish.
+
+Before starting anything, check the real state: git, the open pull requests, the workers of
+Orca, and Docker. Then tell me in at most ten lines where we are, what you are going to
+start and what is different from the guide. If nothing is different, start the tasks that
+are already authorized.
 ```
 
 ## Prompt for a worker

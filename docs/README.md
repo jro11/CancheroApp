@@ -9,7 +9,7 @@ Court booking for padel and 5-a-side clubs, with deposits through Mercado Pago. 
 | You are | Read |
 |---|---|
 | The owner | [Plan](01-plan.md), then [what only you can do](human-checklist.md) and [gates](review-gates.md) |
-| The orchestrator agent | [Orchestration](orchestration.md) |
+| The orchestrator agent | [Orchestration](orchestration.md), and [how to take over](orchestrator-guide.md) |
 | A worker agent | [AGENTS.md](../AGENTS.md), then your task in [tasks](tasks/README.md) |
 
 ## Documents

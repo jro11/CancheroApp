@@ -12,7 +12,7 @@ One file per task, written so an agent can work with it alone. The orchestrator 
 | [T-002](T-002-backend-foundation.md) | Backend foundations | T-001 | strong | L | done |
 | [T-003](T-003-frontend-foundation.md) | Frontend foundations | T-001 | strong | L | done |
 | [T-004](T-004-walking-skeleton.md) | First complete slice | T-002, T-003 | strong | S | done |
-| [T-005](T-005-blue-court.md) | New visual style | T-004 | strong | L | in progress |
+| [T-005](T-005-blue-court.md) | New visual style | T-004 | strong | L | done |
 
 ## Phase 1. A player can book
 
