@@ -1,6 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, Injectable, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { form, FormField, required } from '@angular/forms/signals';
 import { provideTransloco, Translation, TranslocoLoader } from '@jsverse/transloco';
 import { Observable, of } from 'rxjs';
 import commonEn from '../../../../public/i18n/common/en.json';
@@ -535,5 +536,79 @@ describe('shared/ui design system components', () => {
     expect(bookBtn.textContent?.trim()).toBe('Reservar');
     bookBtn.click();
     expect(fixture.componentInstance.booked()).toBe(1);
+  });
+
+  it('Signal Forms [formField]: input and select inside app-field reflect field error rather than untouched invalid state', async () => {
+    @Component({
+      imports: [FormField, FieldComponent, InputDirective, SelectComponent],
+      changeDetection: ChangeDetectionStrategy.OnPush,
+      template: `
+        <app-field label="Email" [required]="true" [error]="emailError()">
+          <input appInput data-testid="sf-input" type="email" [formField]="sfForm.email" />
+        </app-field>
+        <app-field label="Sport" [required]="true" [error]="sportError()">
+          <app-select
+            data-testid="sf-select"
+            [options]="sports"
+            [formField]="sfForm.sport"
+          />
+        </app-field>
+      `,
+    })
+    class SignalFormHostComponent {
+      readonly emailError = signal('');
+      readonly sportError = signal('');
+      readonly sports: readonly SelectOption<string>[] = [
+        { value: 'PADEL', label: 'Pádel' },
+        { value: 'TENNIS', label: 'Tenis' },
+      ];
+      readonly model = signal<{ email: string; sport: string | null }>({
+        email: '',
+        sport: null,
+      });
+      readonly sfForm = form(this.model, (path) => {
+        required(path.email);
+        required(path.sport);
+      });
+    }
+
+    const fixture = TestBed.createComponent(SignalFormHostComponent);
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const input = fixture.nativeElement.querySelector('[data-testid="sf-input"]') as HTMLInputElement;
+    const selectTrigger = fixture.nativeElement.querySelector(
+      '[data-testid="sf-select"] button[role="combobox"]',
+    ) as HTMLButtonElement;
+
+    // Required empty controls start without aria-invalid and without border-danger
+    expect(fixture.componentInstance.sfForm.email().invalid()).toBe(true);
+    expect(fixture.componentInstance.sfForm.sport().invalid()).toBe(true);
+    expect(input.getAttribute('aria-invalid')).toBeNull();
+    expect(input.className).not.toContain('border-danger');
+    expect(selectTrigger.getAttribute('aria-invalid')).toBeNull();
+    expect(selectTrigger.className).not.toContain('border-danger');
+
+    // Showing field errors adds aria-invalid and border-danger
+    fixture.componentInstance.emailError.set('Ingresá tu email.');
+    fixture.componentInstance.sportError.set('Elegí un deporte.');
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(input.getAttribute('aria-invalid')).toBe('true');
+    expect(input.className).toContain('border-danger');
+    expect(selectTrigger.getAttribute('aria-invalid')).toBe('true');
+    expect(selectTrigger.className).toContain('border-danger');
+
+    // Clearing field errors removes aria-invalid and border-danger
+    fixture.componentInstance.emailError.set('');
+    fixture.componentInstance.sportError.set('');
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(input.getAttribute('aria-invalid')).toBeNull();
+    expect(input.className).not.toContain('border-danger');
+    expect(selectTrigger.getAttribute('aria-invalid')).toBeNull();
+    expect(selectTrigger.className).not.toContain('border-danger');
   });
 });

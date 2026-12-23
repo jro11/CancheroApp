@@ -20,7 +20,9 @@ export class InputDirective {
 
   protected readonly resolvedId = computed(() => this.id() || this.field?.controlId() || null);
   protected readonly resolvedDescribedBy = computed(() => this.field?.describedBy() ?? null);
-  protected readonly isInvalid = computed(() => this.invalid() ?? this.field?.hasError() ?? false);
+  protected readonly isInvalid = computed(() =>
+    this.field ? this.field.hasError() : (this.invalid() ?? false),
+  );
   protected readonly isRequired = computed(() => this.required() ?? this.field?.required() ?? false);
 
   protected readonly hostClasses = computed(() => {
