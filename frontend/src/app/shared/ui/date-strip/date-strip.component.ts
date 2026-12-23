@@ -1,5 +1,16 @@
 import { Listbox, Option } from '@angular/aria/listbox';
-import { ChangeDetectionStrategy, Component, computed, input, model } from '@angular/core';
+import { DOCUMENT } from '@angular/common';
+import {
+  afterRenderEffect,
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  ElementRef,
+  inject,
+  input,
+  model,
+  viewChild,
+} from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
 
 export interface DateStripDay {
@@ -22,7 +33,7 @@ export interface DateStripDay {
   imports: [Listbox, Option, TranslocoPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="w-full overflow-x-auto bg-surface">
+    <div #scroller class="w-full overflow-x-auto bg-surface">
       <div
         ngListbox
         [value]="listboxValue()"
@@ -41,6 +52,7 @@ export interface DateStripDay {
         @for (day of days(); track day.date) {
           <div
             ngOption
+            [attr.data-date]="day.date"
             [value]="day.date"
             [label]="dayOptionLabel(day)"
             [disabled]="false"
@@ -83,6 +95,10 @@ export interface DateStripDay {
   `,
 })
 export class DateStripComponent {
+  private readonly document = inject(DOCUMENT);
+  private readonly scroller = viewChild<ElementRef<HTMLElement>>('scroller');
+  private hasAlignedInitial = false;
+
   readonly days = input.required<readonly DateStripDay[]>();
   readonly selectedDate = model<string>('');
   readonly ariaLabel = input<string>('');
@@ -92,6 +108,29 @@ export class DateStripComponent {
     return current ? [current] : [];
   });
 
+  constructor() {
+    afterRenderEffect(() => {
+      const selected = this.selectedDate();
+      // Track days so initial population and window updates re-align visibility.
+      const list = this.days();
+      const container = this.scroller()?.nativeElement;
+      if (!selected || list.length === 0 || !container) {
+        return;
+      }
+
+      const optionEl = Array.from(container.querySelectorAll<HTMLElement>('[data-date]')).find(
+        (el) => el.getAttribute('data-date') === selected,
+      );
+      if (!optionEl || container.clientWidth <= 0) {
+        return;
+      }
+
+      const instant = !this.hasAlignedInitial || this.prefersReducedMotion();
+      this.hasAlignedInitial = true;
+      this.scrollOptionIntoStrip(container, optionEl, instant);
+    });
+  }
+
   protected onValueChange(values: string[]): void {
     if (values.length > 0 && values[0] !== this.selectedDate()) {
       this.selectedDate.set(values[0]);
@@ -100,5 +139,43 @@ export class DateStripComponent {
 
   protected dayOptionLabel(day: DateStripDay): string {
     return `${day.weekdayLabel} ${day.dayNumber} ${day.monthLabel}`;
+  }
+
+  private scrollOptionIntoStrip(
+    container: HTMLElement,
+    optionEl: HTMLElement,
+    instant: boolean,
+  ): void {
+    const maxScroll = Math.max(0, container.scrollWidth - container.clientWidth);
+    if (maxScroll <= 0) {
+      return;
+    }
+
+    const containerRect = container.getBoundingClientRect();
+    const optionRect = optionEl.getBoundingClientRect();
+    if (optionRect.left >= containerRect.left && optionRect.right <= containerRect.right) {
+      return;
+    }
+
+    const optionCenter =
+      container.scrollLeft + (optionRect.left - containerRect.left) + optionRect.width / 2;
+    const targetLeft = Math.max(
+      0,
+      Math.min(maxScroll, Math.round(optionCenter - container.clientWidth / 2)),
+    );
+
+    if (instant || typeof container.scrollTo !== 'function') {
+      container.scrollLeft = targetLeft;
+    } else {
+      container.scrollTo({ left: targetLeft, behavior: 'smooth' });
+    }
+  }
+
+  private prefersReducedMotion(): boolean {
+    const view = this.document.defaultView;
+    if (!view || typeof view.matchMedia !== 'function') {
+      return false;
+    }
+    return view.matchMedia('(prefers-reduced-motion: reduce)').matches;
   }
 }
