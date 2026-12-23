@@ -5,14 +5,14 @@
 - [x] GitHub repository with `main` and `develop` protected.
 - [x] Docker, Git, Java 25 and Node 24 on the machine.
 - [x] Orca with at least two agents working, and the documentation MCP in each.
-- [x] Decide the public name of the product: **Canchero** (2026-12-22). It lives in one configuration value. The Java package stays `com.courtbooking`.
+- [x] Decide the public name of the product: **Doble Pared** (2026-12-23). Technical identifiers use `doblepared`. The Java package and the database keep the neutral name `courtbooking`, so a change of name does not touch them.
 
 ## Before phase 1 ends
 
 The owner decided on 2026-12-22 to get the VM and the domain once the MVP works. Until then, T-109 is proved with Docker on the local machine, and nothing is deployed.
 
 - [ ] A VM for the demo (2 cores and 4 GB are enough) and SSH access. Oracle Always Free and Azure for Students were the free options found in December 2026; check their conditions again.
-- [ ] A domain with two subdomains, `demo.` and the main one.
+- [ ] The domain `doblepared.com.ar` (chosen on 2026-12-23) with two subdomains, `demo.` and the main one, pointing to the VM.
 - [x] Confirm the player benefits of spec 09. Accepted on 2026-12-22.
 
 ## Before phase 2

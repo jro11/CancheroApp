@@ -3,7 +3,7 @@ package com.courtbooking.configuration;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.courtbooking.CancheroApplication;
+import com.courtbooking.DobleParedApplication;
 import com.courtbooking.testing.IntegrationTest;
 import java.io.PrintWriter;
 import java.io.StringWriter;
@@ -96,17 +96,17 @@ class ConfigurationStartupTest extends IntegrationTest {
         variables.put("spring.datasource.url", POSTGRES.getJdbcUrl());
         variables.put("spring.datasource.username", POSTGRES.getUsername());
         variables.put("spring.datasource.password", POSTGRES.getPassword());
-        variables.put("APP_BASE_URL", "https://canchero.example");
+        variables.put("APP_BASE_URL", "https://doblepared.example");
         variables.put("APP_MANAGE_TOKEN_SECRET", SECRET);
         variables.put("APP_PAYMENTS_PROVIDER", "fake");
-        variables.put("APP_MAIL_FROM", "no-reply@canchero.example");
+        variables.put("APP_MAIL_FROM", "no-reply@doblepared.example");
         variables.put("spring.mail.host", "localhost");
         variables.put("BACKEND_PORT", "0");
         return variables;
     }
 
     private static ConfigurableApplicationContext start(Map<String, String> variables) {
-        SpringApplication application = new SpringApplication(CancheroApplication.class);
+        SpringApplication application = new SpringApplication(DobleParedApplication.class);
         StandardEnvironment environment = new StandardEnvironment();
         environment.getPropertySources().remove(StandardEnvironment.SYSTEM_ENVIRONMENT_PROPERTY_SOURCE_NAME);
         application.setEnvironment(environment);

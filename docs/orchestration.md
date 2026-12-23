@@ -89,7 +89,7 @@ You coordinate; you do not write feature code.
 Read, in this order: AGENTS.md, docs/orchestration.md, docs/orchestrator-guide.md,
 docs/01-plan.md and docs/tasks/README.md. The "Prompt for the orchestrator" in
 docs/orchestration.md is also your instructions, except its last paragraph: the plan is
-already approved. If you have the Engram memory, search it for "Canchero orchestrator".
+already approved. If you have the Engram memory, search it for "Doble Pared orchestrator".
 
 Work exactly as docs/orchestrator-guide.md describes. Talk to me in Spanish.
 
@@ -135,7 +135,7 @@ Taken from the documentation on 2026-12-22. **The installed version decides**: c
 
 ```bash
 orca status --json
-orca orchestration run-create --objective "Canchero, phase 1"
+orca orchestration run-create --objective "Doble Pared, phase 1"
 orca orchestration task-create --task-title "T-103" --spec "<worker prompt with T-103>"
 orca orchestration worker-start --task <taskId> --worktree new-child --name T-103 --base-branch origin/develop --agent <agent> --setup run
 orca orchestration check --run <runId>

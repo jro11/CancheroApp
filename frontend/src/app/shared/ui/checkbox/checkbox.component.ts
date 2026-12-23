@@ -56,7 +56,7 @@ export class CheckboxComponent {
   readonly indeterminate = input(false);
   readonly disabled = input(false);
 
-  protected readonly inputId = computed(() => this.id() || `canchero-checkbox-${this.uid}`);
+  protected readonly inputId = computed(() => this.id() || `doblepared-checkbox-${this.uid}`);
   protected readonly helpId = computed(() => `${this.inputId()}-help`);
 
   protected onChange(event: Event): void {

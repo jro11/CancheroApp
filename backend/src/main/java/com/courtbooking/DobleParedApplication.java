@@ -8,9 +8,9 @@ import org.springframework.boot.security.autoconfigure.UserDetailsServiceAutoCon
 // Spring Boot would otherwise create a user with a random password and log it.
 @SpringBootApplication(exclude = UserDetailsServiceAutoConfiguration.class)
 @ConfigurationPropertiesScan
-public class CancheroApplication {
+public class DobleParedApplication {
 
     public static void main(String[] args) {
-        SpringApplication.run(CancheroApplication.class, args);
+        SpringApplication.run(DobleParedApplication.class, args);
     }
 }

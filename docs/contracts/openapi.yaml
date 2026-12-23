@@ -1,7 +1,7 @@
 # Contract of the API. Only the orchestrator edits this file.
 openapi: 3.0.3
 info:
-  title: Canchero API
+  title: Doble Pared API
   version: 1.0.0
   license:
     name: MIT

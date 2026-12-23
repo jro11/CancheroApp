@@ -11,8 +11,8 @@
     <groupId>com.courtbooking</groupId>
     <artifactId>backend</artifactId>
     <version>0.0.1-SNAPSHOT</version>
-    <name>Canchero</name>
-    <description>Canchero court booking backend</description>
+    <name>Doble Pared</name>
+    <description>Doble Pared court booking backend</description>
 
     <properties>
         <java.version>25</java.version>

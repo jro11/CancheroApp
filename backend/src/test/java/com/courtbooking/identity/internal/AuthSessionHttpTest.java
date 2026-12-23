@@ -2,7 +2,7 @@ package com.courtbooking.identity.internal;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.courtbooking.CancheroApplication;
+import com.courtbooking.DobleParedApplication;
 import com.courtbooking.testing.IntegrationTest;
 import java.io.IOException;
 import java.net.URI;
@@ -367,13 +367,13 @@ class AuthSessionHttpTest extends IntegrationTest {
         variables.put("APP_BASE_URL", "http://localhost:4200");
         variables.put("APP_MANAGE_TOKEN_SECRET", "restart-test-secret-of-at-least-32-chars");
         variables.put("APP_PAYMENTS_PROVIDER", "fake");
-        variables.put("APP_MAIL_FROM", "no-reply@canchero.test");
+        variables.put("APP_MAIL_FROM", "no-reply@doblepared.test");
         variables.put("spring.mail.host", "localhost");
         variables.put("spring.mail.port", "1");
         variables.put("BACKEND_PORT", "0");
         variables.putAll(overrides);
 
-        SpringApplication application = new SpringApplication(CancheroApplication.class);
+        SpringApplication application = new SpringApplication(DobleParedApplication.class);
         StandardEnvironment environment = new StandardEnvironment();
         environment.getPropertySources().remove(StandardEnvironment.SYSTEM_ENVIRONMENT_PROPERTY_SOURCE_NAME);
         application.setEnvironment(environment);

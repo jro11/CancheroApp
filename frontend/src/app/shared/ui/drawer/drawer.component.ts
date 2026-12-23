@@ -84,7 +84,7 @@ export class DrawerComponent {
   private readonly destroyRef = inject(DestroyRef);
 
   private readonly uid = ++nextDrawerId;
-  protected readonly titleId = `canchero-drawer-title-${this.uid}`;
+  protected readonly titleId = `doblepared-drawer-title-${this.uid}`;
 
   readonly open = model(false);
   readonly title = input.required<string>();

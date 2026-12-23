@@ -3,7 +3,7 @@
 # Development values are in application-dev.yml.
 spring:
   application:
-    name: ${APP_NAME:Canchero}
+    name: ${APP_NAME:Doble Pared}
   datasource:
     hikari:
       data-source-properties:
@@ -61,7 +61,7 @@ logging:
     correlation: "[%X{requestId:-}] "
 
 app:
-  name: ${APP_NAME:Canchero}
+  name: ${APP_NAME:Doble Pared}
   base-url: ${APP_BASE_URL:}
   manage-token-secret: ${APP_MANAGE_TOKEN_SECRET:}
   demo-enabled: ${APP_DEMO_ENABLED:false}

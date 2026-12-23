@@ -1,10 +1,10 @@
-# Canchero
+# Doble Pared
 
 **Book your court in a minute.** Court booking for padel and 5-a-side football clubs in Argentina, with a deposit that keeps no-shows away.
 
 > 🚧 **In development.** The design is finished and the code is on its way. This page describes what version 1 will do.
 
-*Canchero* (Argentine Spanish): the person who looks after the court. Also, someone who moves around it with ease.
+A *doble pared* is a padel shot where the ball bounces off two walls.
 
 ## The problem
 

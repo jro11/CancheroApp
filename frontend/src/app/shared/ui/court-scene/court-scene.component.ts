@@ -264,10 +264,10 @@ export class CourtSceneComponent {
   private readonly scheduler = inject(COURT_SCENE_SCHEDULER);
 
   private readonly uid = ++nextSceneId;
-  protected readonly clipFullId = `canchero-scene-${this.uid}-full`;
-  protected readonly clipHiddenId = `canchero-scene-${this.uid}-hidden`;
-  protected readonly clipLeftId = `canchero-scene-${this.uid}-left`;
-  protected readonly clipRightId = `canchero-scene-${this.uid}-right`;
+  protected readonly clipFullId = `doblepared-scene-${this.uid}-full`;
+  protected readonly clipHiddenId = `doblepared-scene-${this.uid}-hidden`;
+  protected readonly clipLeftId = `doblepared-scene-${this.uid}-left`;
+  protected readonly clipRightId = `doblepared-scene-${this.uid}-right`;
 
   readonly sport = input.required<Sport>();
   readonly animated = input(false);

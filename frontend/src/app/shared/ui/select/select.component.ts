@@ -137,7 +137,7 @@ export class SelectComponent<T = string> {
   private readonly listbox = viewChild<Listbox<T>>('listbox');
 
   private readonly uid = ++nextSelectId;
-  protected readonly listboxId = `canchero-listbox-${this.uid}`;
+  protected readonly listboxId = `doblepared-listbox-${this.uid}`;
 
   readonly id = input<string>('');
   readonly options = input.required<readonly SelectOption<T>[]>();
@@ -154,7 +154,7 @@ export class SelectComponent<T = string> {
   private focusScheduled = false;
 
   protected readonly controlId = computed(
-    () => this.id() || this.field?.controlId() || `canchero-select-${this.uid}`,
+    () => this.id() || this.field?.controlId() || `doblepared-select-${this.uid}`,
   );
   protected readonly describedBy = computed(() => this.field?.describedBy() ?? null);
   protected readonly isInvalid = computed(() => this.invalid() ?? this.field?.hasError() ?? false);

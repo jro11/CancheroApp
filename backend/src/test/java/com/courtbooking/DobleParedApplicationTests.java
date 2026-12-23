@@ -13,7 +13,7 @@ import org.wiremock.spring.ConfigureWireMock;
 import org.wiremock.spring.EnableWireMock;
 
 @EnableWireMock(@ConfigureWireMock(name = "smoke"))
-class CancheroApplicationTests extends IntegrationTest {
+class DobleParedApplicationTests extends IntegrationTest {
 
     @Value("${app.name}")
     private String appName;
@@ -23,7 +23,7 @@ class CancheroApplicationTests extends IntegrationTest {
 
     @Test
     void contextLoadsWithPostgresAndConfiguredStack() {
-        assertThat(appName).isEqualTo("Canchero");
+        assertThat(appName).isEqualTo("Doble Pared");
         assertThat(wireMockBaseUrl).startsWith("http://localhost:");
 
         Bucket bucket = Bucket.builder()
@@ -35,7 +35,7 @@ class CancheroApplicationTests extends IntegrationTest {
         var imported = new ClassFileImporter().importPackages("com.courtbooking");
         classes()
             .that()
-            .haveSimpleName("CancheroApplication")
+            .haveSimpleName("DobleParedApplication")
             .should()
             .resideInAPackage("com.courtbooking")
             .check(imported);

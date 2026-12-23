@@ -1,6 +1,6 @@
 {
   "app": {
-    "name": "Canchero",
+    "name": "Doble Pared",
     "tagline": "Book your court in a minute."
   },
   "a11y": {
@@ -27,7 +27,7 @@
     "privacy": "Privacy",
     "terms": "Terms",
     "regretButton": "Botón de arrepentimiento",
-    "copyright": "Canchero · Court booking"
+    "copyright": "Doble Pared · Court booking"
   },
   "admin": {
     "panelTitle": "Club panel",

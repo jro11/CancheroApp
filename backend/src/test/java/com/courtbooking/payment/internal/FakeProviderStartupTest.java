@@ -3,7 +3,7 @@ package com.courtbooking.payment.internal;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.courtbooking.CancheroApplication;
+import com.courtbooking.DobleParedApplication;
 import com.courtbooking.api.DevApi;
 import com.courtbooking.testing.IntegrationTest;
 import java.util.LinkedHashMap;
@@ -53,12 +53,12 @@ class FakeProviderStartupTest extends IntegrationTest {
         variables.put("spring.datasource.url", POSTGRES.getJdbcUrl());
         variables.put("spring.datasource.username", POSTGRES.getUsername());
         variables.put("spring.datasource.password", POSTGRES.getPassword());
-        variables.put("APP_BASE_URL", "https://canchero.example");
+        variables.put("APP_BASE_URL", "https://doblepared.example");
         variables.put("APP_MANAGE_TOKEN_SECRET", "a-secret-of-at-least-32-characters");
         variables.put("APP_PAYMENTS_PROVIDER", provider);
         variables.put("MP_ACCESS_TOKEN", "test-token");
         variables.put("MP_WEBHOOK_SECRET", "test-secret");
-        variables.put("APP_MAIL_FROM", "no-reply@canchero.example");
+        variables.put("APP_MAIL_FROM", "no-reply@doblepared.example");
         variables.put("spring.mail.host", "localhost");
         variables.put("BACKEND_PORT", "0");
         variables.put("app.payments.jobs.enabled", "false");
@@ -69,7 +69,7 @@ class FakeProviderStartupTest extends IntegrationTest {
     }
 
     private static ConfigurableApplicationContext start(Map<String, String> variables) {
-        SpringApplication application = new SpringApplication(CancheroApplication.class);
+        SpringApplication application = new SpringApplication(DobleParedApplication.class);
         StandardEnvironment environment = new StandardEnvironment();
         environment.getPropertySources().remove(StandardEnvironment.SYSTEM_ENVIRONMENT_PROPERTY_SOURCE_NAME);
         application.setEnvironment(environment);
