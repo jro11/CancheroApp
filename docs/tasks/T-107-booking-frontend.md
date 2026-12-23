@@ -44,4 +44,4 @@ Run it and paste the result in the pull request.
 ## Notes
 
 - The same `Idempotency-Key` is used until the attempt ends. `PAYMENT_PROVIDER_UNAVAILABLE` ends it: the next try sends a new key (spec 03, "Repeated key later").
-- Show `refundableUntil` as it comes. It is fixed when the booking is created; do not work it out from the rule of the club.
+- Before paying there is no booking yet: `/reservar` works out the moment from the start of the slot and `cancellationDeadlineHours`. Once the booking exists, show the `refundableUntil` of the server, which is fixed.
