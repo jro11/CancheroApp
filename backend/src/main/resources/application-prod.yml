@@ -1,0 +1,13 @@
+# Production and demo profile configuration for running behind Caddy.
+# Only forwarded headers are configured here. Network isolation in compose.prod.yml
+# ensures only Caddy can reach the backend, and Caddy ignores client-supplied
+# X-Forwarded-* headers by default.
+server:
+  forward-headers-strategy: native
+  tomcat:
+    redirect-context-root: false
+    remoteip:
+      remote-ip-header: X-Forwarded-For
+      protocol-header: X-Forwarded-Proto
+      protocol-header-https-value: https
+      internal-proxies: ${SERVER_TRUSTED_PROXIES:10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,127.0.0.0/8,::1/128,fc00::/7}
