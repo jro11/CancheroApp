@@ -95,7 +95,7 @@ let nextSelectId = 0;
           [wrap]="true"
           focusMode="roving"
           selectionMode="explicit"
-          class="max-h-64 overflow-y-auto rounded-[var(--radius-control)] border border-control bg-surface py-1 shadow-[var(--shadow-float)]"
+          class="max-h-64 overflow-y-auto rounded-[var(--radius-ui)] border-2 border-ink bg-surface py-1 shadow-[var(--shadow-float)]"
         >
           @for (option of options(); track option.value) {
             <div
@@ -103,13 +103,13 @@ let nextSelectId = 0;
               [value]="option.value"
               [label]="option.label"
               [disabled]="option.disabled ?? false"
-              class="flex min-h-[44px] cursor-pointer items-center justify-between gap-2 px-3 py-2 text-body text-ink transition-colors duration-[var(--motion-fast)] hover:bg-bg focus-visible:bg-court-tint focus-visible:outline-none aria-disabled:cursor-not-allowed aria-disabled:text-muted aria-disabled:opacity-60 aria-selected:bg-court-tint aria-selected:font-semibold aria-selected:text-court-strong"
+              class="flex min-h-[2.75rem] cursor-pointer items-center justify-between gap-2 px-3 py-2 text-body text-ink transition-colors duration-[var(--motion-fast)] hover:bg-taken focus-visible:bg-taken focus-visible:outline-none aria-disabled:cursor-not-allowed aria-disabled:text-muted aria-disabled:opacity-60 aria-selected:bg-ink aria-selected:font-semibold aria-selected:text-surface"
             >
               <span class="truncate">{{ option.label }}</span>
               @if (value() === option.value) {
                 <svg
                   aria-hidden="true"
-                  class="h-4 w-4 shrink-0 text-court"
+                  class="h-4 w-4 shrink-0 text-current"
                   viewBox="0 0 16 16"
                   fill="none"
                 >
@@ -188,10 +188,10 @@ export class SelectComponent<T = string> {
   protected readonly triggerClasses = computed(() => {
     const borderClass = this.isInvalid()
       ? 'border-danger focus:border-danger'
-      : 'border-control focus:border-court';
+      : 'border-control focus:border-ink';
 
     return [
-      'flex min-h-[44px] w-full items-center justify-between gap-2 rounded-[var(--radius-control)] border bg-surface px-3 py-2.5 text-left text-body text-ink',
+      'flex min-h-[2.75rem] w-full items-center justify-between gap-2 rounded-[var(--radius-ui)] border-2 bg-surface px-3 py-2 text-left text-body text-ink',
       'transition-[border-color,background-color] duration-[var(--motion-fast)] ease-[var(--motion-ease)]',
       'disabled:cursor-not-allowed disabled:bg-taken disabled:text-muted',
       borderClass,

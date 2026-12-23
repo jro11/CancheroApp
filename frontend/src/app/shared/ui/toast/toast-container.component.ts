@@ -29,7 +29,7 @@ import { ToastItem, ToastService } from '../../../core/ui/toast.service';
             type="button"
             [attr.aria-label]="'a11y.close' | transloco"
             (click)="toastService.dismiss(toast.id)"
-            class="inline-flex h-[44px] w-[44px] shrink-0 items-center justify-center text-ink transition-colors duration-[var(--motion-fast)] hover:bg-bg"
+            class="inline-flex h-[2.75rem] w-[2.75rem] shrink-0 items-center justify-center text-ink transition-colors duration-[var(--motion-fast)] hover:bg-taken"
           >
             <svg aria-hidden="true" class="h-4 w-4" viewBox="0 0 16 16" fill="none">
               <path
@@ -51,14 +51,14 @@ export class ToastContainerComponent {
   protected toastClasses(toast: ToastItem): string {
     const borderTone =
       toast.tone === 'error'
-        ? 'border-danger/40'
+        ? 'border-danger'
         : toast.tone === 'success'
-          ? 'border-turf/40'
+          ? 'border-turf'
           : toast.tone === 'warning'
-            ? 'border-warn/40'
-            : 'border-control';
+            ? 'border-warn'
+            : 'border-ink';
 
-    return `pointer-events-auto flex w-full items-stretch overflow-hidden rounded-[var(--radius-control)] border ${borderTone} bg-surface shadow-[var(--shadow-float)]`;
+    return `pointer-events-auto flex w-full items-stretch overflow-hidden rounded-[var(--radius-ui)] border-2 ${borderTone} bg-surface shadow-[var(--shadow-float)]`;
   }
 
   protected accentClasses(toast: ToastItem): string {

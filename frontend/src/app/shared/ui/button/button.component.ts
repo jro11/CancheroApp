@@ -10,6 +10,7 @@ export type ButtonSize = 'md' | 'sm';
     '[class.block]': 'fullWidth()',
     '[class.w-full]': 'fullWidth()',
     '[class.inline-block]': '!fullWidth()',
+    class: 'max-w-full',
   },
   template: `
     <button
@@ -25,7 +26,7 @@ export type ButtonSize = 'md' | 'sm';
           class="inline-block h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-current border-t-transparent"
         ></span>
       }
-      <span class="inline-flex items-center justify-center gap-2">
+      <span class="inline-flex min-w-0 max-w-full flex-wrap items-center justify-center gap-2 break-words">
         <ng-content />
       </span>
     </button>
@@ -44,29 +45,36 @@ export class ButtonComponent {
 
   protected readonly buttonClasses = computed(() => {
     const base =
-      'inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-2 rounded-[var(--radius-control)] font-semibold transition-[background-color,border-color,color] duration-[var(--motion-fast)] ease-[var(--motion-ease)] select-none disabled:cursor-not-allowed disabled:opacity-55';
-
-    const sizeClass = this.size() === 'sm' ? 'px-3 py-2 text-small' : 'px-4 py-2.5 text-body';
+      'inline-flex min-w-[2.75rem] max-w-full items-center justify-center gap-2 rounded-[var(--radius-ui)] transition-[background-color,border-color,color] duration-[var(--motion-fast)] ease-[var(--motion-ease)] select-none disabled:cursor-not-allowed disabled:opacity-55';
 
     const widthClass = this.fullWidth() ? 'w-full' : '';
+
+    let sizeClass: string;
+    if (this.size() === 'sm') {
+      sizeClass = 'min-h-[2.75rem] px-3.5 py-2 text-small font-bold';
+    } else if (this.variant() === 'primary') {
+      sizeClass = 'min-h-[3.375rem] px-6 py-3 text-action';
+    } else {
+      sizeClass = 'min-h-[2.75rem] px-5 py-2.5 text-body font-bold';
+    }
 
     let variantClass: string;
     switch (this.variant()) {
       case 'primary':
         variantClass =
-          'border border-transparent bg-court text-surface hover:bg-court-strong active:bg-court-strong';
+          'border-0 bg-ink text-surface hover:bg-court-strong active:bg-court-strong';
         break;
       case 'secondary':
         variantClass =
-          'border border-control bg-surface text-ink hover:bg-bg active:bg-taken';
+          'border-2 border-ink bg-surface text-ink hover:bg-taken active:bg-line';
         break;
       case 'quiet':
         variantClass =
-          'border border-transparent bg-transparent text-ink hover:bg-[var(--color-ink-hover)] active:bg-taken';
+          'border-0 bg-transparent text-court underline decoration-2 underline-offset-4 hover:text-court-strong active:text-ink';
         break;
       case 'danger':
         variantClass =
-          'border border-transparent bg-danger text-surface hover:opacity-90 active:opacity-85';
+          'border-0 bg-danger text-surface hover:opacity-90 active:opacity-85';
         break;
     }
 

@@ -23,21 +23,25 @@ test.describe('Public clubs directory', () => {
 
     await page.goto('/clubes');
 
-    await expect(page.getByRole('heading', { level: 1, name: 'Clubes disponibles' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: '¿Dónde jugás?' })).toBeVisible();
 
-    const clubDemo = page.locator('main li', { has: page.getByRole('heading', { name: 'Club Demo' }) });
-    const clubNorte = page.locator('main li', { has: page.getByRole('heading', { name: 'Club Norte' }) });
+    const clubDemo = page.locator('main li', {
+      has: page.getByRole('heading', { name: 'Club Demo' }),
+    });
+    const clubNorte = page.locator('main li', {
+      has: page.getByRole('heading', { name: 'Club Norte' }),
+    });
 
     await expect(clubDemo).toBeVisible();
     await expect(clubDemo).toContainText('Córdoba');
-    await expect(clubDemo).toContainText('Pádel');
-    await expect(clubDemo).toContainText('Fútbol 5');
+    await expect(clubDemo).toContainText(/Pádel/i);
+    await expect(clubDemo).toContainText(/fútbol 5/i);
     await expect(clubDemo).toContainText('24.000');
 
     await expect(clubNorte).toBeVisible();
     await expect(clubNorte).toContainText('Córdoba');
-    await expect(clubNorte).toContainText('Pádel');
-    await expect(clubNorte).toContainText('Tenis');
+    await expect(clubNorte).toContainText(/Pádel/i);
+    await expect(clubNorte).toContainText(/tenis/i);
     await expect(clubNorte).toContainText('28.000');
 
     const hasHorizontalOverflow = await page.evaluate(
@@ -45,18 +49,28 @@ test.describe('Public clubs directory', () => {
     );
     expect(hasHorizontalOverflow).toBe(false);
 
+    // Filter by sport using SportTabs
+    await page.getByRole('button', { name: 'Fútbol 5' }).click();
+    await expect(clubDemo).toBeVisible();
+    await expect(clubNorte).toHaveCount(0);
+
+    await page.getByRole('button', { name: 'Todos' }).click();
+    await expect(clubNorte).toBeVisible();
+
     await page.getByRole('button', { name: /EN/ }).click();
 
-    await expect(page.getByRole('heading', { level: 1, name: 'Available clubs' })).toBeVisible();
-    await expect(clubDemo).toContainText('Padel');
-    await expect(clubDemo).toContainText('5-a-side football');
-    await expect(clubDemo).toContainText('View time slots');
-    await expect(clubNorte).toContainText('Tennis');
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Where are you playing?' }),
+    ).toBeVisible();
+    await expect(clubDemo).toContainText(/Padel/i);
+    await expect(clubDemo).toContainText(/5-a-side football/i);
+    await expect(clubDemo).toContainText('Slots from');
+    await expect(clubNorte).toContainText(/tennis/i);
 
     await page.getByRole('button', { name: /ES/ }).click();
-    await expect(page.getByRole('heading', { level: 1, name: 'Clubes disponibles' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: '¿Dónde jugás?' })).toBeVisible();
 
-    await clubDemo.getByRole('link', { name: 'Ver horarios' }).click();
+    await clubDemo.getByRole('link').click();
     await expect(page).toHaveURL(/\/c\/club-demo$/);
     await expect(
       page.getByRole('heading', { level: 1, name: 'Disponibilidad del club' }),
@@ -82,9 +96,7 @@ test.describe('Public clubs directory', () => {
     try {
       await page.goto('/clubes');
 
-      await expect(
-        page.getByRole('heading', { level: 1, name: 'Clubes disponibles' }),
-      ).toBeVisible();
+      await expect(page.getByRole('heading', { level: 1, name: '¿Dónde jugás?' })).toBeVisible();
       await expect(page.getByRole('heading', { name: 'Club Demo' })).toBeVisible();
       await expect(page.getByRole('heading', { name: 'Club Norte' })).toBeVisible();
       expect(sessionRequested).toBe(true);

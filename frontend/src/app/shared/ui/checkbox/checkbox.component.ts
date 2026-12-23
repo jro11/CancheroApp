@@ -21,7 +21,7 @@ let nextCheckboxId = 0;
           [disabled]="disabled()"
           [attr.aria-describedby]="help() ? helpId() : null"
           (change)="onChange($event)"
-          class="peer h-5 w-5 cursor-pointer appearance-none rounded-[var(--radius-control)] border border-control bg-surface transition-[background-color,border-color] duration-[var(--motion-fast)] checked:border-court checked:bg-court disabled:cursor-not-allowed"
+          class="peer h-5 w-5 cursor-pointer appearance-none rounded-[var(--radius-ui)] border-2 border-control bg-surface transition-[background-color,border-color] duration-[var(--motion-fast)] checked:border-ink checked:bg-ink disabled:cursor-not-allowed"
         />
         <svg
           aria-hidden="true"

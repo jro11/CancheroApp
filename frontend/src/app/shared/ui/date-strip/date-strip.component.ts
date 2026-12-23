@@ -22,7 +22,7 @@ export interface DateStripDay {
   imports: [Listbox, Option, TranslocoPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="w-full overflow-x-auto border-y border-line bg-surface">
+    <div class="w-full overflow-x-auto bg-surface">
       <div
         ngListbox
         [value]="listboxValue()"
@@ -33,7 +33,10 @@ export interface DateStripDay {
         focusMode="roving"
         selectionMode="follow"
         [attr.aria-label]="ariaLabel() || ('ui.dateStrip.label' | transloco)"
-        class="flex min-w-max divide-x divide-line"
+        class="grid gap-1"
+        [class.grid-cols-7]="days().length <= 7"
+        [class.grid-flow-col]="days().length > 7"
+        [class.auto-cols-[minmax(2.75rem,1fr)]]="days().length > 7"
       >
         @for (day of days(); track day.date) {
           <div
@@ -41,14 +44,15 @@ export interface DateStripDay {
             [value]="day.date"
             [label]="dayOptionLabel(day)"
             [disabled]="false"
-            class="group relative flex min-h-[72px] min-w-[84px] cursor-pointer flex-col items-center justify-center gap-0.5 px-3 py-2 text-center transition-colors duration-[var(--motion-fast)] select-none hover:bg-bg focus-visible:z-10 aria-selected:bg-court aria-selected:text-surface"
+            class="group relative flex min-h-[3.75rem] cursor-pointer flex-col items-center justify-center gap-0.5 px-1.5 py-1.5 text-center transition-colors duration-[var(--motion-fast)] select-none hover:bg-taken focus-visible:z-10 aria-selected:bg-ink aria-selected:text-surface"
             [class.bg-taken]="day.outsideWindow && selectedDate() !== day.date"
             [class.text-muted]="day.outsideWindow && selectedDate() !== day.date"
           >
             <span
-              class="text-small font-semibold uppercase"
+              class="text-[0.8125rem] leading-4 font-[550]"
               [class.text-surface]="selectedDate() === day.date"
-              [class.text-muted]="selectedDate() !== day.date"
+              [class.text-ink]="selectedDate() !== day.date && !day.outsideWindow"
+              [class.text-muted]="selectedDate() !== day.date && day.outsideWindow"
             >
               @if (day.isToday) {
                 {{ 'ui.dateStrip.today' | transloco }}
@@ -59,21 +63,15 @@ export interface DateStripDay {
               }
             </span>
 
-            <span class="text-slot leading-none">
+            <span class="text-[1.3125rem] leading-6 font-extrabold tabular-nums">
               {{ day.dayNumber }}
-            </span>
-
-            <span
-              class="text-small"
-              [class.text-surface]="selectedDate() === day.date"
-              [class.text-muted]="selectedDate() !== day.date"
-            >
-              {{ day.monthLabel }}
             </span>
 
             @if (day.outsideWindow) {
               <span
-                class="mt-0.5 border-t border-dashed border-current pt-0.5 text-small font-medium whitespace-nowrap"
+                class="text-[0.75rem] leading-4 font-medium whitespace-nowrap"
+                [class.text-surface/90]="selectedDate() === day.date"
+                [class.text-muted]="selectedDate() !== day.date"
               >
                 {{ 'ui.dateStrip.outsideWindow' | transloco }}
               </span>

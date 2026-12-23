@@ -55,11 +55,11 @@ export class TableCellDirective<T = unknown> {
             <caption class="sr-only">{{ caption() }}</caption>
           }
           <thead>
-            <tr class="border-b border-line bg-bg">
+            <tr class="border-b-2 border-ink bg-bg">
               @for (col of columns(); track col.key) {
                 <th
                   scope="col"
-                  class="px-4 py-3 text-small font-semibold whitespace-nowrap text-muted"
+                  class="px-4 py-3 text-small font-bold whitespace-nowrap text-ink"
                   [class.text-right]="col.align === 'right'"
                 >
                   {{ col.header }}

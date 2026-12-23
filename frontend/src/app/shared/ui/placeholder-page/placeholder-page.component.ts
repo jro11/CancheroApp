@@ -16,7 +16,7 @@ export interface PlaceholderRouteData {
     <section class="court-container py-8 sm:py-12">
       <div class="border border-line bg-surface p-6 sm:p-8">
         <app-status-tag tone="info" [label]="'ui.placeholder.badge' | transloco" />
-        <h1 class="mt-4 text-display text-ink">
+        <h1 class="mt-4 text-title text-ink">
           {{ headingKey | transloco }}
         </h1>
         <p class="mt-2 max-w-xl text-body text-muted">

@@ -1,6 +1,15 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { ApplicationInitStatus, inject, Injectable, provideAppInitializer } from '@angular/core';
+import {
+  ApplicationInitStatus,
+  ChangeDetectionStrategy,
+  Component,
+  inject,
+  Injectable,
+  provideAppInitializer,
+  TemplateRef,
+  viewChild,
+} from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
 import { provideTransloco, Translation, TranslocoLoader } from '@jsverse/transloco';
@@ -11,6 +20,21 @@ import { LocaleService } from '../../core/i18n/locale.service';
 import { SessionService } from '../../core/session/session.service';
 import { AdminLayoutComponent } from './admin-layout/admin-layout.component';
 import { PlayerLayoutComponent } from './player-layout/player-layout.component';
+import { PlayerLayoutService } from './player-layout/player-layout.service';
+
+@Component({
+  imports: [PlayerLayoutComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <ng-template #heroTpl>
+      <section data-testid="split-hero-content"><h1>Club Demo</h1></section>
+    </ng-template>
+    <app-player-layout />
+  `,
+})
+class SplitLayoutHostComponent {
+  readonly heroTpl = viewChild.required<TemplateRef<unknown>>('heroTpl');
+}
 
 @Injectable()
 class CommonEsLoader implements TranslocoLoader {
@@ -48,6 +72,11 @@ describe('PlayerLayoutComponent and AdminLayoutComponent', () => {
     const el = fixture.nativeElement as HTMLElement;
 
     expect(el.querySelector('app-language-toggle')).not.toBeNull();
+    // /dev/ui is never linked from product navigation
+    const allNavHrefs = Array.from(el.querySelectorAll('header a, footer a')).map((a) =>
+      a.getAttribute('href'),
+    );
+    expect(allNavHrefs).not.toContain('/dev/ui');
     const footerLinks = Array.from(el.querySelectorAll('footer a')).map((a) => ({
       href: a.getAttribute('href'),
       text: a.textContent?.trim(),
@@ -220,5 +249,42 @@ describe('PlayerLayoutComponent and AdminLayoutComponent', () => {
     expect(aside.textContent).toContain('Estadísticas');
     expect(aside.textContent).toContain('Equipo');
     expect(aside.textContent).not.toContain('Solo lectura');
+  });
+
+  it('PlayerLayout supports split club page mode with hero on left and main + footer on right', async () => {
+    await TestBed.configureTestingModule({
+      imports: [SplitLayoutHostComponent],
+      providers: [
+        provideHttpClient(),
+        provideRouter([]),
+        provideTransloco({
+          config: {
+            availableLangs: ['es', 'en'],
+            defaultLang: 'es',
+            reRenderOnLangChange: true,
+          },
+          loader: CommonEsLoader,
+        }),
+      ],
+    }).compileComponents();
+
+    const layout = TestBed.inject(PlayerLayoutService);
+    const fixture = TestBed.createComponent(SplitLayoutHostComponent);
+    await fixture.whenStable();
+
+    layout.setSplitHero(fixture.componentInstance.heroTpl());
+    await fixture.whenStable();
+
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('[data-testid="split-hero-content"]')).not.toBeNull();
+    const main = el.querySelector('main#main-content') as HTMLElement;
+    const footer = el.querySelector('footer') as HTMLElement;
+    expect(main).not.toBeNull();
+    expect(footer).not.toBeNull();
+    expect(main.parentElement).toBe(footer.parentElement);
+
+    layout.reset();
+    await fixture.whenStable();
+    expect(el.querySelector('[data-testid="split-hero-content"]')).toBeNull();
   });
 });

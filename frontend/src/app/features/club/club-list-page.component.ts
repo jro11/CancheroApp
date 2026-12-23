@@ -1,15 +1,28 @@
-import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  inject,
+  OnInit,
+  signal,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { TranslocoPipe } from '@jsverse/transloco';
+import { TranslocoPipe, translateSignal } from '@jsverse/transloco';
 import { Api } from '../../api/api';
 import { listClubs } from '../../api/fn/clubs/list-clubs';
 import { ClubSummary } from '../../api/models/club-summary';
+import { Sport } from '../../api/models/sport';
 import { isApiError } from '../../core/http/api-error';
+import { PlayerLayoutService } from '../../shared/layouts/player-layout/player-layout.service';
 import {
+  CourtSceneComponent,
   EmptyStateComponent,
   ErrorStateComponent,
   MoneyPipe,
+  PageHeroComponent,
   SkeletonComponent,
+  SPORT_ORDER,
+  SportTabsComponent,
 } from '../../shared/ui';
 
 type ViewState = 'loading' | 'error' | 'empty' | 'success';
@@ -20,19 +33,115 @@ type ViewState = 'loading' | 'error' | 'empty' | 'success';
     RouterLink,
     TranslocoPipe,
     MoneyPipe,
+    PageHeroComponent,
+    SportTabsComponent,
+    CourtSceneComponent,
     SkeletonComponent,
     EmptyStateComponent,
     ErrorStateComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    <section class="court-container py-8 sm:py-12">
-      <header class="border-b border-line pb-4">
-        <h1 class="text-display text-ink">{{ 'club.list.heading' | transloco }}</h1>
-        <p class="mt-2 text-body text-muted">{{ 'club.list.subtitle' | transloco }}</p>
-      </header>
+  styles: `
+    .club-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      align-items: stretch;
+      height: 100%;
+      width: 100%;
+      color: var(--color-surface);
+      text-decoration: none;
+      overflow: hidden;
+    }
 
-      <div class="mt-6">
+    .club-card-pic {
+      display: flex;
+      height: 272px;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .club-card-pane {
+      position: relative;
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    .club-card-pane + .club-card-pane {
+      border-left: 6px solid var(--color-surface);
+    }
+
+    .club-card-scene {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 388px;
+    }
+
+    .club-card-floor {
+      display: flex;
+      position: absolute;
+      inset: 271px 0 0;
+    }
+
+    .club-card-floor-pane {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .club-card-floor-pane[data-floor-sport='PADEL'] {
+      background-color: var(--color-court);
+    }
+
+    .club-card-floor-pane[data-floor-sport='FOOTBALL_5'] {
+      background-color: var(--color-art-turf-floor);
+    }
+
+    .club-card-floor-pane[data-floor-sport='TENNIS'] {
+      background-color: var(--color-clay);
+    }
+
+    .club-card-body {
+      position: relative;
+      flex: 1;
+      border-top: 6px solid var(--color-surface);
+      padding: 0.875rem 1rem 1.125rem;
+      min-height: 8.25rem;
+    }
+
+    .club-card-name {
+      margin: 0;
+      font-size: 2rem;
+      line-height: 0.92;
+      font-weight: 900;
+      font-stretch: 122%;
+      font-variation-settings: 'wdth' 122;
+      letter-spacing: -0.02em;
+      overflow-wrap: break-word;
+    }
+
+    .club-card-name--long {
+      font-size: 1.5625rem;
+      line-height: 0.96;
+    }
+  `,
+  template: `
+    <app-page-hero [title]="'club.list.heading' | transloco" />
+
+    <section class="court-container pt-[1.125rem] pb-12">
+      @if (availableSports().length > 0) {
+        <app-sport-tabs
+          [sports]="availableSports()"
+          [showAll]="true"
+          [selected]="selectedSport()"
+          (selectedChange)="onSportSelected($event)"
+        />
+      }
+
+      <div class="mt-5">
         @switch (state()) {
           @case ('loading') {
             <app-skeleton
@@ -46,61 +155,69 @@ type ViewState = 'loading' | 'error' | 'empty' | 'success';
             <app-error-state
               [title]="'club.list.errorTitle' | transloco"
               [message]="errorMessageKey() | transloco"
-              (retry)="loadClubs()"
+              (retry)="loadClubs(selectedSport())"
             />
           }
 
           @case ('empty') {
             <app-empty-state
-              [title]="'club.list.emptyTitle' | transloco"
-              [description]="'club.list.emptyDescription' | transloco"
+              [sport]="selectedSport() ?? 'PADEL'"
+              [title]="
+                (selectedSport() ? 'club.list.emptySportTitle' : 'club.list.emptyTitle') | transloco
+              "
+              [description]="
+                (selectedSport()
+                  ? 'club.list.emptySportDescription'
+                  : 'club.list.emptyDescription') | transloco
+              "
             />
           }
 
           @case ('success') {
-            <ul class="divide-y divide-line border border-line bg-surface">
+            <ul
+              class="grid grid-cols-[repeat(auto-fill,minmax(min(18.125rem,100%),1fr))] gap-[1.125rem]"
+            >
               @for (club of clubs(); track club.id) {
-                <li
-                  class="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-6"
-                >
-                  <div class="min-w-0 space-y-2">
-                    <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                      <h2 class="text-title text-ink">{{ club.name }}</h2>
-                      <span class="text-small text-muted">{{ club.city }}</span>
+                @let shownSports = displayedSports(club);
+                <li class="min-w-0">
+                  <a [routerLink]="['/c', club.slug]" class="club-card">
+                    <span class="club-card-pic" aria-hidden="true">
+                      @for (sport of shownSports; track sport) {
+                        <span class="club-card-pane">
+                          <app-court-scene
+                            [sport]="sport"
+                            [panesCount]="shownSports.length"
+                            class="club-card-scene"
+                          />
+                        </span>
+                      }
+                    </span>
+
+                    <span class="club-card-floor" aria-hidden="true">
+                      @for (sport of shownSports; track sport) {
+                        <span class="club-card-floor-pane" [attr.data-floor-sport]="sport"></span>
+                      }
+                    </span>
+
+                    <div class="club-card-body">
+                      <h2
+                        class="club-card-name text-surface"
+                        [class.club-card-name--long]="club.name.length > 18"
+                      >
+                        {{ club.name }}
+                      </h2>
+
+                      <p class="mt-2 text-[0.9375rem] leading-5 font-[550] text-surface">
+                        {{ clubSummaryLine(club) }}
+                      </p>
+
+                      @if (club.fromPriceCents !== null) {
+                        <p class="mt-1.5 text-[0.9375rem] leading-5 font-extrabold text-surface">
+                          {{ 'club.list.fromPrice' | transloco: { price: (club.fromPriceCents | money) } }}
+                        </p>
+                      }
                     </div>
-
-                    @if (club.sports.length > 0) {
-                      <ul class="flex flex-wrap gap-2">
-                        @for (sport of club.sports; track sport) {
-                          <li class="border border-line bg-bg px-2 py-0.5 text-small text-ink">
-                            {{ ('club.sports.' + sport) | transloco }}
-                          </li>
-                        }
-                      </ul>
-                    }
-                  </div>
-
-                  <div
-                    class="flex flex-wrap items-center justify-between gap-4 sm:shrink-0 sm:justify-end"
-                  >
-                    @if (club.fromPriceCents !== null) {
-                      <div class="flex items-baseline gap-2">
-                        <span class="text-small text-muted">
-                          {{ 'club.list.fromPrice' | transloco }}
-                        </span>
-                        <span class="text-slot text-ink">
-                          {{ club.fromPriceCents | money }}
-                        </span>
-                      </div>
-                    }
-
-                    <a
-                      [routerLink]="['/c', club.slug]"
-                      class="inline-flex min-h-[44px] items-center justify-center rounded-[var(--radius-control)] border border-control bg-surface px-4 text-small font-semibold text-court no-underline transition-colors duration-[var(--motion-fast)] hover:border-court hover:bg-court-tint"
-                    >
-                      {{ 'club.list.viewTimes' | transloco }}
-                    </a>
-                  </div>
+                  </a>
                 </li>
               }
             </ul>
@@ -112,26 +229,61 @@ type ViewState = 'loading' | 'error' | 'empty' | 'success';
 })
 export class ClubListPageComponent implements OnInit {
   private readonly api = inject(Api);
+  private readonly layout = inject(PlayerLayoutService);
+  private readonly destroyRef = inject(DestroyRef);
+
+  private readonly padelLabel = translateSignal('sports.PADEL', {}, 'club');
+  private readonly football5Label = translateSignal('sports.FOOTBALL_5', {}, 'club');
+  private readonly tennisLabel = translateSignal('sports.TENNIS', {}, 'club');
+  private readonly andLabel = translateSignal('list.and', {}, 'club');
 
   protected readonly state = signal<ViewState>('loading');
   protected readonly clubs = signal<readonly ClubSummary[]>([]);
+  protected readonly availableSports = signal<readonly Sport[]>([]);
+  protected readonly selectedSport = signal<Sport | null>(null);
   protected readonly errorMessageKey = signal('club.list.errorDescription');
 
   private requestId = 0;
 
-  ngOnInit(): void {
-    void this.loadClubs();
+  constructor() {
+    this.layout.setHeaderTone('court');
+    this.destroyRef.onDestroy(() => {
+      this.layout.reset();
+    });
   }
 
-  protected async loadClubs(): Promise<void> {
+  ngOnInit(): void {
+    void this.loadClubs(null);
+  }
+
+  protected onSportSelected(sport: Sport | null): void {
+    this.selectedSport.set(sport);
+    void this.loadClubs(sport);
+  }
+
+  protected async loadClubs(sport: Sport | null): Promise<void> {
     const currentRequest = ++this.requestId;
     this.state.set('loading');
 
     try {
-      const items = await this.api.invoke(listClubs);
+      const items = sport
+        ? await this.api.invoke(listClubs, { sport })
+        : await this.api.invoke(listClubs);
+
       if (currentRequest !== this.requestId) {
         return;
       }
+
+      if (sport === null) {
+        const present = new Set<Sport>();
+        for (const club of items) {
+          for (const s of club.sports) {
+            present.add(s);
+          }
+        }
+        this.availableSports.set(SPORT_ORDER.filter((s) => present.has(s)));
+      }
+
       this.clubs.set(items);
       this.state.set(items.length === 0 ? 'empty' : 'success');
     } catch (error: unknown) {
@@ -145,5 +297,40 @@ export class ClubListPageComponent implements OnInit {
       );
       this.state.set('error');
     }
+  }
+
+  protected displayedSports(club: ClubSummary): readonly Sport[] {
+    const ordered = SPORT_ORDER.filter((s) => club.sports.includes(s));
+    const active = this.selectedSport();
+    if (active && ordered.includes(active)) {
+      return [active];
+    }
+    return ordered.length > 0 ? ordered : ['PADEL'];
+  }
+
+  protected clubSummaryLine(club: ClubSummary): string {
+    if (club.sports.length === 0) {
+      return club.city;
+    }
+
+    const sportLabels: Record<Sport, string> = {
+      PADEL: this.padelLabel(),
+      FOOTBALL_5: this.football5Label(),
+      TENNIS: this.tennisLabel(),
+    };
+
+    const labels = club.sports.map((sport, index) => {
+      const translated = sportLabels[sport];
+      return index === 0 ? translated : translated.toLowerCase();
+    });
+
+    if (labels.length === 1) {
+      return `${club.city}. ${labels[0]}`;
+    }
+
+    const conjunction = this.andLabel();
+    const head = labels.slice(0, -1).join(', ');
+    const last = labels[labels.length - 1];
+    return `${club.city}. ${head} ${conjunction} ${last}`;
   }
 }
