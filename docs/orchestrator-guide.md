@@ -8,7 +8,8 @@ Update *Where we are* at the end of each day and at each gate.
 
 - **Phase 0:** finished. Gate 0 approved by the owner on 2026-12-22.
 - **Phase 1:** merged T-101, T-103, T-104, T-106 and T-005 (from phase 0, the visual style). Open: see the board.
-- **Started on 2026-12-23:** T-102 (Neon `medium`), T-105 and T-107 (Neon `high`), all three at the same time. Their files do not overlap. T-109 (Neon `medium`) can run as the fourth: it is proved with Docker on the local machine, nothing is deployed.
+- **Name:** the product is Doble Pared since 2026-12-23 (PR 23). The first migration changed with it, so a local database from before must be created again.
+- **Running since 2026-12-23:** T-102 and T-109 (Neon `medium`), T-105 and T-107 (Neon `high`), all four at the same time. Their files do not overlap. T-109 is proved with Docker on the local machine; nothing is deployed.
 - **Then:** T-108, when all the others are merged. Then prepare **Gate 1 and stop**.
 - The screens are new for the owner: show T-102, T-105 and T-107 running before asking for the merge.
 - To suggest to the owner at gate 1: make `E2E` a required check of `develop`. Today it runs but does not block.
@@ -34,7 +35,7 @@ Update *Where we are* at the end of each day and at each gate.
      --agent antigravity --model gemini-4-neon --effort high --setup skip --json
    ```
 
-   Create or resume a Run first (`run-current`, `run-use`, `run-create`). A new orchestrator may not see the old Run; all its workers are finished, so a new one is fine.
+   Create or resume a Run first (`run-current`, `run-use`, `run-create`). A new orchestrator can take the old Run with `run-use`, and `send` to its finished workers continues them in the same conversation. `run-list` shows the Runs.
 3. **Wait without polling.** Finish your turn: Orca wakes you when a worker reports or asks. Answer questions with `reply --id <message>`. Do not send thanks or acknowledgements.
 4. **Review** (next section). The report of a worker is a claim, not proof.
 5. **Correct:** write to the same worker with `send --to dispatch:<id> --body-file <file>`. Say what fails, the cause if you know it, how to reproduce it, what must not change and when it is done. Two failed rounds: stop and tell the owner.

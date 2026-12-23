@@ -26,7 +26,7 @@ One file per task, written so an agent can work with it alone. The orchestrator 
 | [T-106](T-106-payment-core.md) | Payments with the fake provider | T-004 | strong | L | done |
 | [T-107](T-107-booking-frontend.md) | Booking, payment and cancellation screens | T-005 | strong | L | in progress |
 | [T-108](T-108-player-e2e.md) | Complete journey of a player | T-101, T-102, T-104, T-105, T-106, T-107 | strong | M | todo |
-| [T-109](T-109-deployment.md) | Deployment | T-004 | standard | M | todo |
+| [T-109](T-109-deployment.md) | Deployment | T-004 | standard | M | in progress |
 
 ## Phase 2. A club can work with it
 
