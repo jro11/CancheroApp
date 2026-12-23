@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   DestroyRef,
   inject,
   OnInit,
@@ -9,7 +10,7 @@ import {
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe, translateSignal } from '@jsverse/transloco';
 import { Api } from '../../api/api';
-import { listClubs } from '../../api/fn/clubs/list-clubs';
+import { listClubs, ListClubs$Params } from '../../api/fn/clubs/list-clubs';
 import { ClubSummary } from '../../api/models/club-summary';
 import { Sport } from '../../api/models/sport';
 import { isApiError } from '../../core/http/api-error';
@@ -20,6 +21,8 @@ import {
   ErrorStateComponent,
   MoneyPipe,
   PageHeroComponent,
+  SelectComponent,
+  SelectOption,
   SkeletonComponent,
   SPORT_ORDER,
   SportTabsComponent,
@@ -35,6 +38,7 @@ type ViewState = 'loading' | 'error' | 'empty' | 'success';
     MoneyPipe,
     PageHeroComponent,
     SportTabsComponent,
+    SelectComponent,
     CourtSceneComponent,
     SkeletonComponent,
     EmptyStateComponent,
@@ -141,6 +145,17 @@ type ViewState = 'loading' | 'error' | 'empty' | 'success';
         />
       }
 
+      @if (availableCities().length > 1) {
+        <div class="mt-4 max-w-xs">
+          <app-select
+            [options]="cityOptions()"
+            [value]="selectedCity() ?? ''"
+            [ariaLabel]="'club.list.cityFilterLabel' | transloco"
+            (valueChange)="onCitySelected($event)"
+          />
+        </div>
+      }
+
       <div class="mt-5">
         @switch (state()) {
           @case ('loading') {
@@ -155,21 +170,15 @@ type ViewState = 'loading' | 'error' | 'empty' | 'success';
             <app-error-state
               [title]="'club.list.errorTitle' | transloco"
               [message]="errorMessageKey() | transloco"
-              (retry)="loadClubs(selectedSport())"
+              (retry)="loadClubs(selectedSport(), selectedCity())"
             />
           }
 
           @case ('empty') {
             <app-empty-state
               [sport]="selectedSport() ?? 'PADEL'"
-              [title]="
-                (selectedSport() ? 'club.list.emptySportTitle' : 'club.list.emptyTitle') | transloco
-              "
-              [description]="
-                (selectedSport()
-                  ? 'club.list.emptySportDescription'
-                  : 'club.list.emptyDescription') | transloco
-              "
+              [title]="emptyTitleKey() | transloco"
+              [description]="emptyDescriptionKey() | transloco"
             />
           }
 
@@ -236,12 +245,34 @@ export class ClubListPageComponent implements OnInit {
   private readonly football5Label = translateSignal('sports.FOOTBALL_5', {}, 'club');
   private readonly tennisLabel = translateSignal('sports.TENNIS', {}, 'club');
   private readonly andLabel = translateSignal('list.and', {}, 'club');
+  private readonly allCitiesLabel = translateSignal('list.allCities', {}, 'club');
 
   protected readonly state = signal<ViewState>('loading');
   protected readonly clubs = signal<readonly ClubSummary[]>([]);
   protected readonly availableSports = signal<readonly Sport[]>([]);
+  protected readonly availableCities = signal<readonly string[]>([]);
   protected readonly selectedSport = signal<Sport | null>(null);
+  protected readonly selectedCity = signal<string | null>(null);
   protected readonly errorMessageKey = signal('club.list.errorDescription');
+
+  protected readonly cityOptions = computed<readonly SelectOption<string>[]>(() => [
+    { value: '', label: this.allCitiesLabel() },
+    ...this.availableCities().map((city) => ({ value: city, label: city })),
+  ]);
+
+  protected readonly emptyTitleKey = computed(() => {
+    if (this.selectedCity()) {
+      return 'club.list.emptyFilterTitle';
+    }
+    return this.selectedSport() ? 'club.list.emptySportTitle' : 'club.list.emptyTitle';
+  });
+
+  protected readonly emptyDescriptionKey = computed(() => {
+    if (this.selectedCity()) {
+      return 'club.list.emptyFilterDescription';
+    }
+    return this.selectedSport() ? 'club.list.emptySportDescription' : 'club.list.emptyDescription';
+  });
 
   private requestId = 0;
 
@@ -253,35 +284,60 @@ export class ClubListPageComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    void this.loadClubs(null);
+    void this.loadClubs(null, null);
   }
 
   protected onSportSelected(sport: Sport | null): void {
     this.selectedSport.set(sport);
-    void this.loadClubs(sport);
+    void this.loadClubs(sport, this.selectedCity());
   }
 
-  protected async loadClubs(sport: Sport | null): Promise<void> {
+  protected onCitySelected(cityValue: string | null): void {
+    const normalized = cityValue && cityValue.trim().length > 0 ? cityValue.trim() : null;
+    if (normalized === this.selectedCity()) {
+      return;
+    }
+    this.selectedCity.set(normalized);
+    void this.loadClubs(this.selectedSport(), normalized);
+  }
+
+  protected async loadClubs(sport: Sport | null, city: string | null): Promise<void> {
     const currentRequest = ++this.requestId;
     this.state.set('loading');
 
     try {
-      const items = sport
-        ? await this.api.invoke(listClubs, { sport })
+      const params: ListClubs$Params = {};
+      if (sport) {
+        params.sport = sport;
+      }
+      if (city) {
+        params.city = city;
+      }
+      const hasParams = Object.keys(params).length > 0;
+      const items = hasParams
+        ? await this.api.invoke(listClubs, params)
         : await this.api.invoke(listClubs);
 
       if (currentRequest !== this.requestId) {
         return;
       }
 
-      if (sport === null) {
-        const present = new Set<Sport>();
+      if (sport === null && city === null) {
+        const presentSports = new Set<Sport>();
+        const presentCities = new Set<string>();
         for (const club of items) {
           for (const s of club.sports) {
-            present.add(s);
+            presentSports.add(s);
+          }
+          const trimmedCity = club.city.trim();
+          if (trimmedCity) {
+            presentCities.add(trimmedCity);
           }
         }
-        this.availableSports.set(SPORT_ORDER.filter((s) => present.has(s)));
+        this.availableSports.set(SPORT_ORDER.filter((s) => presentSports.has(s)));
+        this.availableCities.set(
+          Array.from(presentCities).sort((a, b) => a.localeCompare(b, 'es')),
+        );
       }
 
       this.clubs.set(items);
