@@ -17,6 +17,9 @@ describe('auth.utils', () => {
     it('rejects open-redirect, encoded, and unsafe URLs', () => {
       expect(sanitizeReturnUrl('//evil.example')).toBe('/');
       expect(sanitizeReturnUrl('//evil.example/path')).toBe('/');
+      expect(sanitizeReturnUrl('/x/..//evil.example')).toBe('/');
+      expect(sanitizeReturnUrl('/.//evil.example')).toBe('/');
+      expect(sanitizeReturnUrl('/%2e//evil.example')).toBe('/');
       expect(sanitizeReturnUrl('/\\evil.example')).toBe('/');
       expect(sanitizeReturnUrl('/path\\evil')).toBe('/');
       expect(sanitizeReturnUrl('https://evil.example')).toBe('/');

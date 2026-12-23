@@ -307,6 +307,31 @@ describe('Auth pages', () => {
       expect(session.authenticated()).toBe(true);
       expect(navSpy).toHaveBeenCalledWith('/clubes');
     });
+
+    it('treats whitespace-only fullName as empty and sends no request', async () => {
+      const { httpMock } = await setupAuthTest();
+      const fixture = TestBed.createComponent(RegisterPageComponent);
+      fixture.detectChanges();
+
+      const fullNameInput = fixture.nativeElement.querySelector('input[autocomplete="name"]') as HTMLInputElement;
+      const emailInput = fixture.nativeElement.querySelector('input[type="email"]') as HTMLInputElement;
+      const passwordInput = fixture.nativeElement.querySelector('input[type="password"]') as HTMLInputElement;
+      const formEl = fixture.nativeElement.querySelector('form') as HTMLFormElement;
+
+      setInputValue(fullNameInput, '    ');
+      setInputValue(emailInput, 'player@example.com');
+      setInputValue(passwordInput, 'clave-segura-123');
+      fixture.detectChanges();
+
+      formEl.dispatchEvent(new Event('submit'));
+      await settle(fixture);
+
+      httpMock.expectNone('/api/v1/auth/register');
+      expect(fixture.nativeElement.textContent).toContain(authEs.common.validation.fullNameRequired);
+      expect(fixture.nativeElement.textContent).not.toContain(
+        authEs.common.validation.fullNameMinLength,
+      );
+    });
   });
 
   describe('ForgotPasswordPageComponent', () => {
@@ -411,6 +436,61 @@ describe('Auth pages', () => {
       await settle(fixture);
 
       expect(fixture.nativeElement.textContent).toContain(authEs.resetPassword.invalidTokenTitle);
+    });
+
+    it('blocks mismatched passwords on /restablecer-clave and sends no request', async () => {
+      const { httpMock, router } = await setupAuthTest({
+        token: 'reset-token-12345678901234567890',
+      });
+      vi.spyOn(router, 'navigate').mockResolvedValue(true);
+
+      const fixture = TestBed.createComponent(ResetPasswordPageComponent);
+      fixture.detectChanges();
+
+      const passwordInputs = fixture.nativeElement.querySelectorAll('input[type="password"]');
+      setInputValue(passwordInputs[0] as HTMLInputElement, 'nueva-clave-segura-123');
+      setInputValue(passwordInputs[1] as HTMLInputElement, 'otra-clave-distinta-123');
+      fixture.detectChanges();
+
+      const formEl = fixture.nativeElement.querySelector('form') as HTMLFormElement;
+      formEl.dispatchEvent(new Event('submit'));
+      await settle(fixture);
+
+      httpMock.expectNone('/api/v1/auth/reset-password');
+      expect(fixture.nativeElement.textContent).toContain(authEs.common.validation.passwordsMismatch);
+    });
+
+    it('blocks passwords over 72 UTF-8 bytes (accents and emoji) on /restablecer-clave and sends no request', async () => {
+      const { httpMock, router } = await setupAuthTest({
+        token: 'reset-token-12345678901234567890',
+      });
+      vi.spyOn(router, 'navigate').mockResolvedValue(true);
+
+      const fixture = TestBed.createComponent(ResetPasswordPageComponent);
+      fixture.detectChanges();
+
+      const passwordInputs = fixture.nativeElement.querySelectorAll('input[type="password"]');
+      const formEl = fixture.nativeElement.querySelector('form') as HTMLFormElement;
+
+      const tooLongAccent = 'ñ'.repeat(37); // 74 bytes
+      setInputValue(passwordInputs[0] as HTMLInputElement, tooLongAccent);
+      setInputValue(passwordInputs[1] as HTMLInputElement, tooLongAccent);
+      fixture.detectChanges();
+      formEl.dispatchEvent(new Event('submit'));
+      await settle(fixture);
+
+      httpMock.expectNone('/api/v1/auth/reset-password');
+      expect(fixture.nativeElement.textContent).toContain(authEs.common.validation.passwordMaxBytes);
+
+      const tooLongEmoji = '🎾'.repeat(19); // 76 bytes
+      setInputValue(passwordInputs[0] as HTMLInputElement, tooLongEmoji);
+      setInputValue(passwordInputs[1] as HTMLInputElement, tooLongEmoji);
+      fixture.detectChanges();
+      formEl.dispatchEvent(new Event('submit'));
+      await settle(fixture);
+
+      httpMock.expectNone('/api/v1/auth/reset-password');
+      expect(fixture.nativeElement.textContent).toContain(authEs.common.validation.passwordMaxBytes);
     });
   });
 

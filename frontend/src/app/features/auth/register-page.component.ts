@@ -189,7 +189,10 @@ export class RegisterPageComponent {
       required(path.fullName);
       validate(path.fullName, ({ value }) => {
         const trimmed = value().trim();
-        if (trimmed.length > 0 && trimmed.length < MIN_FULL_NAME_LENGTH) {
+        if (trimmed.length === 0) {
+          return { kind: 'required' };
+        }
+        if (trimmed.length < MIN_FULL_NAME_LENGTH) {
           return { kind: 'fullNameMinLength' };
         }
         return undefined;

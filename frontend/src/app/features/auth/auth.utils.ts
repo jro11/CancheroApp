@@ -61,7 +61,27 @@ export function sanitizeReturnUrl(raw: string | null | undefined): string {
     if (parsed.origin !== SAFE_ORIGIN) {
       return '/';
     }
-    return `${parsed.pathname}${parsed.search}${parsed.hash}`;
+    const normalizedPath = parsed.pathname;
+    const normalized = `${normalizedPath}${parsed.search}${parsed.hash}`;
+    if (
+      !normalizedPath.startsWith('/') ||
+      normalizedPath.startsWith('//') ||
+      normalizedPath.startsWith('/\\') ||
+      normalizedPath.includes('\\') ||
+      hasControlChar(normalized)
+    ) {
+      return '/';
+    }
+    const decodedPath = decodeURIComponent(normalizedPath);
+    if (
+      decodedPath.startsWith('//') ||
+      decodedPath.startsWith('/\\') ||
+      decodedPath.includes('\\') ||
+      hasControlChar(decodedPath)
+    ) {
+      return '/';
+    }
+    return normalized;
   } catch {
     return '/';
   }
