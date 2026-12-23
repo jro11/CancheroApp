@@ -45,7 +45,7 @@ ENV_FILE="$WORK_DIR/demo.env"
 STATE_DIR="$WORK_DIR/state"
 
 cleanup() {
-  docker compose --project-name "$PROJECT" --env-file "$ENV_FILE" -f "$COMPOSE_FILE" down -v --remove-orphans >/dev/null 2>&1 || true
+  "$INFRA_DIR/scripts/compose.sh" --env-file "$ENV_FILE" --compose-file "$COMPOSE_FILE" --state-dir "$STATE_DIR" --allow-undeployed -- down -v --remove-orphans >/dev/null 2>&1 || true
   docker rmi -f "$BAD_RESP_IMAGE" "$CRASH_IMAGE" >/dev/null 2>&1 || true
   rm -rf "$WORK_DIR"
 }
@@ -60,8 +60,6 @@ HTTP_PORT=${HTTP_PORT}
 HTTPS_PORT=${HTTPS_PORT}
 CADDY_GLOBAL_OPTIONS=
 CADDY_TLS_DIRECTIVE=tls internal
-BACKEND_IMAGE=${GOOD_BACKEND_IMAGE}
-CADDY_IMAGE=${GOOD_CADDY_IMAGE}
 SPRING_PROFILES_ACTIVE=prod
 APP_NAME="Doble Pared"
 APP_DEMO_ENABLED=true
@@ -144,7 +142,7 @@ if [ "$RC_BAD_RESP" -eq 0 ]; then
   exit 1
 fi
 
-RUNNING_IMAGE_1="$(docker inspect -f '{{.Config.Image}}' "$(docker compose --project-name "$PROJECT" --env-file "$ENV_FILE" -f "$COMPOSE_FILE" ps -q backend)")"
+RUNNING_IMAGE_1="$(docker inspect -f '{{.Config.Image}}' "$("$INFRA_DIR/scripts/compose.sh" --env-file "$ENV_FILE" --compose-file "$COMPOSE_FILE" --state-dir "$STATE_DIR" -- ps -q backend)")"
 CLUBS_CODE_1="$(curl -ksS -o /dev/null -w '%{http_code}' "https://localhost:${HTTPS_PORT}/api/v1/clubs")"
 DOWN_SECS_1="$(grep -cv '^200$' "$PROBE1_LOG" || true)"
 echo "Bad-response rollback result: exit=$RC_BAD_RESP, running_image=$RUNNING_IMAGE_1, /api/v1/clubs=$CLUBS_CODE_1, measured_downtime=${DOWN_SECS_1}s"
@@ -178,7 +176,7 @@ if [ "$RC_CRASH" -eq 0 ]; then
   exit 1
 fi
 
-RUNNING_IMAGE_2="$(docker inspect -f '{{.Config.Image}}' "$(docker compose --project-name "$PROJECT" --env-file "$ENV_FILE" -f "$COMPOSE_FILE" ps -q backend)")"
+RUNNING_IMAGE_2="$(docker inspect -f '{{.Config.Image}}' "$("$INFRA_DIR/scripts/compose.sh" --env-file "$ENV_FILE" --compose-file "$COMPOSE_FILE" --state-dir "$STATE_DIR" -- ps -q backend)")"
 CLUBS_CODE_2="$(curl -ksS -o /dev/null -w '%{http_code}' "https://localhost:${HTTPS_PORT}/api/v1/clubs")"
 DOWN_SECS_2="$(grep -cv '^200$' "$PROBE2_LOG" || true)"
 echo "Crash-on-start rollback result: exit=$RC_CRASH, running_image=$RUNNING_IMAGE_2, /api/v1/clubs=$CLUBS_CODE_2, measured_downtime=${DOWN_SECS_2}s"

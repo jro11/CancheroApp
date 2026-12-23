@@ -42,7 +42,8 @@ read -r HTTP_PORT HTTPS_PORT <<< "$(free_ports)"
 ENV_FILE="$WORK_DIR/demo.env"
 
 cleanup() {
-  docker compose --project-name "$PROJECT" --env-file "$ENV_FILE" -f "$COMPOSE_FILE" down -v --remove-orphans >/dev/null 2>&1 || true
+  docker rm -f "t109-ip-client-a-$$" "t109-ip-client-b-$$" >/dev/null 2>&1 || true
+  "$INFRA_DIR/scripts/compose.sh" --env-file "$ENV_FILE" --compose-file "$COMPOSE_FILE" --state-dir "$WORK_DIR/state" --allow-undeployed -- down -v --remove-orphans >/dev/null 2>&1 || true
   rm -rf "$WORK_DIR"
 }
 trap cleanup EXIT
@@ -56,8 +57,6 @@ HTTP_PORT=${HTTP_PORT}
 HTTPS_PORT=${HTTPS_PORT}
 CADDY_GLOBAL_OPTIONS=
 CADDY_TLS_DIRECTIVE=tls internal
-BACKEND_IMAGE=${BACKEND_IMAGE}
-CADDY_IMAGE=${CADDY_IMAGE}
 SPRING_PROFILES_ACTIVE=prod
 APP_NAME="Doble Pared"
 APP_DEMO_ENABLED=true
@@ -82,9 +81,9 @@ echo "=== 1. Deploying demo stack ($PROJECT) ==="
   --state-dir "$WORK_DIR/state" \
   --health-timeout 120
 
-BACKEND_CID="$(docker compose --project-name "$PROJECT" --env-file "$ENV_FILE" -f "$COMPOSE_FILE" ps -q backend)"
-CADDY_CID="$(docker compose --project-name "$PROJECT" --env-file "$ENV_FILE" -f "$COMPOSE_FILE" ps -q caddy)"
-PG_CID="$(docker compose --project-name "$PROJECT" --env-file "$ENV_FILE" -f "$COMPOSE_FILE" ps -q postgres)"
+BACKEND_CID="$("$INFRA_DIR/scripts/compose.sh" --env-file "$ENV_FILE" --compose-file "$COMPOSE_FILE" --state-dir "$WORK_DIR/state" -- ps -q backend)"
+CADDY_CID="$("$INFRA_DIR/scripts/compose.sh" --env-file "$ENV_FILE" --compose-file "$COMPOSE_FILE" --state-dir "$WORK_DIR/state" -- ps -q caddy)"
+PG_CID="$("$INFRA_DIR/scripts/compose.sh" --env-file "$ENV_FILE" --compose-file "$COMPOSE_FILE" --state-dir "$WORK_DIR/state" -- ps -q postgres)"
 
 echo "=== 2. Checking non-root processes, network isolation, and no public Postgres/Backend ports ==="
 BACKEND_UID="$(docker exec "$BACKEND_CID" id -u | tr -d '\r')"
@@ -189,35 +188,89 @@ if ! printf '%s\n' "$REG_HEADERS" | grep -iq '^set-cookie:.*SESSION=.*;.*Secure'
 fi
 echo "OK: both XSRF-TOKEN and SESSION cookies carry the Secure attribute."
 
-echo "=== 10. Checking client IP & X-Forwarded-For anti-spoofing on backend rate limiter ==="
-# AuthRateLimiter allows 5 forgot-password requests per IP per hour; 6th must return 429
-# even when each request sends a different spoofed X-Forwarded-For header.
-XSRF_TOKEN="$(awk '$6 == "XSRF-TOKEN" { print $7 }' "$COOKIE_JAR" | tail -n 1)"
+echo "=== 10. Checking client IP (two distinct clients + spoofed X-Forwarded-For + untrusted-proxy control) ==="
+# AuthRateLimiter allows 5 forgot-password requests per IP per hour.
+# Attach two separate client containers to the edge network so they have distinct real IPs.
+EDGE_NET="${PROJECT}_edge"
+CADDY_IP="$(docker inspect -f "{{with index .NetworkSettings.Networks \"${EDGE_NET}\"}}{{.IPAddress}}{{end}}" "$CADDY_CID" | tr -d '\r')"
+CLIENT_A="t109-ip-client-a-$$"
+CLIENT_B="t109-ip-client-b-$$"
+docker run -d --name "$CLIENT_A" --network "$EDGE_NET" curlimages/curl:8.13.0 sleep 120 >/dev/null
+docker run -d --name "$CLIENT_B" --network "$EDGE_NET" curlimages/curl:8.13.0 sleep 120 >/dev/null
+
+send_forgot_from_client() {
+  local cid="$1"
+  local spoof_ip="$2"
+  local email="$3"
+  docker exec "$cid" sh -c '
+    curl -ksS --resolve "localhost:8443:'"$CADDY_IP"'" -c /tmp/c.txt "https://localhost:8443/api/v1/auth/session" >/dev/null
+    XSRF="$(awk '\''$6 == "XSRF-TOKEN" { print $7 }'\'' /tmp/c.txt | tail -n 1)"
+    curl -ksS --resolve "localhost:8443:'"$CADDY_IP"'" -o /tmp/r.body -w "%{http_code}" -b /tmp/c.txt \
+      -X POST \
+      -H "Content-Type: application/json" \
+      -H "X-XSRF-TOKEN: ${XSRF}" \
+      -H "X-Forwarded-For: '"$spoof_ip"'" \
+      -d "{\"email\":\"'"$email"'\"}" \
+      "https://localhost:8443/api/v1/auth/forgot-password"
+  ' | tr -d '\r'
+}
+
+# 10a. Trusted Caddy: client A gets 5 requests (ignoring distinct spoofed X-Forwarded-For), 6th is 429.
 for i in 1 2 3 4 5; do
-  CODE="$(curl -ksS -o /dev/null -w '%{http_code}' -b "$COOKIE_JAR" \
-    -X POST \
-    -H "Content-Type: application/json" \
-    -H "X-XSRF-TOKEN: ${XSRF_TOKEN}" \
-    -H "X-Forwarded-For: 198.51.100.${i}" \
-    -d "{\"email\":\"spoof-${i}@example.com\"}" \
-    "https://localhost:${HTTPS_PORT}/api/v1/auth/forgot-password")"
+  CODE="$(send_forgot_from_client "$CLIENT_A" "198.51.100.${i}" "client-a-${i}@example.com")"
   if [ "$CODE" = "429" ]; then
-    echo "FAIL: hit rate limit too early on request $i" >&2
+    echo "FAIL: client A hit rate limit too early on request $i" >&2
     exit 1
   fi
 done
-CODE_6="$(curl -ksS -o "$WORK_DIR/rl6.body" -w '%{http_code}' -b "$COOKIE_JAR" \
-  -X POST \
-  -H "Content-Type: application/json" \
-  -H "X-XSRF-TOKEN: ${XSRF_TOKEN}" \
-  -H "X-Forwarded-For: 198.51.100.6" \
-  -d '{"email":"spoof-6@example.com"}' \
-  "https://localhost:${HTTPS_PORT}/api/v1/auth/forgot-password")"
-if [ "$CODE_6" != "429" ] || ! grep -q 'RATE_LIMITED' "$WORK_DIR/rl6.body"; then
-  echo "FAIL: 6th request with spoofed X-Forwarded-For was not rate-limited (code=$CODE_6, body=$(cat "$WORK_DIR/rl6.body"))" >&2
+CODE_A6="$(send_forgot_from_client "$CLIENT_A" "198.51.100.6" "client-a-6@example.com")"
+if [ "$CODE_A6" != "429" ]; then
+  echo "FAIL: client A 6th request with spoofed X-Forwarded-For expected 429, got $CODE_A6" >&2
   exit 1
 fi
-echo "OK: 6th request with distinct spoofed X-Forwarded-For headers returned 429 RATE_LIMITED."
+
+# 10b. Trusted Caddy: client B (different real IP) must have its own separate 5-request bucket.
+for i in 1 2 3 4 5; do
+  CODE="$(send_forgot_from_client "$CLIENT_B" "198.51.100.${i}" "client-b-${i}@example.com")"
+  if [ "$CODE" = "429" ]; then
+    echo "FAIL: client B hit rate limit on request $i (bucket was wrongly shared with client A)" >&2
+    exit 1
+  fi
+done
+CODE_B6="$(send_forgot_from_client "$CLIENT_B" "198.51.100.6" "client-b-6@example.com")"
+if [ "$CODE_B6" != "429" ]; then
+  echo "FAIL: client B 6th request expected 429, got $CODE_B6" >&2
+  exit 1
+fi
+echo "OK: with Caddy trusted, client A and client B each had their own 5-request bucket and spoofed X-Forwarded-For was ignored."
+
+# 10c. Negative control: when Caddy is NOT trusted (SERVER_TRUSTED_PROXIES=192.0.2.1/32),
+# client A and client B must share Caddy's single IP bucket (client B fails on its 1st request).
+UNTRUSTED_ENV="$WORK_DIR/demo-untrusted.env"
+cp "$ENV_FILE" "$UNTRUSTED_ENV"
+printf '\nSERVER_TRUSTED_PROXIES=192.0.2.1/32\n' >> "$UNTRUSTED_ENV"
+"$INFRA_DIR/scripts/compose.sh" --env-file "$UNTRUSTED_ENV" --compose-file "$COMPOSE_FILE" --state-dir "$WORK_DIR/state" -- up -d backend >/dev/null
+for _ in $(seq 1 45); do
+  if curl -ksS "https://localhost:${HTTPS_PORT}/actuator/health/readiness" 2>/dev/null | grep -q '"status":"UP"'; then
+    break
+  fi
+  sleep 1
+done
+
+for i in 1 2 3 4 5; do
+  CODE="$(send_forgot_from_client "$CLIENT_A" "198.51.100.${i}" "ctrl-a-${i}@example.com")"
+  if [ "$CODE" = "429" ]; then
+    echo "FAIL: control client A hit rate limit too early on request $i" >&2
+    exit 1
+  fi
+done
+CODE_CTRL_B1="$(send_forgot_from_client "$CLIENT_B" "203.0.113.1" "ctrl-b-1@example.com")"
+if [ "$CODE_CTRL_B1" != "429" ]; then
+  echo "FAIL: control failed — with Caddy untrusted, client B 1st request should share Caddy's IP and return 429, got $CODE_CTRL_B1" >&2
+  exit 1
+fi
+docker rm -f "$CLIENT_A" "$CLIENT_B" >/dev/null 2>&1 || true
+echo "OK: negative control passed — with Caddy untrusted, client A and client B shared the 5-request limit (client B got 429 on request 1)."
 
 echo "=== 11. Checking text/event-stream is delivered immediately without buffering ==="
 # Run a tiny ephemeral SSE server + our exact Caddy image on a private test network.

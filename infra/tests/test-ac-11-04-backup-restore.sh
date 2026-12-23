@@ -47,8 +47,8 @@ OFFSITE_DIR="$WORK_DIR/offsite"
 mkdir -p "$BACKUP_DIR" "$OFFSITE_DIR"
 
 cleanup() {
-  docker compose --project-name "$SRC_PROJECT" --env-file "$SRC_ENV" -f "$COMPOSE_FILE" down -v --remove-orphans >/dev/null 2>&1 || true
-  docker compose --project-name "$DST_PROJECT" --env-file "$DST_ENV" -f "$COMPOSE_FILE" down -v --remove-orphans >/dev/null 2>&1 || true
+  "$INFRA_DIR/scripts/compose.sh" --env-file "$SRC_ENV" --compose-file "$COMPOSE_FILE" --state-dir "$WORK_DIR/state-src" --allow-undeployed -- down -v --remove-orphans >/dev/null 2>&1 || true
+  "$INFRA_DIR/scripts/compose.sh" --env-file "$DST_ENV" --compose-file "$COMPOSE_FILE" --state-dir "$WORK_DIR/state-dst" --allow-undeployed -- down -v --remove-orphans >/dev/null 2>&1 || true
   rm -rf "$WORK_DIR"
 }
 trap cleanup EXIT
@@ -67,8 +67,6 @@ HTTP_PORT=${http_port}
 HTTPS_PORT=${https_port}
 CADDY_GLOBAL_OPTIONS=
 CADDY_TLS_DIRECTIVE=tls internal
-BACKEND_IMAGE=${BACKEND_IMAGE}
-CADDY_IMAGE=${CADDY_IMAGE}
 SPRING_PROFILES_ACTIVE=prod
 APP_NAME="Doble Pared"
 APP_DEMO_ENABLED=true
@@ -93,9 +91,9 @@ write_env "$SRC_ENV" "$SRC_PROJECT" "$SRC_HTTP" "$SRC_HTTPS"
 write_env "$DST_ENV" "$DST_PROJECT" "$DST_HTTP" "$DST_HTTPS"
 
 table_row_counts() {
-  local project="$1"
+  local state_dir="$1"
   local env_file="$2"
-  docker compose --project-name "$project" --env-file "$env_file" -f "$COMPOSE_FILE" exec -T postgres \
+  "$INFRA_DIR/scripts/compose.sh" --env-file "$env_file" --compose-file "$COMPOSE_FILE" --state-dir "$state_dir" --allow-undeployed -- exec -T postgres \
     psql -U courtbooking -d courtbooking -At -c "
       SELECT table_name || ':' || (xpath('/row/cnt/text()', query_to_xml(format('SELECT count(*) AS cnt FROM %I.%I', table_schema, table_name), false, true, '')))[1]::text
       FROM information_schema.tables
@@ -104,7 +102,7 @@ table_row_counts() {
     " | tr -d '\r'
 }
 
-echo "=== [AC-11-04] 1. Deploying source stack ($SRC_PROJECT) ==="
+echo "=== [AC-11-04] 1. Deploying source stack ($SRC_PROJECT) with NO image vars in .env ==="
 "$INFRA_DIR/scripts/deploy.sh" \
   --env-file "$SRC_ENV" \
   --compose-file "$COMPOSE_FILE" \
@@ -114,13 +112,32 @@ echo "=== [AC-11-04] 1. Deploying source stack ($SRC_PROJECT) ==="
   --health-timeout 120
 
 echo "=== [AC-11-04] 2. Verifying APP_NAME with space arrived intact in backend container ==="
-SRC_BACKEND_CID="$(docker compose --project-name "$SRC_PROJECT" --env-file "$SRC_ENV" -f "$COMPOSE_FILE" ps -q backend)"
+SRC_BACKEND_CID="$("$INFRA_DIR/scripts/compose.sh" --env-file "$SRC_ENV" --compose-file "$COMPOSE_FILE" --state-dir "$WORK_DIR/state-src" -- ps -q backend)"
 ACTUAL_APP_NAME="$(docker exec "$SRC_BACKEND_CID" printenv APP_NAME | tr -d '\r')"
 if [ "$ACTUAL_APP_NAME" != "Doble Pared" ]; then
   echo "FAIL: expected APP_NAME='Doble Pared', got '${ACTUAL_APP_NAME}'" >&2
   exit 1
 fi
 echo "OK: APP_NAME inside backend container is '${ACTUAL_APP_NAME}'"
+
+echo "=== [AC-11-04] 2b. Verifying secret rotation via compose.sh ignores stale image tag in .env ==="
+STALE_ENV="$WORK_DIR/src-stale.env"
+cp "$SRC_ENV" "$STALE_ENV"
+printf '\nBACKEND_IMAGE=t109-doblepared-backend:stale-must-not-be-used\nCADDY_IMAGE=t109-doblepared-caddy:stale-must-not-be-used\n' >> "$STALE_ENV"
+"$INFRA_DIR/scripts/compose.sh" --env-file "$STALE_ENV" --compose-file "$COMPOSE_FILE" --state-dir "$WORK_DIR/state-src" -- up -d --force-recreate backend
+ROTATED_CID="$("$INFRA_DIR/scripts/compose.sh" --env-file "$STALE_ENV" --compose-file "$COMPOSE_FILE" --state-dir "$WORK_DIR/state-src" -- ps -q backend)"
+ROTATED_IMG="$(docker inspect -f '{{.Config.Image}}' "$ROTATED_CID")"
+if [ "$ROTATED_IMG" != "$BACKEND_IMAGE" ]; then
+  echo "FAIL: compose.sh used stale image '$ROTATED_IMG' instead of deployed '$BACKEND_IMAGE'" >&2
+  exit 1
+fi
+for _ in $(seq 1 45); do
+  if curl -ksS "https://localhost:${SRC_HTTPS}/actuator/health/readiness" 2>/dev/null | grep -q '"status":"UP"'; then
+    break
+  fi
+  sleep 1
+done
+echo "OK: recreating backend with stale .env kept deployed image '${ROTATED_IMG}'."
 
 echo "=== [AC-11-04] 3. Creating real application data (registered user + session) ==="
 COOKIE_JAR="$WORK_DIR/cookies.txt"
@@ -137,12 +154,12 @@ if [ "$REG_CODE" != "201" ] && [ "$REG_CODE" != "200" ]; then
   exit 1
 fi
 
-SRC_COUNTS="$(table_row_counts "$SRC_PROJECT" "$SRC_ENV")"
+SRC_COUNTS="$(table_row_counts "$WORK_DIR/state-src" "$SRC_ENV")"
 echo "Source table row counts:"
 echo "$SRC_COUNTS"
 
-echo "=== [AC-11-04] 4. Running encrypted backup with offsite hook ==="
-"$INFRA_DIR/scripts/backup.sh" --env-file "$SRC_ENV" --compose-file "$COMPOSE_FILE"
+echo "=== [AC-11-04] 4. Running encrypted backup with offsite hook (and no image vars in .env) ==="
+"$INFRA_DIR/scripts/backup.sh" --env-file "$SRC_ENV" --compose-file "$COMPOSE_FILE" --state-dir "$WORK_DIR/state-src"
 BACKUP_FILE="$(ls -1t "$BACKUP_DIR"/${SRC_PROJECT}-*.dump.enc | head -n 1)"
 if [ ! -s "$BACKUP_FILE" ]; then
   echo "FAIL: backup file not created or empty" >&2
@@ -170,7 +187,7 @@ FAIL_DIR="$WORK_DIR/backups-fail"
 mkdir -p "$FAIL_DIR"
 BAD_ENV="$WORK_DIR/bad.env"
 sed 's/^POSTGRES_DB=.*/POSTGRES_DB=nonexistent_db_ac1104/' "$SRC_ENV" > "$BAD_ENV"
-if "$INFRA_DIR/scripts/backup.sh" --env-file "$BAD_ENV" --compose-file "$COMPOSE_FILE" --output-dir "$FAIL_DIR"; then
+if "$INFRA_DIR/scripts/backup.sh" --env-file "$BAD_ENV" --compose-file "$COMPOSE_FILE" --state-dir "$WORK_DIR/state-src" --output-dir "$FAIL_DIR"; then
   echo "FAIL: backup.sh should have failed for nonexistent database" >&2
   exit 1
 fi
@@ -182,15 +199,15 @@ fi
 echo "OK: failed backup exited non-zero and left zero files behind."
 
 echo "=== [AC-11-04] 6. Starting empty PostgreSQL in second container ($DST_PROJECT) ==="
-docker compose --project-name "$DST_PROJECT" --env-file "$DST_ENV" -f "$COMPOSE_FILE" up -d postgres
+"$INFRA_DIR/scripts/compose.sh" --env-file "$DST_ENV" --compose-file "$COMPOSE_FILE" --state-dir "$WORK_DIR/state-dst" --allow-undeployed -- up -d postgres
 for _ in $(seq 1 30); do
-  if docker compose --project-name "$DST_PROJECT" --env-file "$DST_ENV" -f "$COMPOSE_FILE" exec -T postgres pg_isready -U courtbooking -d courtbooking >/dev/null 2>&1; then
+  if "$INFRA_DIR/scripts/compose.sh" --env-file "$DST_ENV" --compose-file "$COMPOSE_FILE" --state-dir "$WORK_DIR/state-dst" --allow-undeployed -- exec -T postgres pg_isready -U courtbooking -d courtbooking >/dev/null 2>&1; then
     break
   fi
   sleep 1
 done
 
-EMPTY_TABLES="$(table_row_counts "$DST_PROJECT" "$DST_ENV")"
+EMPTY_TABLES="$(table_row_counts "$WORK_DIR/state-dst" "$DST_ENV")"
 if [ -n "$EMPTY_TABLES" ]; then
   echo "FAIL: destination database is not empty before restore: $EMPTY_TABLES" >&2
   exit 1
@@ -201,9 +218,10 @@ echo "=== [AC-11-04] 7. Restoring encrypted backup into empty database ==="
 "$INFRA_DIR/scripts/restore.sh" \
   --env-file "$DST_ENV" \
   --compose-file "$COMPOSE_FILE" \
+  --state-dir "$WORK_DIR/state-dst" \
   --backup-file "$BACKUP_FILE"
 
-DST_COUNTS="$(table_row_counts "$DST_PROJECT" "$DST_ENV")"
+DST_COUNTS="$(table_row_counts "$WORK_DIR/state-dst" "$DST_ENV")"
 echo "Restored table row counts:"
 echo "$DST_COUNTS"
 
