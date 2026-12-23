@@ -1,0 +1,186 @@
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Target environment
+        required: true
+        type: choice
+        options:
+          - demo
+          - prod
+      image_tag:
+        description: Image tag to deploy (defaults to current commit SHA)
+        required: false
+        type: string
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: deploy-${{ github.event_name == 'workflow_dispatch' && inputs.environment || 'demo' }}
+  cancel-in-progress: false
+
+jobs:
+  preflight:
+    name: Check deployment configuration
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      enabled: ${{ steps.check.outputs.enabled }}
+      image_tag: ${{ steps.check.outputs.image_tag }}
+    steps:
+      - name: Check DEPLOY_ENABLED variable
+        id: check
+        env:
+          DEPLOY_ENABLED: ${{ vars.DEPLOY_ENABLED }}
+          INPUT_TAG: ${{ inputs.image_tag }}
+          COMMIT_SHA: ${{ github.sha }}
+        run: |
+          if [ "${DEPLOY_ENABLED}" = "true" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "Deployment is not configured (repository variable DEPLOY_ENABLED is not 'true'). Skipping."
+          fi
+          if [ -n "${INPUT_TAG}" ]; then
+            echo "image_tag=${INPUT_TAG}" >> "$GITHUB_OUTPUT"
+          else
+            echo "image_tag=${COMMIT_SHA}" >> "$GITHUB_OUTPUT"
+          fi
+
+  build-images:
+    name: Build and push multi-arch images
+    needs: preflight
+    if: ${{ needs.preflight.outputs.enabled == 'true' && (github.event_name == 'push' || inputs.image_tag == '') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Log in to GHCR
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Resolve image names
+        id: meta
+        env:
+          REPO_OWNER: ${{ github.repository_owner }}
+          TAG: ${{ needs.preflight.outputs.image_tag }}
+        run: |
+          OWNER_LOWER="$(printf '%s' "$REPO_OWNER" | tr '[:upper:]' '[:lower:]')"
+          echo "backend=ghcr.io/${OWNER_LOWER}/doblepared-backend:${TAG}" >> "$GITHUB_OUTPUT"
+          echo "caddy=ghcr.io/${OWNER_LOWER}/doblepared-caddy:${TAG}" >> "$GITHUB_OUTPUT"
+
+      - name: Build and push backend image (amd64, arm64)
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: infra/backend.Dockerfile
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta.outputs.backend }}
+          cache-from: type=gha,scope=backend
+          cache-to: type=gha,mode=max,scope=backend
+
+      - name: Build and push caddy image (amd64, arm64)
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: infra/caddy.Dockerfile
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta.outputs.caddy }}
+          cache-from: type=gha,scope=caddy
+          cache-to: type=gha,mode=max,scope=caddy
+
+  deploy-demo:
+    name: Deploy demo
+    needs: [preflight, build-images]
+    if: ${{ always() && needs.preflight.outputs.enabled == 'true' && (needs.build-images.result == 'success' || needs.build-images.result == 'skipped') && (github.event_name == 'push' || inputs.environment == 'demo') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: demo
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Deploy demo via SSH
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          DEPLOY_PATH: ${{ vars.DEPLOY_PATH || '/opt/doblepared/demo' }}
+          REPO_OWNER: ${{ github.repository_owner }}
+          IMAGE_TAG: ${{ needs.preflight.outputs.image_tag }}
+        run: |
+          set -euo pipefail
+          OWNER_LOWER="$(printf '%s' "$REPO_OWNER" | tr '[:upper:]' '[:lower:]')"
+          BACKEND_IMG="ghcr.io/${OWNER_LOWER}/doblepared-backend:${IMAGE_TAG}"
+          CADDY_IMG="ghcr.io/${OWNER_LOWER}/doblepared-caddy:${IMAGE_TAG}"
+
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 644 ~/.ssh/known_hosts
+
+          SSH_OPTS="-i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes -o UserKnownHostsFile=~/.ssh/known_hosts"
+          ssh $SSH_OPTS "${DEPLOY_USER}@${DEPLOY_HOST}" "mkdir -p '${DEPLOY_PATH}/infra/scripts'"
+          scp $SSH_OPTS infra/compose.prod.yml "${DEPLOY_USER}@${DEPLOY_HOST}:${DEPLOY_PATH}/infra/compose.prod.yml"
+          scp $SSH_OPTS infra/scripts/deploy.sh infra/scripts/rollback.sh infra/scripts/backup.sh infra/scripts/restore.sh "${DEPLOY_USER}@${DEPLOY_HOST}:${DEPLOY_PATH}/infra/scripts/"
+          ssh $SSH_OPTS "${DEPLOY_USER}@${DEPLOY_HOST}" \
+            "chmod +x '${DEPLOY_PATH}/infra/scripts/'*.sh && '${DEPLOY_PATH}/infra/scripts/deploy.sh' --env-file '${DEPLOY_PATH}/.env' --compose-file '${DEPLOY_PATH}/infra/compose.prod.yml' --backend-image '${BACKEND_IMG}' --caddy-image '${CADDY_IMG}' --pull"
+
+  deploy-prod:
+    name: Deploy prod
+    needs: [preflight, build-images]
+    if: ${{ always() && needs.preflight.outputs.enabled == 'true' && (needs.build-images.result == 'success' || needs.build-images.result == 'skipped') && github.event_name == 'workflow_dispatch' && inputs.environment == 'prod' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: prod
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Deploy prod via SSH
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          DEPLOY_PATH: ${{ vars.DEPLOY_PATH || '/opt/doblepared/prod' }}
+          REPO_OWNER: ${{ github.repository_owner }}
+          IMAGE_TAG: ${{ needs.preflight.outputs.image_tag }}
+        run: |
+          set -euo pipefail
+          OWNER_LOWER="$(printf '%s' "$REPO_OWNER" | tr '[:upper:]' '[:lower:]')"
+          BACKEND_IMG="ghcr.io/${OWNER_LOWER}/doblepared-backend:${IMAGE_TAG}"
+          CADDY_IMG="ghcr.io/${OWNER_LOWER}/doblepared-caddy:${IMAGE_TAG}"
+
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 644 ~/.ssh/known_hosts
+
+          SSH_OPTS="-i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes -o UserKnownHostsFile=~/.ssh/known_hosts"
+          ssh $SSH_OPTS "${DEPLOY_USER}@${DEPLOY_HOST}" "mkdir -p '${DEPLOY_PATH}/infra/scripts'"
+          scp $SSH_OPTS infra/compose.prod.yml "${DEPLOY_USER}@${DEPLOY_HOST}:${DEPLOY_PATH}/infra/compose.prod.yml"
+          scp $SSH_OPTS infra/scripts/deploy.sh infra/scripts/rollback.sh infra/scripts/backup.sh infra/scripts/restore.sh "${DEPLOY_USER}@${DEPLOY_HOST}:${DEPLOY_PATH}/infra/scripts/"
+          ssh $SSH_OPTS "${DEPLOY_USER}@${DEPLOY_HOST}" \
+            "chmod +x '${DEPLOY_PATH}/infra/scripts/'*.sh && '${DEPLOY_PATH}/infra/scripts/deploy.sh' --env-file '${DEPLOY_PATH}/.env' --compose-file '${DEPLOY_PATH}/infra/compose.prod.yml' --backend-image '${BACKEND_IMG}' --caddy-image '${CADDY_IMG}' --pull"
