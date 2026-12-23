@@ -23,6 +23,9 @@ You may create and edit only these paths:
 2. The token travels in the fragment and is sent in the header. Add to calendar and share by WhatsApp.
 3. Work against the mock API, plus component tests for the states the mock does not give.
 
+4. `/reservar` receives the slot as spec 07 says. T-105 builds the page that sends it, at the same time.
+5. The token to manage a booking is never written in a query, in `returnUrl`, in the title or in a log. Spec 07 says where it is kept to come back from the checkout.
+
 ## Acceptance criteria
 
 Each one has a test with its id in the name.

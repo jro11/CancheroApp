@@ -7,7 +7,7 @@
 | Route | Screen |
 |---|---|
 | `/` | What this is, clubs, and access to the demo when enabled |
-| `/clubes` | Clubs, filter by city and sport |
+| `/clubes` | Clubs, filter by sport, and by city when there are clubs in more than one |
 | `/c/:slug` | **Club page: the main screen** |
 | `/reservar` | Details and payment for the selected slot |
 | `/reserva/:reference/estado` | Return from checkout: waits for the confirmation |
@@ -29,7 +29,16 @@ Paths stay in Spanish in both languages: a shared link must not depend on who op
 
 **From 700 px**: the same list by hour, with the header on the left and the courts side by side on the right. With many courts they continue on a second line inside the same hour. Never horizontal scroll.
 
-Selected day, sport and slot live in the URL (`?dia=2027-01-10&cancha=…&hora=…`), so refreshing or sharing keeps them.
+Selected day, sport and slot live in the URL, so refreshing or sharing keeps them:
+
+| Parameter | Value |
+|---|---|
+| `dia` | The local date asked to `getAvailability`: `2027-01-10` |
+| `deporte` | `padel`, `futbol5` or `tenis` |
+| `cancha` | Id of the court |
+| `hora` | Start of the slot in the time of the club: `19:30` |
+
+"Reservar" goes to `/reservar?club=<slug>&dia=…&cancha=…&hora=…`, with the same values. `/reservar` asks for the club and that day again: prices and state never travel in the URL. A value that is wrong or no longer exists is ignored on the club page; in `/reservar` it leads back to the club page of that day.
 
 **States.** Loading: skeleton with the shape of the list. Closed that day: says so and offers the next open day. Everything taken: says so, offers the next day with free slots and, for registered players, the alert. Error: message with "Reintentar". Unknown club: a 404 page with a link to the list.
 
@@ -41,11 +50,13 @@ Selected day, sport and slot live in the URL (`?dia=2027-01-10&cancha=…&hora=�
 - Name, email, phone. Filled in for registered players. The email says why it is needed.
 - Cancellation policy in one sentence with the real date: "Podés cancelar con devolución hasta el sábado 9 a las 19:30." If that moment already passed: "Esta reserva no tiene devolución."
 - Button "Pagar seña de $ 9.600". It is busy while working and cannot be pressed twice; the same `Idempotency-Key` is used until the attempt ends.
-- `SLOT_TAKEN` → back to the club page with that day, a clear message and the details kept.
+- `SLOT_TAKEN` → back to the club page with that day and sport, a clear message (a toast, which survives the change of page) and the details kept. They are kept only in memory: name, email and phone never go to the storage of the browser or to a URL.
 
 ## Return from checkout
 
 Never says "confirmed" because of the URL; it asks the server.
+
+The provider sends the player back without the manage token, and on a phone often in another tab. So, before leaving for the checkout, `/reservar` keeps the reference and its token in `localStorage`. `/reserva/:reference/estado` and `/reserva/:reference` use the token of the fragment, or that one. It is deleted after 24 hours: from then on, the link of the email. Nothing else of the booking is kept. Without a token, and if the registered owner is not logged in, the page explains that the email has the link and offers to send it again (`/arrepentimiento`). It never says whether the reference exists.
 
 | Booking | Shows |
 |---|---|

@@ -18,6 +18,7 @@ You may create and edit only these paths:
 - `backend/src/test/java/com/courtbooking/demo/**`
 - `frontend/src/app/features/demo/**`
 - `frontend/public/i18n/demo/**`
+- `frontend/src/app/features/home/**` and `frontend/public/i18n/home/**`, only for the access to the demo
 
 ## Do
 
