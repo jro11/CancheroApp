@@ -11,7 +11,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
   imports: [TranslocoPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <article class="court-container py-10 min-[700px]:py-14">
+    <article class="court-container py-10 break-words min-[700px]:py-14">
       <div class="mx-auto max-w-[44rem]">
         <h1 class="text-title text-ink">{{ 'home.privacy.heading' | transloco }}</h1>
         <p class="mt-2 text-small text-muted">{{ 'home.privacy.updated' | transloco }}</p>
