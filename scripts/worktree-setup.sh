@@ -58,6 +58,11 @@ if [ ! -f .env ]; then
     for (const [key, value] of Object.entries(replacements)) {
       content = content.replace(new RegExp(`^${key}=.*$`, "m"), `${key}=${value}`);
     }
+    // One Compose project per worktree, on top of the "name" in compose.yml.
+    const project = `doblepared-${require("node:path").basename(process.cwd())}`
+      .toLowerCase()
+      .replace(/[^a-z0-9_-]/g, "-");
+    content = `${content.trimEnd()}\n\nCOMPOSE_PROJECT_NAME=${project}\n`;
     fs.writeFileSync(".env", content, "utf8");
   ' "$POSTGRES_PORT" "$MAILPIT_SMTP_PORT" "$MAILPIT_UI_PORT" "$BACKEND_PORT" "$FRONTEND_PORT" "$MOCK_API_PORT"
 
