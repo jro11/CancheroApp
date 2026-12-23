@@ -68,6 +68,25 @@ function fallbackCodeForStatus(status: number): ApiErrorCode {
   }
 }
 
+function parseProblem(raw: unknown): Problem | null {
+  if (isProblem(raw)) {
+    return raw;
+  }
+  if (typeof raw !== 'string') {
+    return null;
+  }
+  const trimmed = raw.trim();
+  if (!trimmed) {
+    return null;
+  }
+  try {
+    const parsed: unknown = JSON.parse(trimmed);
+    return isProblem(parsed) ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
 export function toApiError(error: HttpErrorResponse, transloco: TranslocoService): ApiError {
   if (error.status === 0) {
     const messageKey = 'errors.network';
@@ -81,7 +100,7 @@ export function toApiError(error: HttpErrorResponse, transloco: TranslocoService
     });
   }
 
-  const problem = isProblem(error.error) ? error.error : null;
+  const problem = parseProblem(error.error);
   const code: ApiErrorCode = problem?.code ?? fallbackCodeForStatus(error.status);
   const messageKey = code === 'NETWORK_ERROR' ? 'errors.network' : `errors.${code}`;
   const translated =
