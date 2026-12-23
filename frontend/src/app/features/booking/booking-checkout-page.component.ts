@@ -158,8 +158,10 @@ interface TranslatedKey {
     }
 
     <div class="court-container py-8 pb-12">
-      <div class="max-w-[27.5rem]">
-        <h1 class="text-title text-ink">{{ 'booking.checkout.heading' | transloco }}</h1>
+      <div class="max-w-[27.5rem] min-w-0">
+        <h1 class="text-title text-ink max-w-full min-w-0 [overflow-wrap:anywhere]">
+          {{ 'booking.checkout.heading' | transloco }}
+        </h1>
 
         <div class="mt-6">
           @switch (state()) {

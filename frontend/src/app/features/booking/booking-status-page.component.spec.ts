@@ -442,6 +442,43 @@ describe('BookingStatusPageComponent', () => {
 
     expect(text()).toContain('Necesitás el enlace de tu email');
   });
+
+  it('AC-07-09: keeps status headings constrained to parent width without items-start shrink-to-fit across every state', async () => {
+    harness = await RouterTestingHarness.create();
+    for (const [ref, status] of [
+      ['PEN00001', 'PENDING_PAYMENT'],
+      ['EXP00001', 'EXPIRED'],
+      ['CAN00001', 'CANCELLED'],
+      ['CNF00001', 'CONFIRMED'],
+    ] as const) {
+      TestBed.inject(ManageTokenStore).save(ref, `tok-${ref}`);
+      await harness.navigateByUrl(`/reserva/${ref}/estado`);
+      await flushMicrotasks();
+      httpMock.expectOne(`/api/v1/bookings/${ref}`).flush(
+        makeBooking({
+          reference: ref,
+          status,
+          holdExpiresAt: status === 'PENDING_PAYMENT' ? new Date(nowMs + 5 * 60 * 1000).toISOString() : null,
+          canCancel: status === 'CONFIRMED',
+        }),
+      );
+      await flushMicrotasks();
+
+      const h1 = rootEl().querySelector('h1') as HTMLElement;
+      expect(h1, `h1 for ${status}`).not.toBeNull();
+      expect(h1.className, `wrapping classes on h1 for ${status}`).toContain('[overflow-wrap:anywhere]');
+      expect(h1.className, `min-w-0 on h1 for ${status}`).toContain('min-w-0');
+
+      const headerBlock = h1.parentElement as HTMLElement;
+      expect(headerBlock.classList.contains('items-start'), `no items-start on ${status}`).toBe(false);
+
+      const tag = headerBlock.querySelector('app-status-tag');
+      if (tag) {
+        expect(headerBlock.classList.contains('gap-3'), `gap between tag and h1 on ${status}`).toBe(true);
+        expect(tag.classList.contains('self-start'), `self-start on tag for ${status}`).toBe(true);
+      }
+    }
+  });
 });
 
 describe('BookingStatusPageComponent cold-start console cleanliness', () => {

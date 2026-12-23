@@ -62,9 +62,11 @@ interface TranslatedKey {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="court-container py-8 pb-12">
-      <div class="max-w-2xl space-y-6">
+      <div class="max-w-2xl min-w-0 space-y-6">
         <div class="flex flex-wrap items-center justify-between gap-3">
-          <h1 class="text-title text-ink">{{ 'booking.detail.heading' | transloco }}</h1>
+          <h1 class="text-title text-ink max-w-full min-w-0 [overflow-wrap:anywhere]">
+            {{ 'booking.detail.heading' | transloco }}
+          </h1>
 
           @if (state() === 'ready' && booking(); as current) {
             <app-status-tag [bookingStatus]="current.status" />
@@ -372,7 +374,7 @@ interface TranslatedKey {
                     [href]="whatsappHref()"
                     target="_blank"
                     rel="noopener noreferrer"
-                    class="inline-flex min-h-[2.75rem] items-center border-2 border-ink bg-surface px-5 py-2.5 text-body font-bold text-ink no-underline transition-colors duration-[var(--motion-fast)] hover:bg-taken"
+                    class="inline-flex min-h-[2.75rem] max-w-full items-center border-2 border-ink bg-surface px-5 py-2.5 text-body font-bold break-words text-ink no-underline transition-colors duration-[var(--motion-fast)] hover:bg-taken"
                   >
                     {{ 'booking.status.shareWhatsApp' | transloco }}
                   </a>
@@ -386,7 +388,7 @@ interface TranslatedKey {
                   <a
                     [routerLink]="['/reserva', current.reference, 'estado']"
                     [fragment]="fragmentForNavigation()"
-                    class="inline-flex min-h-[3.375rem] items-center bg-ink px-6 py-3 text-action text-surface no-underline transition-colors duration-[var(--motion-fast)] hover:bg-court-strong"
+                    class="inline-flex min-h-[3.375rem] max-w-full items-center bg-ink px-6 py-3 text-action break-words text-surface no-underline transition-colors duration-[var(--motion-fast)] hover:bg-court-strong"
                   >
                     {{ 'booking.detail.viewStatus' | transloco }}
                   </a>
@@ -396,7 +398,7 @@ interface TranslatedKey {
                       <a
                         [routerLink]="checkout.pathname"
                         [queryParams]="checkout.queryParams"
-                        class="inline-flex min-h-[2.75rem] items-center border-2 border-ink bg-surface px-5 py-2.5 text-body font-bold text-ink no-underline transition-colors duration-[var(--motion-fast)] hover:bg-taken"
+                        class="inline-flex min-h-[2.75rem] max-w-full items-center border-2 border-ink bg-surface px-5 py-2.5 text-body font-bold break-words text-ink no-underline transition-colors duration-[var(--motion-fast)] hover:bg-taken"
                       >
                         {{ 'booking.detail.continuePayment' | transloco }}
                       </a>
@@ -404,7 +406,7 @@ interface TranslatedKey {
                       <a
                         [href]="checkout.href"
                         rel="noopener noreferrer"
-                        class="inline-flex min-h-[2.75rem] items-center border-2 border-ink bg-surface px-5 py-2.5 text-body font-bold text-ink no-underline transition-colors duration-[var(--motion-fast)] hover:bg-taken"
+                        class="inline-flex min-h-[2.75rem] max-w-full items-center border-2 border-ink bg-surface px-5 py-2.5 text-body font-bold break-words text-ink no-underline transition-colors duration-[var(--motion-fast)] hover:bg-taken"
                       >
                         {{ 'booking.detail.continuePayment' | transloco }}
                       </a>
@@ -413,7 +415,7 @@ interface TranslatedKey {
                 } @else {
                   <a
                     [routerLink]="['/c', current.club.slug]"
-                    class="inline-flex min-h-[3.375rem] items-center bg-ink px-6 py-3 text-action text-surface no-underline transition-colors duration-[var(--motion-fast)] hover:bg-court-strong"
+                    class="inline-flex min-h-[3.375rem] max-w-full items-center bg-ink px-6 py-3 text-action break-words text-surface no-underline transition-colors duration-[var(--motion-fast)] hover:bg-court-strong"
                   >
                     {{ 'booking.detail.bookAgain' | transloco }}
                   </a>

@@ -88,8 +88,10 @@ const COUNTDOWN_TICK_MS = 1_000;
     @switch (state()) {
       @case ('loading') {
         <section class="court-container py-8 pb-12">
-          <div class="max-w-xl space-y-6">
-            <h1 class="text-title text-ink">{{ 'booking.status.heading' | transloco }}</h1>
+          <div class="max-w-xl min-w-0 space-y-6">
+            <h1 class="text-title text-ink max-w-full min-w-0 [overflow-wrap:anywhere]">
+              {{ 'booking.status.heading' | transloco }}
+            </h1>
             <app-skeleton
               variant="line"
               [count]="4"
@@ -101,27 +103,29 @@ const COUNTDOWN_TICK_MS = 1_000;
 
       @case ('noAccess') {
         <section class="court-container py-8 pb-12">
-          <div class="max-w-xl space-y-5">
-            <h1 class="text-title text-ink">{{ 'booking.status.heading' | transloco }}</h1>
+          <div class="max-w-xl min-w-0 space-y-5">
+            <h1 class="text-title text-ink max-w-full min-w-0 [overflow-wrap:anywhere]">
+              {{ 'booking.status.heading' | transloco }}
+            </h1>
 
             <div class="border-2 border-ink bg-surface p-6 space-y-4">
-              <h2 class="text-lead text-ink">
+              <h2 class="text-lead text-ink [overflow-wrap:anywhere]">
                 {{ 'booking.status.noAccessHeading' | transloco }}
               </h2>
-              <p class="text-body text-muted">
+              <p class="text-body text-muted break-words">
                 {{ 'booking.status.noAccessDescription' | transloco }}
               </p>
 
               <div class="flex flex-wrap items-center gap-3 pt-1">
                 <a
                   routerLink="/arrepentimiento"
-                  class="inline-flex min-h-[2.75rem] items-center bg-ink px-5 py-2.5 text-body font-bold text-surface no-underline transition-colors duration-[var(--motion-fast)] hover:bg-court-strong"
+                  class="inline-flex min-h-[2.75rem] max-w-full items-center bg-ink px-5 py-2.5 text-body font-bold break-words text-surface no-underline transition-colors duration-[var(--motion-fast)] hover:bg-court-strong"
                 >
                   {{ 'booking.status.resendLink' | transloco }}
                 </a>
                 <a
                   routerLink="/clubes"
-                  class="inline-flex min-h-[2.75rem] items-center border-2 border-ink bg-surface px-5 py-2.5 text-body font-bold text-ink no-underline transition-colors duration-[var(--motion-fast)] hover:bg-taken"
+                  class="inline-flex min-h-[2.75rem] max-w-full items-center border-2 border-ink bg-surface px-5 py-2.5 text-body font-bold break-words text-ink no-underline transition-colors duration-[var(--motion-fast)] hover:bg-taken"
                 >
                   {{ 'booking.status.browseClubs' | transloco }}
                 </a>
@@ -133,8 +137,10 @@ const COUNTDOWN_TICK_MS = 1_000;
 
       @case ('error') {
         <section class="court-container py-8 pb-12">
-          <div class="max-w-xl space-y-6">
-            <h1 class="text-title text-ink">{{ 'booking.status.heading' | transloco }}</h1>
+          <div class="max-w-xl min-w-0 space-y-6">
+            <h1 class="text-title text-ink max-w-full min-w-0 [overflow-wrap:anywhere]">
+              {{ 'booking.status.heading' | transloco }}
+            </h1>
             <app-error-state
               [title]="'booking.status.errorTitle' | transloco"
               [message]="errorKey() | transloco"
@@ -186,18 +192,18 @@ const COUNTDOWN_TICK_MS = 1_000;
                 </svg>
 
                 <div class="court-container relative z-10 py-10 sm:py-12">
-                  <div class="max-w-2xl space-y-4">
+                  <div class="max-w-2xl min-w-0 space-y-4">
                     <span
-                      class="inline-flex items-center border-2 border-surface bg-surface px-3 py-1 text-small font-extrabold text-court uppercase"
+                      class="inline-flex max-w-full items-center border-2 border-surface bg-surface px-3 py-1 text-small font-extrabold text-court uppercase"
                     >
                       {{ 'booking.status.confirmedBadge' | transloco }}
                     </span>
 
-                    <h1 class="text-hero text-surface">
+                    <h1 class="text-hero text-surface max-w-full min-w-0 [overflow-wrap:anywhere]">
                       {{ 'booking.status.confirmedHeading' | transloco }}
                     </h1>
 
-                    <p class="text-hero text-surface">
+                    <p class="text-hero text-surface max-w-full min-w-0 [overflow-wrap:anywhere]">
                       {{ current.startsAt | clubTime: current.club.timezone : 'time' }}
                     </p>
 
@@ -288,7 +294,7 @@ const COUNTDOWN_TICK_MS = 1_000;
                       [href]="whatsappHref()"
                       target="_blank"
                       rel="noopener noreferrer"
-                      class="inline-flex min-h-[2.75rem] items-center border-2 border-ink bg-surface px-5 py-2.5 text-body font-bold text-ink no-underline transition-colors duration-[var(--motion-fast)] hover:bg-taken"
+                      class="inline-flex min-h-[2.75rem] max-w-full items-center border-2 border-ink bg-surface px-5 py-2.5 text-body font-bold break-words text-ink no-underline transition-colors duration-[var(--motion-fast)] hover:bg-taken"
                     >
                       {{ 'booking.status.shareWhatsApp' | transloco }}
                     </a>
@@ -296,7 +302,7 @@ const COUNTDOWN_TICK_MS = 1_000;
                     <a
                       [routerLink]="['/reserva', current.reference]"
                       [fragment]="fragmentForNavigation()"
-                      class="inline-flex min-h-[2.75rem] items-center px-2 text-body font-bold text-court underline decoration-2 underline-offset-4 hover:text-court-strong"
+                      class="inline-flex min-h-[2.75rem] max-w-full items-center px-2 text-body font-bold break-words text-court underline decoration-2 underline-offset-4 hover:text-court-strong"
                     >
                       {{
                         (current.canCancel
@@ -328,11 +334,11 @@ const COUNTDOWN_TICK_MS = 1_000;
 
             @case ('PENDING_PAYMENT') {
               <section class="court-container py-8 pb-12">
-                <div class="max-w-xl space-y-6">
-                  <div class="flex flex-col items-start gap-3">
-                    <app-status-tag bookingStatus="PENDING_PAYMENT" />
+                <div class="max-w-xl min-w-0 space-y-6">
+                  <div class="flex min-w-0 flex-col gap-3">
+                    <app-status-tag class="self-start" bookingStatus="PENDING_PAYMENT" />
 
-                    <h1 class="text-title text-ink">
+                    <h1 class="text-title text-ink max-w-full min-w-0 [overflow-wrap:anywhere]">
                       @if (pollingTimedOut()) {
                         {{ 'booking.status.pendingSlowHeading' | transloco }}
                       } @else {
@@ -340,7 +346,7 @@ const COUNTDOWN_TICK_MS = 1_000;
                       }
                     </h1>
 
-                    <p role="status" aria-live="polite" class="text-body text-muted">
+                    <p role="status" aria-live="polite" class="text-body text-muted break-words">
                       @if (pollingTimedOut()) {
                         {{ 'booking.status.pendingSlowDescription' | transloco }}
                       } @else {
@@ -349,7 +355,7 @@ const COUNTDOWN_TICK_MS = 1_000;
                     </p>
 
                     @if (holdRemainingLabel(); as remaining) {
-                      <p class="border-2 border-warn bg-held px-4 py-3 text-body font-bold text-warn">
+                      <p class="border-2 border-warn bg-held px-4 py-3 text-body font-bold break-words text-warn">
                         {{ 'booking.status.pendingTimeLeft' | transloco: { time: remaining } }}
                       </p>
                     }
@@ -404,13 +410,13 @@ const COUNTDOWN_TICK_MS = 1_000;
 
             @case ('EXPIRED') {
               <section class="court-container py-8 pb-12">
-                <div class="max-w-xl space-y-6">
-                  <div class="flex flex-col items-start gap-3">
-                    <app-status-tag bookingStatus="EXPIRED" />
-                    <h1 class="text-title text-ink">
+                <div class="max-w-xl min-w-0 space-y-6">
+                  <div class="flex min-w-0 flex-col gap-3">
+                    <app-status-tag class="self-start" bookingStatus="EXPIRED" />
+                    <h1 class="text-title text-ink max-w-full min-w-0 [overflow-wrap:anywhere]">
                       {{ 'booking.status.expiredHeading' | transloco }}
                     </h1>
-                    <p class="text-body text-muted">
+                    <p class="text-body text-muted break-words">
                       {{ 'booking.status.expiredDescription' | transloco }}
                     </p>
                   </div>
@@ -445,7 +451,7 @@ const COUNTDOWN_TICK_MS = 1_000;
                   <div class="flex flex-wrap items-center gap-3">
                     <a
                       [routerLink]="['/c', current.club.slug]"
-                      class="inline-flex min-h-[3.375rem] items-center bg-ink px-6 py-3 text-action text-surface no-underline transition-colors duration-[var(--motion-fast)] hover:bg-court-strong"
+                      class="inline-flex min-h-[3.375rem] max-w-full items-center bg-ink px-6 py-3 text-action break-words text-surface no-underline transition-colors duration-[var(--motion-fast)] hover:bg-court-strong"
                     >
                       {{ 'booking.status.pickAnotherSlot' | transloco }}
                     </a>
@@ -453,7 +459,7 @@ const COUNTDOWN_TICK_MS = 1_000;
                     <a
                       [routerLink]="['/reserva', current.reference]"
                       [fragment]="fragmentForNavigation()"
-                      class="inline-flex min-h-[2.75rem] items-center border-2 border-ink bg-surface px-5 py-2.5 text-body font-bold text-ink no-underline transition-colors duration-[var(--motion-fast)] hover:bg-taken"
+                      class="inline-flex min-h-[2.75rem] max-w-full items-center border-2 border-ink bg-surface px-5 py-2.5 text-body font-bold break-words text-ink no-underline transition-colors duration-[var(--motion-fast)] hover:bg-taken"
                     >
                       {{ 'booking.status.viewDetails' | transloco }}
                     </a>
@@ -464,13 +470,13 @@ const COUNTDOWN_TICK_MS = 1_000;
 
             @default {
               <section class="court-container py-8 pb-12">
-                <div class="max-w-xl space-y-6">
-                  <div class="flex flex-col items-start gap-3">
-                    <app-status-tag [bookingStatus]="current.status" />
-                    <h1 class="text-title text-ink">
+                <div class="max-w-xl min-w-0 space-y-6">
+                  <div class="flex min-w-0 flex-col gap-3">
+                    <app-status-tag class="self-start" [bookingStatus]="current.status" />
+                    <h1 class="text-title text-ink max-w-full min-w-0 [overflow-wrap:anywhere]">
                       {{ 'booking.status.otherStatusHeading' | transloco }}
                     </h1>
-                    <p class="text-body text-muted">
+                    <p class="text-body text-muted break-words">
                       {{ 'booking.status.otherStatusDescription' | transloco }}
                     </p>
                   </div>
@@ -488,14 +494,14 @@ const COUNTDOWN_TICK_MS = 1_000;
                     <a
                       [routerLink]="['/reserva', current.reference]"
                       [fragment]="fragmentForNavigation()"
-                      class="inline-flex min-h-[3.375rem] items-center bg-ink px-6 py-3 text-action text-surface no-underline transition-colors duration-[var(--motion-fast)] hover:bg-court-strong"
+                      class="inline-flex min-h-[3.375rem] max-w-full items-center bg-ink px-6 py-3 text-action break-words text-surface no-underline transition-colors duration-[var(--motion-fast)] hover:bg-court-strong"
                     >
                       {{ 'booking.status.viewDetails' | transloco }}
                     </a>
 
                     <a
                       [routerLink]="['/c', current.club.slug]"
-                      class="inline-flex min-h-[2.75rem] items-center border-2 border-ink bg-surface px-5 py-2.5 text-body font-bold text-ink no-underline transition-colors duration-[var(--motion-fast)] hover:bg-taken"
+                      class="inline-flex min-h-[2.75rem] max-w-full items-center border-2 border-ink bg-surface px-5 py-2.5 text-body font-bold break-words text-ink no-underline transition-colors duration-[var(--motion-fast)] hover:bg-taken"
                     >
                       {{ 'booking.status.pickAnotherSlot' | transloco }}
                     </a>
