@@ -1,22 +1,94 @@
 {
+  "common": {
+    "emailLabel": "Email",
+    "emailPlaceholder": "tu@email.com",
+    "passwordLabel": "Clave",
+    "newPasswordLabel": "Nueva clave",
+    "confirmPasswordLabel": "Repetí la nueva clave",
+    "fullNameLabel": "Nombre y apellido",
+    "fullNamePlaceholder": "Ej. Lucía Pérez",
+    "phoneLabel": "Teléfono (opcional)",
+    "phonePlaceholder": "Ej. 351 555-1234",
+    "passwordHelp": "Entre 10 y 72 bytes (letras con tilde o ñ ocupan más de un byte).",
+    "backToLogin": "Volver a ingresar",
+    "backToClubs": "Ver clubes",
+    "goToAccount": "Ir a mi cuenta",
+    "validation": {
+      "emailRequired": "Ingresá tu email.",
+      "emailInvalid": "Ingresá un email válido.",
+      "emailMaxLength": "El email es demasiado largo.",
+      "passwordRequired": "Ingresá tu clave.",
+      "passwordMinLength": "La clave tiene que tener al menos 10 caracteres.",
+      "passwordMaxBytes": "La clave no puede superar los 72 bytes (tildes, ñ o emojis ocupan más de uno).",
+      "confirmPasswordRequired": "Repetí la nueva clave.",
+      "passwordsMismatch": "Las claves no coinciden.",
+      "fullNameRequired": "Ingresá tu nombre y apellido.",
+      "fullNameMinLength": "Ingresá al menos 2 caracteres.",
+      "fullNameMaxLength": "El nombre es demasiado largo.",
+      "phoneMaxLength": "El teléfono es demasiado largo."
+    }
+  },
   "login": {
     "title": "Ingresar",
-    "heading": "Ingresar a tu cuenta"
+    "heading": "Ingresar a tu cuenta",
+    "subtitle": "Accedé a tus reservas, favoritos y avisos de horarios.",
+    "submit": "Ingresar",
+    "submitting": "Ingresando...",
+    "forgotLink": "¿Olvidaste tu clave?",
+    "noAccount": "¿Todavía no tenés cuenta?",
+    "registerLink": "Crear cuenta"
   },
   "register": {
     "title": "Crear cuenta",
-    "heading": "Crear tu cuenta"
+    "heading": "Crear tu cuenta",
+    "subtitle": "Guardá tus datos para reservar más rápido y activar avisos.",
+    "submit": "Crear cuenta",
+    "submitting": "Creando cuenta...",
+    "verificationSentToast": "Cuenta creada. Te enviamos un email para verificar tu dirección.",
+    "hasAccount": "¿Ya tenés cuenta?",
+    "loginLink": "Ingresar",
+    "emailExistsHint": "Podés ingresar con tu cuenta o recuperar tu clave.",
+    "recoverLink": "Recuperar clave"
   },
   "forgotPassword": {
     "title": "Recuperar clave",
-    "heading": "Recuperar tu clave"
+    "heading": "Recuperar tu clave",
+    "subtitle": "Escribí el email de tu cuenta para pedir un enlace de recuperación.",
+    "submit": "Pedir enlace",
+    "submitting": "Enviando...",
+    "sentTitle": "Revisá tu correo",
+    "sentBody": "Si existe una cuenta con ese email, vas a recibir un enlace para elegir una nueva clave. Revisá también tu carpeta de correo no deseado.",
+    "sendAnother": "Probar con otro email"
   },
   "resetPassword": {
     "title": "Nueva clave",
-    "heading": "Elegí una nueva clave"
+    "heading": "Elegí una nueva clave",
+    "subtitle": "Al cambiarla se cierran todas tus sesiones abiertas.",
+    "submit": "Guardar nueva clave",
+    "submitting": "Guardando...",
+    "missingTokenTitle": "Enlace incompleto",
+    "missingTokenBody": "Este enlace no tiene un código válido. Pedí uno nuevo para cambiar tu clave.",
+    "invalidTokenTitle": "Enlace vencido o ya usado",
+    "invalidTokenBody": "El enlace venció o ya fue usado. Pedí uno nuevo para elegir otra clave.",
+    "requestNewLink": "Pedir un enlace nuevo",
+    "successTitle": "Clave actualizada",
+    "successBody": "Ya podés ingresar con tu nueva clave.",
+    "goToLogin": "Ingresar ahora"
   },
   "verifyEmail": {
     "title": "Verificar email",
-    "heading": "Verificación de email"
+    "heading": "Verificación de email",
+    "verifying": "Verificando tu dirección de email...",
+    "missingTokenTitle": "Enlace incompleto",
+    "missingTokenBody": "No encontramos un código de verificación en este enlace. Abrilo desde el email que te enviamos.",
+    "successTitle": "Email verificado",
+    "successBody": "Tu dirección de email quedó confirmada.",
+    "invalidTokenTitle": "Enlace vencido o ya usado",
+    "invalidTokenBody": "Este enlace de verificación venció o ya fue usado.",
+    "resendButton": "Reenviar email de verificación",
+    "resending": "Reenviando...",
+    "resentNotice": "Te enviamos un nuevo enlace de verificación. Revisá tu correo.",
+    "retry": "Reintentar",
+    "signInHint": "Iniciá sesión para pedir un enlace nuevo si lo necesitás."
   }
 }
