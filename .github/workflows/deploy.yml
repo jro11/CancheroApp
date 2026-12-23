@@ -34,20 +34,34 @@ jobs:
       enabled: ${{ steps.check.outputs.enabled }}
       image_tag: ${{ steps.check.outputs.image_tag }}
     steps:
-      - name: Check DEPLOY_ENABLED variable
+      - name: Check DEPLOY_ENABLED, image_tag, and prod branch
         id: check
         env:
           DEPLOY_ENABLED: ${{ vars.DEPLOY_ENABLED }}
           INPUT_TAG: ${{ inputs.image_tag }}
+          INPUT_ENV: ${{ inputs.environment }}
+          EVENT_NAME: ${{ github.event_name }}
+          GIT_REF: ${{ github.ref }}
           COMMIT_SHA: ${{ github.sha }}
         run: |
+          set -euo pipefail
           if [ "${DEPLOY_ENABLED}" = "true" ]; then
             echo "enabled=true" >> "$GITHUB_OUTPUT"
           else
             echo "enabled=false" >> "$GITHUB_OUTPUT"
             echo "Deployment is not configured (repository variable DEPLOY_ENABLED is not 'true'). Skipping."
           fi
+
+          if [ "${EVENT_NAME}" = "workflow_dispatch" ] && [ "${INPUT_ENV}" = "prod" ] && [ "${GIT_REF}" != "refs/heads/main" ]; then
+            echo "Error: prod deployments are only allowed from main (got '${GIT_REF}')." >&2
+            exit 1
+          fi
+
           if [ -n "${INPUT_TAG}" ]; then
+            if ! printf '%s' "${INPUT_TAG}" | grep -Eq '^[A-Za-z0-9_][A-Za-z0-9._-]{0,127}$'; then
+              echo "Error: invalid image_tag '${INPUT_TAG}'. Must match ^[A-Za-z0-9_][A-Za-z0-9._-]{0,127}$." >&2
+              exit 1
+            fi
             echo "image_tag=${INPUT_TAG}" >> "$GITHUB_OUTPUT"
           else
             echo "image_tag=${COMMIT_SHA}" >> "$GITHUB_OUTPUT"
@@ -142,14 +156,14 @@ jobs:
           SSH_OPTS="-i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes -o UserKnownHostsFile=~/.ssh/known_hosts"
           ssh $SSH_OPTS "${DEPLOY_USER}@${DEPLOY_HOST}" "mkdir -p '${DEPLOY_PATH}/infra/scripts'"
           scp $SSH_OPTS infra/compose.prod.yml "${DEPLOY_USER}@${DEPLOY_HOST}:${DEPLOY_PATH}/infra/compose.prod.yml"
-          scp $SSH_OPTS infra/scripts/deploy.sh infra/scripts/rollback.sh infra/scripts/backup.sh infra/scripts/restore.sh "${DEPLOY_USER}@${DEPLOY_HOST}:${DEPLOY_PATH}/infra/scripts/"
+          scp $SSH_OPTS infra/scripts/compose.sh infra/scripts/deploy.sh infra/scripts/rollback.sh infra/scripts/backup.sh infra/scripts/restore.sh "${DEPLOY_USER}@${DEPLOY_HOST}:${DEPLOY_PATH}/infra/scripts/"
           ssh $SSH_OPTS "${DEPLOY_USER}@${DEPLOY_HOST}" \
             "chmod +x '${DEPLOY_PATH}/infra/scripts/'*.sh && '${DEPLOY_PATH}/infra/scripts/deploy.sh' --env-file '${DEPLOY_PATH}/.env' --compose-file '${DEPLOY_PATH}/infra/compose.prod.yml' --backend-image '${BACKEND_IMG}' --caddy-image '${CADDY_IMG}' --pull"
 
   deploy-prod:
     name: Deploy prod
     needs: [preflight, build-images]
-    if: ${{ always() && needs.preflight.outputs.enabled == 'true' && (needs.build-images.result == 'success' || needs.build-images.result == 'skipped') && github.event_name == 'workflow_dispatch' && inputs.environment == 'prod' }}
+    if: ${{ always() && needs.preflight.outputs.enabled == 'true' && (needs.build-images.result == 'success' || needs.build-images.result == 'skipped') && github.event_name == 'workflow_dispatch' && inputs.environment == 'prod' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment: prod
@@ -181,6 +195,6 @@ jobs:
           SSH_OPTS="-i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes -o UserKnownHostsFile=~/.ssh/known_hosts"
           ssh $SSH_OPTS "${DEPLOY_USER}@${DEPLOY_HOST}" "mkdir -p '${DEPLOY_PATH}/infra/scripts'"
           scp $SSH_OPTS infra/compose.prod.yml "${DEPLOY_USER}@${DEPLOY_HOST}:${DEPLOY_PATH}/infra/compose.prod.yml"
-          scp $SSH_OPTS infra/scripts/deploy.sh infra/scripts/rollback.sh infra/scripts/backup.sh infra/scripts/restore.sh "${DEPLOY_USER}@${DEPLOY_HOST}:${DEPLOY_PATH}/infra/scripts/"
+          scp $SSH_OPTS infra/scripts/compose.sh infra/scripts/deploy.sh infra/scripts/rollback.sh infra/scripts/backup.sh infra/scripts/restore.sh "${DEPLOY_USER}@${DEPLOY_HOST}:${DEPLOY_PATH}/infra/scripts/"
           ssh $SSH_OPTS "${DEPLOY_USER}@${DEPLOY_HOST}" \
             "chmod +x '${DEPLOY_PATH}/infra/scripts/'*.sh && '${DEPLOY_PATH}/infra/scripts/deploy.sh' --env-file '${DEPLOY_PATH}/.env' --compose-file '${DEPLOY_PATH}/infra/compose.prod.yml' --backend-image '${BACKEND_IMG}' --caddy-image '${CADDY_IMG}' --pull"
