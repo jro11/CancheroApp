@@ -139,11 +139,12 @@ Secrets live only in `/opt/doblepared/<env>/.env` (mode `0600`). They are never 
      ```
    - Note: rotating `APP_MANAGE_TOKEN_SECRET` invalidates previously issued guest booking management links.
 2. **`POSTGRES_PASSWORD`**:
-   - First update the role password inside PostgreSQL:
+   - First open `psql` inside the PostgreSQL container (single-quoting `sh -c '...'` so `$POSTGRES_USER` and `$POSTGRES_DB` are expanded inside the container, not in the operator's shell) and change the password interactively with `\password` so it never enters shell history:
      ```bash
      /opt/doblepared/prod/infra/scripts/compose.sh --env-file /opt/doblepared/prod/.env -- exec postgres \
-       psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "ALTER USER \"$POSTGRES_USER\" WITH PASSWORD '<new-password>';"
+       sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
      ```
+     At the `psql` prompt, run `\password`, enter the new password twice, and exit with `\q`.
    - Update `POSTGRES_PASSWORD` in `.env` and recreate `backend`:
      ```bash
      /opt/doblepared/prod/infra/scripts/compose.sh --env-file /opt/doblepared/prod/.env -- up -d backend
