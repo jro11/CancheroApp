@@ -1,16 +1,79 @@
 {
   "title": "Inicio",
   "heading": "Reservá tu cancha en un minuto",
+  "subtitle": "Elegí un club de pádel, fútbol 5 o tenis, reservá tu horario y pagá la seña sin crear cuenta.",
+  "browseClubs": "Ver clubes",
+  "clubsSectionTitle": "Clubes disponibles",
+  "seeAllClubs": "Ver todos los clubes",
+  "clubsLoading": "Cargando clubes disponibles",
+  "clubsErrorTitle": "No pudimos cargar los clubes",
+  "clubsErrorDescription": "Probá de nuevo en un momento.",
+  "clubsEmptyTitle": "Todavía no hay clubes disponibles",
+  "clubsEmptyDescription": "Cuando se publique un club vas a poder verlo acá.",
+  "fromPrice": "Turnos desde {{price}}",
+  "and": "y",
+  "sports": {
+    "PADEL": "Pádel",
+    "FOOTBALL_5": "Fútbol 5",
+    "TENNIS": "Tenis"
+  },
+  "regretBannerTitle": "¿Necesitás cancelar una reserva?",
+  "regretBannerBody": "Podés pedir el enlace de tu reserva sin iniciar sesión.",
+  "regretBannerLink": "Botón de arrepentimiento",
   "privacy": {
     "title": "Política de privacidad",
-    "heading": "Política de privacidad"
+    "heading": "Política de privacidad",
+    "draftNotice": "Borrador pendiente de revisión legal antes de operar con pagos reales.",
+    "updated": "Última revisión del borrador: diciembre de 2026.",
+    "sections": {
+      "dataTitle": "1. Qué datos guardamos",
+      "dataBody": "Para confirmar una reserva guardamos tu nombre, email y teléfono. Si creás una cuenta, guardamos tu email, tu clave en forma cifrada, tu idioma preferido y tus reservas o avisos de horarios. Los pagos se procesan mediante Mercado Pago; {{appName}} no guarda números de tarjeta.",
+      "useTitle": "2. Para qué los usamos",
+      "useBody": "Usamos tus datos únicamente para gestionar reservas, enviar confirmaciones, enlaces de cancelación, avisos de horarios disponibles y comunicaciones operativas del club que elegiste.",
+      "sharingTitle": "3. Con quién se comparten",
+      "sharingBody": "Compartimos los datos de cada reserva con el club correspondiente para que pueda administrar su agenda y atenderte al llegar, y con el proveedor de pagos para acreditar señas o devoluciones.",
+      "rightsTitle": "4. Derechos y eliminación de cuenta",
+      "rightsBody": "Podés pedir acceso, rectificación o eliminación de tus datos o de tu cuenta escribiendo por email al responsable del servicio (privacidad@example.com) desde la dirección registrada. Vamos a confirmar el pedido y eliminar o anonimizar los datos que no deban conservarse por obligación legal o contable."
+    }
   },
   "terms": {
     "title": "Términos y condiciones",
-    "heading": "Términos y condiciones"
+    "heading": "Términos y condiciones",
+    "draftNotice": "Borrador pendiente de revisión legal antes de operar con pagos reales.",
+    "updated": "Última revisión del borrador: diciembre de 2026.",
+    "sections": {
+      "serviceTitle": "1. Qué ofrece {{appName}}",
+      "serviceBody": "{{appName}} permite consultar disponibilidad y reservar horarios en clubes deportivos adheridos. Cada club es responsable de sus canchas, precios, horarios y atención presencial.",
+      "paymentTitle": "2. Seña y saldo",
+      "paymentBody": "Al confirmar un horario pagás la seña indicada por el club a través de Mercado Pago. El saldo restante se abona directamente en el club según sus condiciones.",
+      "cancelTitle": "3. Cancelaciones y devoluciones",
+      "cancelBody": "Antes de pagar se muestra el plazo exacto para cancelar con devolución automática de la seña. Pasado ese plazo, la reserva no tiene devolución salvo cancelación por parte del club.",
+      "regretTitle": "4. Botón de arrepentimiento",
+      "regretBody": "Podés acceder a tu reserva y cancelarla desde el enlace enviado por email o solicitarlo nuevamente desde el Botón de arrepentimiento, sin necesidad de registrarte.",
+      "regretLink": "Ir al Botón de arrepentimiento"
+    }
   },
   "regret": {
     "title": "Botón de arrepentimiento",
-    "heading": "Botón de arrepentimiento"
+    "heading": "Botón de arrepentimiento",
+    "subtitle": "Ingresá el código de tu reserva y el email con el que reservaste. Si los datos coinciden, te reenviamos el enlace para verla o cancelarla.",
+    "referenceLabel": "Código de reserva",
+    "referencePlaceholder": "Ej. K7M2QX9P",
+    "referenceHelp": "Lo encontrás en el email de confirmación o en la pantalla posterior al pago.",
+    "emailLabel": "Email de la reserva",
+    "emailPlaceholder": "tu@email.com",
+    "submit": "Pedir enlace de la reserva",
+    "submitting": "Enviando...",
+    "sentTitle": "Solicitud recibida",
+    "sentBody": "Si los datos coinciden con una reserva, vas a recibir el enlace para verla o cancelarla en ese email. Revisá también tu carpeta de correo no deseado.",
+    "sendAnother": "Consultar otra reserva",
+    "backToClubs": "Ver clubes",
+    "validation": {
+      "referenceRequired": "Ingresá el código de reserva.",
+      "referenceMaxLength": "El código de reserva es demasiado largo.",
+      "emailRequired": "Ingresá tu email.",
+      "emailInvalid": "Ingresá un email válido.",
+      "emailMaxLength": "El email es demasiado largo."
+    }
   }
 }
