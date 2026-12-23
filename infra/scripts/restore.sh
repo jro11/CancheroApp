@@ -6,12 +6,13 @@ INFRA_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 
 ENV_FILE=""
 COMPOSE_FILE="$INFRA_DIR/compose.prod.yml"
+STATE_DIR=""
 BACKUP_FILE=""
 CLEAN_FIRST="false"
 
 usage() {
   cat <<'EOF'
-Usage: restore.sh --env-file <path> --backup-file <path> [--compose-file <path>] [--clean]
+Usage: restore.sh --env-file <path> --backup-file <path> [--compose-file <path>] [--state-dir <path>] [--clean]
 
 Decrypts an encrypted backup created by backup.sh and restores it into the PostgreSQL
 container of the target Compose project.
@@ -22,6 +23,7 @@ while [ $# -gt 0 ]; do
   case "$1" in
     --env-file) ENV_FILE="$2"; shift 2 ;;
     --compose-file) COMPOSE_FILE="$2"; shift 2 ;;
+    --state-dir) STATE_DIR="$2"; shift 2 ;;
     --backup-file) BACKUP_FILE="$2"; shift 2 ;;
     --clean) CLEAN_FIRST="true"; shift ;;
     -h|--help) usage; exit 0 ;;
@@ -91,7 +93,12 @@ if [ ! -s "$TMP_DUMP" ]; then
   exit 1
 fi
 
-PG_CID="$(docker compose --project-name "$COMPOSE_PROJECT_NAME" --env-file "$ENV_FILE" -f "$COMPOSE_FILE" ps -q postgres 2>/dev/null || true)"
+COMPOSE_WRAPPER_ARGS=(--env-file "$ENV_FILE" --compose-file "$COMPOSE_FILE" --allow-undeployed)
+if [ -n "$STATE_DIR" ]; then
+  COMPOSE_WRAPPER_ARGS+=(--state-dir "$STATE_DIR")
+fi
+
+PG_CID="$("$SCRIPT_DIR/compose.sh" "${COMPOSE_WRAPPER_ARGS[@]}" -- ps -q postgres)"
 if [ -z "$PG_CID" ]; then
   echo "Error: postgres container is not running for project $COMPOSE_PROJECT_NAME." >&2
   exit 1
@@ -102,10 +109,7 @@ if [ "$CLEAN_FIRST" = "true" ]; then
   PG_RESTORE_FLAGS+=(--clean --if-exists)
 fi
 
-docker compose \
-  --project-name "$COMPOSE_PROJECT_NAME" \
-  --env-file "$ENV_FILE" \
-  -f "$COMPOSE_FILE" \
+"$SCRIPT_DIR/compose.sh" "${COMPOSE_WRAPPER_ARGS[@]}" -- \
   exec -T postgres \
   pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" "${PG_RESTORE_FLAGS[@]}" < "$TMP_DUMP"
 

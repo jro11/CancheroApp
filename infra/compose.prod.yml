@@ -55,8 +55,7 @@ services:
     image: ${CADDY_IMAGE:?CADDY_IMAGE is required}
     restart: unless-stopped
     depends_on:
-      backend:
-        condition: service_healthy
+      - backend
     environment:
       APP_DOMAIN: ${APP_DOMAIN:?APP_DOMAIN is required}
       CADDY_GLOBAL_OPTIONS: ${CADDY_GLOBAL_OPTIONS:-}

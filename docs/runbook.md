@@ -43,11 +43,17 @@ infra/scripts/deploy.sh \
 - `SPRING_PROFILES_ACTIVE` does not contain `prod`.
 - `DEPLOY_ENV=prod` with `APP_PAYMENTS_PROVIDER=fake` or `APP_DEMO_ENABLED=true`.
 
-After starting the containers, `deploy.sh` checks container health plus external smoke endpoints through Caddy (`/actuator/health/readiness`, `/api/v1/clubs`, `/`). If any check fails, it automatically rolls back to the previous recorded images and exits with status `1`.
+After starting the containers, `deploy.sh` checks container health plus external smoke endpoints through Caddy (`/actuator/health/readiness`, `/api/v1/clubs`, `/`). The entire wait is bounded by `--health-timeout` (default `90s`). If any check fails, it automatically rolls back to the previous recorded images and exits with status `1`.
+
+Running image tags (`BACKEND_IMAGE`, `CADDY_IMAGE`) are stored in one place only: `.deploy-state-<COMPOSE_PROJECT_NAME>/current.env` (written by `deploy.sh` and `rollback.sh`). Do not put image tags in `.env`. All operational commands below use `infra/scripts/compose.sh`, which loads `current.env` automatically so backups, restores, secret rotations, restarts, and logs always use the currently deployed release.
 
 ## Rolling back
 
 Automatic rollback runs inside `deploy.sh` whenever a deployment fails health or smoke checks.
+
+Measured local rollback downtime (`infra/tests/test-ac-11-07-deploy-rollback.sh`, `--health-timeout 25`):
+- **Unhealthy / bad-response image (HTTP 503)**: **39 s** total downtime (25 s health timeout + ~14 s to recreate and warm up the previous backend).
+- **Crash-on-start image (immediate exit 1)**: **12 s** total downtime (detected immediately on restart + ~10 s to recreate and warm up the previous backend).
 
 To roll back manually to the previous release:
 
@@ -101,17 +107,17 @@ When `BACKUP_OFFSITE_CMD` is set, `backup.sh` exports `BACKUP_FILE` and executes
 
 1. Stop the `backend` container so no writes race the restore:
    ```bash
-   docker compose --project-name doblepared-prod --env-file /opt/doblepared/prod/.env -f /opt/doblepared/prod/infra/compose.prod.yml stop backend
+   /opt/doblepared/prod/infra/scripts/compose.sh --env-file /opt/doblepared/prod/.env -- stop backend
    ```
 2. Run `restore.sh` (add `--clean` when restoring over a non-empty database; omit `--clean` for an empty database):
    ```bash
-   infra/scripts/restore.sh \
+   /opt/doblepared/prod/infra/scripts/restore.sh \
      --env-file /opt/doblepared/prod/.env \
      --backup-file /var/backups/doblepared/prod/<file>.dump.enc
    ```
 3. Start `backend` again and verify readiness:
    ```bash
-   docker compose --project-name doblepared-prod --env-file /opt/doblepared/prod/.env -f /opt/doblepared/prod/infra/compose.prod.yml start backend
+   /opt/doblepared/prod/infra/scripts/compose.sh --env-file /opt/doblepared/prod/.env -- start backend
    curl -fsS https://<domain>/actuator/health/readiness
    ```
 
@@ -127,18 +133,21 @@ Secrets live only in `/opt/doblepared/<env>/.env` (mode `0600`). They are never 
 
 1. **`APP_MANAGE_TOKEN_SECRET` / `MP_ACCESS_TOKEN` / `MP_WEBHOOK_SECRET` / SMTP password**:
    - Update the value in `.env`.
-   - Recreate the backend container:
+   - Recreate the backend container (using `compose.sh` so the currently deployed image in `current.env` is preserved):
      ```bash
-     docker compose --project-name doblepared-prod --env-file /opt/doblepared/prod/.env -f /opt/doblepared/prod/infra/compose.prod.yml up -d backend
+     /opt/doblepared/prod/infra/scripts/compose.sh --env-file /opt/doblepared/prod/.env -- up -d backend
      ```
    - Note: rotating `APP_MANAGE_TOKEN_SECRET` invalidates previously issued guest booking management links.
 2. **`POSTGRES_PASSWORD`**:
    - First update the role password inside PostgreSQL:
      ```bash
-     docker compose --project-name doblepared-prod --env-file /opt/doblepared/prod/.env -f /opt/doblepared/prod/infra/compose.prod.yml exec postgres \
+     /opt/doblepared/prod/infra/scripts/compose.sh --env-file /opt/doblepared/prod/.env -- exec postgres \
        psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "ALTER USER \"$POSTGRES_USER\" WITH PASSWORD '<new-password>';"
      ```
-   - Update `POSTGRES_PASSWORD` in `.env` and recreate `backend` (`up -d backend`).
+   - Update `POSTGRES_PASSWORD` in `.env` and recreate `backend`:
+     ```bash
+     /opt/doblepared/prod/infra/scripts/compose.sh --env-file /opt/doblepared/prod/.env -- up -d backend
+     ```
 3. **`BACKUP_ENCRYPTION_PASSPHRASE`**:
    - Update in `.env`. Keep the previous passphrase in your password manager until the 14-day retention window passes so older backups remain decryptable.
 
@@ -148,10 +157,10 @@ Logs are written to container stdout/stderr (backend emits structured logs inclu
 
 ```bash
 # Follow all services
-docker compose --project-name doblepared-prod --env-file /opt/doblepared/prod/.env -f /opt/doblepared/prod/infra/compose.prod.yml logs -f --tail=100
+/opt/doblepared/prod/infra/scripts/compose.sh --env-file /opt/doblepared/prod/.env -- logs -f --tail=100
 
 # Backend only, filtered by requestId
-docker compose --project-name doblepared-prod --env-file /opt/doblepared/prod/.env -f /opt/doblepared/prod/infra/compose.prod.yml logs --tail=500 backend | grep "<requestId>"
+/opt/doblepared/prod/infra/scripts/compose.sh --env-file /opt/doblepared/prod/.env -- logs --tail=500 backend | grep "<requestId>"
 
 # Check external readiness
 curl -fsS https://<domain>/actuator/health/readiness

@@ -89,8 +89,8 @@ if [ -z "$BACKEND_IMAGE_ARG" ] || [ -z "$CADDY_IMAGE_ARG" ]; then
   fi
   # shellcheck disable=SC1090
   source "$PREVIOUS_STATE_FILE"
-  BACKEND_IMAGE_ARG="${BACKEND_IMAGE_ARG:-${DEPLOYED_BACKEND_IMAGE:-}}"
-  CADDY_IMAGE_ARG="${CADDY_IMAGE_ARG:-${DEPLOYED_CADDY_IMAGE:-}}"
+  BACKEND_IMAGE_ARG="${BACKEND_IMAGE_ARG:-${BACKEND_IMAGE:-}}"
+  CADDY_IMAGE_ARG="${CADDY_IMAGE_ARG:-${CADDY_IMAGE:-}}"
 fi
 
 if [ -z "$BACKEND_IMAGE_ARG" ] || [ -z "$CADDY_IMAGE_ARG" ]; then
@@ -129,8 +129,8 @@ while [ "$SECONDS" -lt "$deadline" ]; do
       clubs_code="$(smoke_curl -o /dev/null -w '%{http_code}' "${SMOKE_URL}/api/v1/clubs" 2>/dev/null || echo "000")"
       if printf '%s' "$readiness_body" | grep -q '"status":"UP"' && [ "$clubs_code" = "200" ]; then
         cat > "$CURRENT_STATE_FILE" <<EOF
-DEPLOYED_BACKEND_IMAGE=${BACKEND_IMAGE_ARG}
-DEPLOYED_CADDY_IMAGE=${CADDY_IMAGE_ARG}
+BACKEND_IMAGE=${BACKEND_IMAGE_ARG}
+CADDY_IMAGE=${CADDY_IMAGE_ARG}
 EOF
         echo "Rollback completed and verified."
         exit 0

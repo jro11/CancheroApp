@@ -6,11 +6,12 @@ INFRA_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 
 ENV_FILE=""
 COMPOSE_FILE="$INFRA_DIR/compose.prod.yml"
+STATE_DIR=""
 OUTPUT_DIR=""
 
 usage() {
   cat <<'EOF'
-Usage: backup.sh --env-file <path> [--compose-file <path>] [--output-dir <path>]
+Usage: backup.sh --env-file <path> [--compose-file <path>] [--state-dir <path>] [--output-dir <path>]
 
 Creates an encrypted PostgreSQL backup (pg_dump custom format + AES-256-CBC PBKDF2),
 writes atomically (never leaving an empty or partial file on failure), optionally runs
@@ -23,6 +24,7 @@ while [ $# -gt 0 ]; do
   case "$1" in
     --env-file) ENV_FILE="$2"; shift 2 ;;
     --compose-file) COMPOSE_FILE="$2"; shift 2 ;;
+    --state-dir) STATE_DIR="$2"; shift 2 ;;
     --output-dir) OUTPUT_DIR="$2"; shift 2 ;;
     -h|--help) usage; exit 0 ;;
     *) echo "Unknown argument: $1" >&2; usage >&2; exit 2 ;;
@@ -85,18 +87,20 @@ trap cleanup EXIT
 
 umask 077
 
-# Ensure postgres service is running before dumping.
-PG_CID="$(docker compose --project-name "$COMPOSE_PROJECT_NAME" --env-file "$ENV_FILE" -f "$COMPOSE_FILE" ps -q postgres 2>/dev/null || true)"
+COMPOSE_WRAPPER_ARGS=(--env-file "$ENV_FILE" --compose-file "$COMPOSE_FILE" --allow-undeployed)
+if [ -n "$STATE_DIR" ]; then
+  COMPOSE_WRAPPER_ARGS+=(--state-dir "$STATE_DIR")
+fi
+
+# Ensure postgres service is running before dumping; do not hide Compose errors.
+PG_CID="$("$SCRIPT_DIR/compose.sh" "${COMPOSE_WRAPPER_ARGS[@]}" -- ps -q postgres)"
 if [ -z "$PG_CID" ]; then
   echo "Error: postgres container is not running for project $COMPOSE_PROJECT_NAME." >&2
   exit 1
 fi
 
 set +e
-docker compose \
-  --project-name "$COMPOSE_PROJECT_NAME" \
-  --env-file "$ENV_FILE" \
-  -f "$COMPOSE_FILE" \
+"$SCRIPT_DIR/compose.sh" "${COMPOSE_WRAPPER_ARGS[@]}" -- \
   exec -T postgres \
   pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" --format=custom --no-owner --no-acl \
   | openssl enc -aes-256-cbc -pbkdf2 -iter 100000 -salt -pass env:BACKUP_ENCRYPTION_PASSPHRASE -out "$TMP_FILE"
