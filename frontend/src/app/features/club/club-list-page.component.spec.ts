@@ -299,4 +299,38 @@ describe('ClubListPageComponent', () => {
       'No encontramos clubes con ese filtro',
     );
   });
+
+  it('ignores an older filter response that arrives after a newer filter selection', async () => {
+    const fixture = TestBed.createComponent(ClubListPageComponent);
+    fixture.detectChanges();
+
+    httpMock.expectOne('/api/v1/clubs').flush(SEEDED_CLUBS);
+    await settle(fixture);
+
+    const tabs = Array.from(
+      fixture.nativeElement.querySelectorAll('app-sport-tabs button'),
+    ) as HTMLButtonElement[];
+    const footballTab = tabs.find((b) => b.textContent?.includes('Fútbol 5')) as HTMLButtonElement;
+    const tennisTab = tabs.find((b) => b.textContent?.includes('Tenis')) as HTMLButtonElement;
+
+    // Trigger Fútbol 5 first, then quickly switch to Tenis before Fútbol 5 responds
+    footballTab.click();
+    fixture.detectChanges();
+    tennisTab.click();
+    fixture.detectChanges();
+
+    const footballReq = httpMock.expectOne('/api/v1/clubs?sport=FOOTBALL_5');
+    const tennisReq = httpMock.expectOne('/api/v1/clubs?sport=TENNIS');
+
+    // Newer Tenis response arrives first
+    tennisReq.flush([SEEDED_CLUBS[1]]);
+    await settle(fixture);
+
+    // Older Fútbol 5 response arrives late and must be discarded
+    footballReq.flush([SEEDED_CLUBS[0]]);
+    await settle(fixture);
+
+    expect(fixture.nativeElement.textContent).toContain('Club Norte');
+    expect(fixture.nativeElement.textContent).not.toContain('Club Demo');
+  });
 });

@@ -3,7 +3,8 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ChangeDetectionStrategy, Component, inject, Injectable } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter, Router, RouterOutlet } from '@angular/router';
+import { Title } from '@angular/platform-browser';
+import { provideRouter, Router, RouterOutlet, TitleStrategy } from '@angular/router';
 import {
   provideTransloco,
   provideTranslocoScope,
@@ -20,6 +21,7 @@ import { provideApiConfiguration } from '../../api/api-configuration';
 import { ClubDetail } from '../../api/models/club-detail';
 import { DayAvailability } from '../../api/models/day-availability';
 import { LocaleService } from '../../core/i18n/locale.service';
+import { TranslatedTitleStrategy } from '../../core/i18n/translated-title.strategy';
 import { PlayerLayoutService } from '../../shared/layouts/player-layout/player-layout.service';
 import { COURT_SCENE_SCHEDULER, CourtSceneScheduler } from '../../shared/ui';
 import { ClubPageComponent } from './club-page.component';
@@ -227,10 +229,11 @@ describe('ClubPageComponent', () => {
         { provide: CLUB_CLOCK, useFactory: () => () => clockNow },
         { provide: COURT_SCENE_SCHEDULER, useValue: fakeScheduler },
         provideRouter([
-          { path: 'c/:slug', component: ClubPageComponent },
+          { path: 'c/:slug', title: 'club:detail.title', component: ClubPageComponent },
           { path: 'reservar', component: DummyBookingTargetComponent },
-          { path: 'clubes', component: DummyClubsTargetComponent },
+          { path: 'clubes', title: 'club:list.title', component: DummyClubsTargetComponent },
         ]),
+        { provide: TitleStrategy, useClass: TranslatedTitleStrategy },
         provideTransloco({
           config: {
             availableLangs: ['es', 'en'],
@@ -507,7 +510,7 @@ describe('ClubPageComponent', () => {
     const empty = fixture.nativeElement.querySelector('app-empty-state') as HTMLElement;
     expect(empty).not.toBeNull();
     expect(empty.textContent).toContain('El club está cerrado este día');
-    expect(empty.textContent).toContain('Ver martes 12');
+    expect(empty.textContent).toContain('Ver el martes 12');
 
     const nextOpenBtn = empty.querySelector('button') as HTMLButtonElement;
     nextOpenBtn.click();
@@ -698,5 +701,193 @@ describe('ClubPageComponent', () => {
       expect(link.className).toContain('max-w-full');
       expect(link.className).toContain('break-words');
     }
+  });
+
+  it('keeps the club name in the document title across language changes, day changes, sport changes, and slot selection', async () => {
+    await setup();
+    const title = TestBed.inject(Title);
+    const locale = TestBed.inject(LocaleService);
+
+    await router.navigateByUrl('/c/club-demo');
+    fixture.detectChanges();
+    httpMock.expectOne('/api/v1/clubs/club-demo').flush(SAMPLE_CLUB);
+    await settle(fixture);
+    httpMock
+      .expectOne('/api/v1/clubs/club-demo/availability?date=2027-01-10')
+      .flush(sampleAvailability('2027-01-10'));
+    await settle(fixture);
+
+    expect(title.getTitle()).toBe('Club Demo · Doble Pared');
+
+    // Toggle language ES -> EN -> ES
+    await locale.setLang('en', { persist: false, syncProfile: false });
+    await settle(fixture);
+    expect(title.getTitle()).toBe('Club Demo · Doble Pared');
+
+    // Change day in English (triggers router query param navigation)
+    const dayOptions = Array.from(
+      fixture.nativeElement.querySelectorAll('app-date-strip [role="option"]'),
+    ) as HTMLElement[];
+    dayOptions[2].click();
+    await settle(fixture);
+    httpMock
+      .expectOne('/api/v1/clubs/club-demo/availability?date=2027-01-12')
+      .flush(sampleAvailability('2027-01-12'));
+    await settle(fixture);
+    expect(title.getTitle()).toBe('Club Demo · Doble Pared');
+
+    // Change sport in English
+    const footballTab = Array.from(
+      fixture.nativeElement.querySelectorAll('app-sport-tabs button'),
+    ).find((b) => (b as HTMLElement).textContent?.includes('5-a-side')) as HTMLButtonElement;
+    footballTab.click();
+    await settle(fixture);
+    expect(title.getTitle()).toBe('Club Demo · Doble Pared');
+
+    // Select a slot in English
+    const slotBtn = fixture.nativeElement.querySelector(
+      'app-slot-button button',
+    ) as HTMLButtonElement;
+    slotBtn.click();
+    await settle(fixture);
+    expect(title.getTitle()).toBe('Club Demo · Doble Pared');
+
+    // Toggle back to Spanish
+    await locale.setLang('es', { persist: false, syncProfile: false });
+    await settle(fixture);
+    expect(title.getTitle()).toBe('Club Demo · Doble Pared');
+
+    // Leaving the club page restores the destination route title
+    await router.navigateByUrl('/clubes');
+    await settle(fixture);
+    expect(title.getTitle()).toBe('Clubes · Doble Pared');
+  });
+
+  it('shows outside-window message with no slots for a day past lastBookableDate and jumps to the last bookable day', async () => {
+    await setup();
+    await router.navigateByUrl('/c/club-demo?dia=2027-01-18');
+    fixture.detectChanges();
+
+    httpMock.expectOne('/api/v1/clubs/club-demo').flush(SAMPLE_CLUB);
+    await settle(fixture);
+
+    // Server returns available slots even beyond lastBookableDate (2027-01-17)
+    httpMock
+      .expectOne('/api/v1/clubs/club-demo/availability?date=2027-01-18')
+      .flush(sampleAvailability('2027-01-18'));
+    await settle(fixture);
+
+    const empty = fixture.nativeElement.querySelector('app-empty-state') as HTMLElement;
+    expect(empty).not.toBeNull();
+    expect(empty.textContent).toContain('Todavía no abrió la reserva para este día');
+    expect(empty.textContent).toContain('Ir al domingo 17');
+    expect(fixture.nativeElement.querySelectorAll('app-slot-button').length).toBe(0);
+
+    const jumpBtn = empty.querySelector('button') as HTMLButtonElement;
+    jumpBtn.click();
+    await settle(fixture);
+
+    httpMock
+      .expectOne('/api/v1/clubs/club-demo/availability?date=2027-01-17')
+      .flush(sampleAvailability('2027-01-17'));
+    await settle(fixture);
+
+    expect(router.url).toContain('dia=2027-01-17');
+    expect(fixture.nativeElement.querySelectorAll('app-slot-button').length).toBeGreaterThan(0);
+  });
+
+  it('skips consecutive full days in probeNextFreeDay and offers the first day with a free slot for the active sport', async () => {
+    await setup();
+    await router.navigateByUrl('/c/club-demo?dia=2027-01-12');
+    fixture.detectChanges();
+
+    httpMock.expectOne('/api/v1/clubs/club-demo').flush(SAMPLE_CLUB);
+    await settle(fixture);
+
+    const fullPadelDay = (date: string): DayAvailability => ({
+      date,
+      open: true,
+      lastBookableDate: '2027-01-17',
+      courts: [
+        {
+          court: SAMPLE_CLUB.courts[0],
+          slots: [
+            {
+              startsAt: `${date}T22:30:00Z`,
+              endsAt: `${date}T23:59:00Z`,
+              status: 'TAKEN',
+              priceCents: 3_200_000,
+              depositCents: 960_000,
+            },
+          ],
+        },
+        {
+          // Football has a free slot on this day, but active sport is PADEL
+          court: SAMPLE_CLUB.courts[2],
+          slots: [
+            {
+              startsAt: `${date}T22:00:00Z`,
+              endsAt: `${date}T23:00:00Z`,
+              status: 'AVAILABLE',
+              priceCents: 4_500_000,
+              depositCents: 1_350_000,
+            },
+          ],
+        },
+      ],
+    });
+
+    // Day 1 (Tue 12) is full for PADEL
+    httpMock
+      .expectOne('/api/v1/clubs/club-demo/availability?date=2027-01-12')
+      .flush(fullPadelDay('2027-01-12'));
+    await settle(fixture);
+
+    // Day 2 (Wed 13) is ALSO full for PADEL -> probe must continue to Day 3
+    httpMock
+      .expectOne('/api/v1/clubs/club-demo/availability?date=2027-01-13')
+      .flush(fullPadelDay('2027-01-13'));
+    await settle(fixture);
+
+    // Day 3 (Thu 14) has free PADEL slots -> probe stops and offers Thu 14
+    httpMock
+      .expectOne('/api/v1/clubs/club-demo/availability?date=2027-01-14')
+      .flush(sampleAvailability('2027-01-14'));
+    await settle(fixture);
+
+    const empty = fixture.nativeElement.querySelector('app-empty-state') as HTMLElement;
+    expect(empty).not.toBeNull();
+    expect(empty.textContent).toContain('Ver horarios del jueves 14');
+    expect(empty.textContent).not.toContain('miércoles 13');
+  });
+
+  it('pre-selects a valid free slot from the URL (cancha and hora) and opens its BookingBar', async () => {
+    await setup();
+    await router.navigateByUrl(
+      `/c/club-demo?dia=2027-01-10&deporte=padel&cancha=${COURT_PADEL_1}&hora=19:30`,
+    );
+    fixture.detectChanges();
+
+    httpMock.expectOne('/api/v1/clubs/club-demo').flush(SAMPLE_CLUB);
+    await settle(fixture);
+    httpMock
+      .expectOne('/api/v1/clubs/club-demo/availability?date=2027-01-10')
+      .flush(sampleAvailability('2027-01-10'));
+    await settle(fixture);
+
+    const pressedButtons = Array.from(
+      fixture.nativeElement.querySelectorAll('app-slot-button button[aria-pressed="true"]'),
+    ) as HTMLButtonElement[];
+    expect(pressedButtons.length).toBe(1);
+    expect(pressedButtons[0].textContent).toContain('19:30');
+    expect(pressedButtons[0].textContent).toContain('Cancha 1');
+
+    const bar = fixture.nativeElement.querySelector('app-booking-bar') as HTMLElement;
+    expect(bar).not.toBeNull();
+    expect(bar.textContent).toContain('Cancha 1');
+    expect(bar.textContent).toContain('19:30');
+    expect(bar.textContent).toContain('9.600');
+    expect(bar.textContent).toContain('22.400');
+    expect(bar.textContent).toContain('Reservar');
   });
 });

@@ -30,7 +30,6 @@
     "hoursHeading": "Available time slots",
     "openMapAria": "Open map for {{address}} in a new tab",
     "callClubAria": "Call the club at {{phone}}",
-    "slotAria": "{{court}}, {{time}}, {{price}}",
     "errorClubTitle": "We couldn't load this club",
     "errorClubDescription": "There was a problem loading the club. Try again.",
     "errorSlotsTitle": "We couldn't load the time slots",

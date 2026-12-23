@@ -12,8 +12,9 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Title } from '@angular/platform-browser';
-import { ActivatedRoute, ParamMap, Router, RouterLink } from '@angular/router';
-import { TranslocoPipe, translateSignal } from '@jsverse/transloco';
+import { ActivatedRoute, NavigationEnd, ParamMap, Router, RouterLink } from '@angular/router';
+import { TranslocoPipe, TranslocoService, translateSignal } from '@jsverse/transloco';
+import { filter } from 'rxjs';
 import { Api } from '../../api/api';
 import { getAvailability } from '../../api/fn/availability/get-availability';
 import { getClub } from '../../api/fn/clubs/get-club';
@@ -408,6 +409,7 @@ export class ClubPageComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly title = inject(Title);
+  private readonly transloco = inject(TranslocoService);
   private readonly layout = inject(PlayerLayoutService);
   private readonly locale = inject(LocaleService);
   private readonly session = inject(SessionService);
@@ -552,6 +554,7 @@ export class ClubPageComponent {
   private availabilityRequestId = 0;
   private nextFreeDayProbeId = 0;
   private pendingUrlSlot: PendingSlotSelection | null = null;
+  private destroyed = false;
 
   constructor() {
     effect(() => {
@@ -565,17 +568,29 @@ export class ClubPageComponent {
     });
 
     effect(() => {
-      // Track language so document title stays in sync when user toggles ES/EN.
+      // Track language, state, and club so document title stays in sync.
       this.locale.lang();
-      const state = this.clubState();
-      const current = this.club();
-      if (state === 'success' && current) {
-        this.title.setTitle(`${current.name} · ${APP_NAME}`);
-      } else if (state === 'not-found') {
-        const label = this.notFoundTitle();
-        this.title.setTitle(label ? `${label} · ${APP_NAME}` : APP_NAME);
-      }
+      this.clubState();
+      this.club();
+      this.notFoundTitle();
+      this.scheduleDocumentTitle();
     });
+
+    this.router.events
+      .pipe(
+        filter((event): event is NavigationEnd => event instanceof NavigationEnd),
+        takeUntilDestroyed(),
+      )
+      .subscribe(() => {
+        this.scheduleDocumentTitle();
+      });
+
+    this.transloco
+      .selectTranslate('detail.title', {}, 'club')
+      .pipe(takeUntilDestroyed())
+      .subscribe(() => {
+        this.scheduleDocumentTitle();
+      });
 
     this.route.paramMap.pipe(takeUntilDestroyed()).subscribe((params) => {
       const slug = params.get('slug')?.trim() ?? '';
@@ -585,11 +600,31 @@ export class ClubPageComponent {
     });
 
     this.destroyRef.onDestroy(() => {
+      this.destroyed = true;
       this.clubRequestId++;
       this.availabilityRequestId++;
       this.nextFreeDayProbeId++;
       this.layout.reset();
     });
+  }
+
+  private applyDocumentTitle(): void {
+    if (this.destroyed) {
+      return;
+    }
+    const state = this.clubState();
+    const current = this.club();
+    if (state === 'success' && current) {
+      this.title.setTitle(`${current.name} · ${APP_NAME}`);
+    } else if (state === 'not-found') {
+      const label = this.notFoundTitle();
+      this.title.setTitle(label ? `${label} · ${APP_NAME}` : APP_NAME);
+    }
+  }
+
+  private scheduleDocumentTitle(): void {
+    this.applyDocumentTitle();
+    queueMicrotask(() => this.applyDocumentTitle());
   }
 
   protected retryClub(): void {
