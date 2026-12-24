@@ -71,7 +71,7 @@ Do not read every document. Your task lists what you need.
 
 Tests are not enough: use the application. Whatever your tool or model, open `.claude/skills/verify/SKILL.md` and follow it before you report a task as done. It starts the database, the backend and the frontend of your worktree, walks through the journey in a real browser at 390 and 1280 px in Spanish and English, and stops everything.
 
-- A task with a screen adds or updates the journey of its feature in `.claude/skills/verify/journeys/`. Every task may do that, although it is not under **Owns**. The rest of the skill belongs to the orchestrator.
+- A task with a screen adds or updates the journey of its feature in `.claude/skills/verify/journeys/`, and its row in `SKILL.md`. Every task may do that, although it is not under **Owns**. The rest of the skill belongs to the orchestrator.
 - A task without a screen runs the journeys that use what it changed.
 - Put the evidence in the pull request, as the skill explains. Without it, the task is not done.
 
