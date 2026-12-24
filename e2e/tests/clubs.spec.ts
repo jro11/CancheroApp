@@ -72,9 +72,7 @@ test.describe('Public clubs directory', () => {
 
     await clubDemo.getByRole('link').click();
     await expect(page).toHaveURL(/\/c\/club-demo$/);
-    await expect(
-      page.getByRole('heading', { level: 1, name: 'Disponibilidad del club' }),
-    ).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Club Demo' })).toBeVisible();
 
     expect(consoleErrors).toEqual([]);
     expect(pageErrors).toEqual([]);

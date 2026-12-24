@@ -4,6 +4,8 @@ import {
   ApplicationInitStatus,
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
+  effect,
   inject,
   Injectable,
   provideAppInitializer,
@@ -11,7 +13,13 @@ import {
   viewChild,
 } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
+import {
+  ActivatedRoute,
+  convertToParamMap,
+  provideRouter,
+  Router,
+  RouterOutlet,
+} from '@angular/router';
 import { provideTransloco, Translation, TranslocoLoader } from '@jsverse/transloco';
 import { BehaviorSubject, Observable, of } from 'rxjs';
 import commonEs from '../../../../public/i18n/common/es.json';
@@ -35,6 +43,57 @@ import { PlayerLayoutService } from './player-layout/player-layout.service';
 class SplitLayoutHostComponent {
   readonly heroTpl = viewChild.required<TemplateRef<unknown>>('heroTpl');
 }
+
+const routedLifecycle = {
+  created: 0,
+  destroyed: 0,
+  instances: [] as RoutedSplitClubComponent[],
+};
+
+@Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <ng-template #heroTpl>
+      <section data-testid="routed-split-hero"><h1>Routed Club</h1></section>
+    </ng-template>
+    <p data-testid="routed-club-body">Schedule body</p>
+  `,
+})
+class RoutedSplitClubComponent {
+  private readonly layout = inject(PlayerLayoutService);
+  private readonly destroyRef = inject(DestroyRef);
+  readonly heroTpl = viewChild<TemplateRef<unknown>>('heroTpl');
+
+  constructor() {
+    routedLifecycle.created++;
+    routedLifecycle.instances.push(this);
+
+    effect(() => {
+      const tpl = this.heroTpl();
+      if (tpl) {
+        this.layout.setSplitHero(tpl);
+      }
+    });
+
+    this.destroyRef.onDestroy(() => {
+      routedLifecycle.destroyed++;
+      this.layout.reset();
+    });
+  }
+}
+
+@Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `<p data-testid="other-page-body">Other page</p>`,
+})
+class RoutedOtherPageComponent {}
+
+@Component({
+  imports: [RouterOutlet],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `<router-outlet />`,
+})
+class AppShellTestComponent {}
 
 @Injectable()
 class CommonEsLoader implements TranslocoLoader {
@@ -286,5 +345,95 @@ describe('PlayerLayoutComponent and AdminLayoutComponent', () => {
     layout.reset();
     await fixture.whenStable();
     expect(el.querySelector('[data-testid="split-hero-content"]')).toBeNull();
+  });
+
+  it('keeps a single routed component instance alive when splitHero is set, cleared, and restored across routes', async () => {
+    routedLifecycle.created = 0;
+    routedLifecycle.destroyed = 0;
+    routedLifecycle.instances = [];
+
+    await TestBed.configureTestingModule({
+      imports: [AppShellTestComponent],
+      providers: [
+        provideHttpClient(),
+        provideRouter([
+          {
+            path: '',
+            component: PlayerLayoutComponent,
+            children: [
+              { path: 'c/:slug', component: RoutedSplitClubComponent },
+              { path: 'other', component: RoutedOtherPageComponent },
+            ],
+          },
+        ]),
+        provideTransloco({
+          config: {
+            availableLangs: ['es', 'en'],
+            defaultLang: 'es',
+            reRenderOnLangChange: true,
+          },
+          loader: CommonEsLoader,
+        }),
+      ],
+    }).compileComponents();
+
+    const router = TestBed.inject(Router);
+    const layout = TestBed.inject(PlayerLayoutService);
+    const fixture = TestBed.createComponent(AppShellTestComponent);
+
+    await router.navigateByUrl('/c/club-demo');
+    await fixture.whenStable();
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const el = fixture.nativeElement as HTMLElement;
+    expect(routedLifecycle.created).toBe(1);
+    expect(routedLifecycle.destroyed).toBe(0);
+    const firstInstance = routedLifecycle.instances[0];
+    expect(el.querySelector('[data-testid="routed-split-hero"]')).not.toBeNull();
+    expect(el.querySelector('[data-testid="routed-club-body"]')).not.toBeNull();
+
+    // DOM order stays header -> main -> footer in split mode
+    const header = el.querySelector('header') as HTMLElement;
+    const main = el.querySelector('main#main-content') as HTMLElement;
+    const footer = el.querySelector('footer') as HTMLElement;
+    expect(Boolean(header.compareDocumentPosition(main) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(
+      true,
+    );
+    expect(Boolean(main.compareDocumentPosition(footer) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(
+      true,
+    );
+
+    // Skip link focuses <main> in split mode
+    const skipLink = el.querySelector('a.skip-link') as HTMLAnchorElement;
+    skipLink.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+    expect(document.activeElement).toBe(main);
+
+    // Clearing and re-setting splitHero keeps the exact same routed instance alive
+    layout.setSplitHero(null);
+    await fixture.whenStable();
+    expect(routedLifecycle.created).toBe(1);
+    expect(routedLifecycle.destroyed).toBe(0);
+    expect(el.querySelector('[data-testid="routed-split-hero"]')).toBeNull();
+    expect(el.querySelector('[data-testid="routed-club-body"]')).not.toBeNull();
+
+    layout.setSplitHero(firstInstance.heroTpl() ?? null);
+    await fixture.whenStable();
+    expect(routedLifecycle.created).toBe(1);
+    expect(routedLifecycle.destroyed).toBe(0);
+    expect(el.querySelector('[data-testid="routed-split-hero"]')).not.toBeNull();
+
+    // Navigating away restores normal header; returning creates a clean second instance
+    await router.navigateByUrl('/other');
+    await fixture.whenStable();
+    expect(routedLifecycle.destroyed).toBe(1);
+    expect(layout.splitHero()).toBeNull();
+    expect(el.querySelector('[data-testid="other-page-body"]')).not.toBeNull();
+
+    await router.navigateByUrl('/c/club-demo');
+    await fixture.whenStable();
+    expect(routedLifecycle.created).toBe(2);
+    expect(routedLifecycle.destroyed).toBe(1);
+    expect(el.querySelector('[data-testid="routed-split-hero"]')).not.toBeNull();
   });
 });

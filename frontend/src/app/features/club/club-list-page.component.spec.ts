@@ -231,4 +231,106 @@ describe('ClubListPageComponent', () => {
     expect(fixture.nativeElement.querySelector('app-error-state')).toBeNull();
     expect(fixture.nativeElement.textContent).toContain('Club Demo');
   });
+
+  it('hides the city filter when all clubs are in one city and shows it when clubs span multiple cities', async () => {
+    const rosarioClub: ClubSummary = {
+      id: '7b0e6c1e-6f0a-4c56-9a51-0d8f5a1c0004',
+      slug: 'club-rosario',
+      name: 'Club Rosario',
+      city: 'Rosario',
+      sports: ['PADEL'],
+      fromPriceCents: 2_500_000,
+    };
+
+    // Single-city list: city filter stays hidden
+    const singleFixture = TestBed.createComponent(ClubListPageComponent);
+    singleFixture.detectChanges();
+    httpMock.expectOne('/api/v1/clubs').flush(SEEDED_CLUBS);
+    await settle(singleFixture);
+    expect(singleFixture.nativeElement.querySelector('app-select')).toBeNull();
+
+    // Multi-city list: city filter appears and queries with ?city=
+    const multiFixture = TestBed.createComponent(ClubListPageComponent);
+    multiFixture.detectChanges();
+    httpMock.expectOne('/api/v1/clubs').flush([...SEEDED_CLUBS, rosarioClub]);
+    await settle(multiFixture);
+
+    const selectTrigger = multiFixture.nativeElement.querySelector(
+      'app-select button[role="combobox"]',
+    ) as HTMLButtonElement;
+    expect(selectTrigger).not.toBeNull();
+    expect(selectTrigger.textContent).toContain('Todas las ciudades');
+
+    selectTrigger.click();
+    multiFixture.detectChanges();
+    await settle(multiFixture);
+
+    const rosarioOption = Array.from(
+      document.querySelectorAll('[role="option"]'),
+    ).find((opt) => opt.textContent?.includes('Rosario')) as HTMLElement;
+    expect(rosarioOption).toBeDefined();
+    rosarioOption.click();
+    multiFixture.detectChanges();
+
+    const cityReq = httpMock.expectOne('/api/v1/clubs?city=Rosario');
+    expect(cityReq.request.method).toBe('GET');
+    cityReq.flush([rosarioClub]);
+    await settle(multiFixture);
+
+    expect(multiFixture.nativeElement.textContent).toContain('Club Rosario');
+    expect(multiFixture.nativeElement.textContent).not.toContain('Club Demo');
+
+    // Combine city + sport filter
+    const footballTab = (
+      Array.from(
+        multiFixture.nativeElement.querySelectorAll('app-sport-tabs button'),
+      ) as HTMLButtonElement[]
+    ).find((b) => b.textContent?.includes('Fútbol 5')) as HTMLButtonElement;
+    footballTab.click();
+    multiFixture.detectChanges();
+
+    const combinedReq = httpMock.expectOne('/api/v1/clubs?city=Rosario&sport=FOOTBALL_5');
+    expect(combinedReq.request.method).toBe('GET');
+    combinedReq.flush([]);
+    await settle(multiFixture);
+
+    expect(multiFixture.nativeElement.querySelector('app-empty-state')).not.toBeNull();
+    expect(multiFixture.nativeElement.textContent).toContain(
+      'No encontramos clubes con ese filtro',
+    );
+  });
+
+  it('ignores an older filter response that arrives after a newer filter selection', async () => {
+    const fixture = TestBed.createComponent(ClubListPageComponent);
+    fixture.detectChanges();
+
+    httpMock.expectOne('/api/v1/clubs').flush(SEEDED_CLUBS);
+    await settle(fixture);
+
+    const tabs = Array.from(
+      fixture.nativeElement.querySelectorAll('app-sport-tabs button'),
+    ) as HTMLButtonElement[];
+    const footballTab = tabs.find((b) => b.textContent?.includes('Fútbol 5')) as HTMLButtonElement;
+    const tennisTab = tabs.find((b) => b.textContent?.includes('Tenis')) as HTMLButtonElement;
+
+    // Trigger Fútbol 5 first, then quickly switch to Tenis before Fútbol 5 responds
+    footballTab.click();
+    fixture.detectChanges();
+    tennisTab.click();
+    fixture.detectChanges();
+
+    const footballReq = httpMock.expectOne('/api/v1/clubs?sport=FOOTBALL_5');
+    const tennisReq = httpMock.expectOne('/api/v1/clubs?sport=TENNIS');
+
+    // Newer Tenis response arrives first
+    tennisReq.flush([SEEDED_CLUBS[1]]);
+    await settle(fixture);
+
+    // Older Fútbol 5 response arrives late and must be discarded
+    footballReq.flush([SEEDED_CLUBS[0]]);
+    await settle(fixture);
+
+    expect(fixture.nativeElement.textContent).toContain('Club Norte');
+    expect(fixture.nativeElement.textContent).not.toContain('Club Demo');
+  });
 });

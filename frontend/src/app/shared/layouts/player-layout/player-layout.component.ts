@@ -45,9 +45,9 @@ import { PlayerLayoutService } from './player-layout.service';
 
       @if (layout.splitHero(); as heroTemplate) {
         <div
-          class="relative grid grid-rows-[auto_1fr] min-[700px]:sticky min-[700px]:top-0 min-[700px]:min-h-dvh min-[700px]:self-start"
+          class="relative grid min-w-0 grid-rows-[auto_1fr] min-[700px]:sticky min-[700px]:top-0 min-[700px]:min-h-dvh min-[700px]:self-start"
         >
-          <header class="z-20 col-start-1 row-start-1 self-start px-5 pt-4 text-ink">
+          <header class="z-20 col-start-1 row-start-1 min-w-0 self-start px-5 pt-4 text-ink">
             <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
               <div class="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1">
                 <a
@@ -101,7 +101,7 @@ import { PlayerLayoutService } from './player-layout.service';
                 </nav>
               </div>
 
-              <div class="flex shrink-0 items-center gap-2">
+              <div class="flex max-w-full shrink-0 flex-wrap items-center gap-2">
                 <app-language-toggle surface="hero" />
 
                 <button
@@ -124,22 +124,9 @@ import { PlayerLayoutService } from './player-layout.service';
             </div>
           </header>
 
-          <div class="col-start-1 row-span-2 row-start-1">
+          <div class="col-start-1 row-span-2 row-start-1 min-w-0">
             <ng-container [ngTemplateOutlet]="heroTemplate" />
           </div>
-        </div>
-
-        <div class="flex min-w-0 flex-col bg-surface min-[700px]:min-h-dvh">
-          <main
-            #mainContent
-            id="main-content"
-            tabindex="-1"
-            class="flex flex-1 flex-col focus:outline-none"
-          >
-            <router-outlet />
-          </main>
-
-          <ng-container [ngTemplateOutlet]="footerTpl" />
         </div>
       } @else {
         <header
@@ -231,13 +218,26 @@ import { PlayerLayoutService } from './player-layout.service';
             </div>
           </div>
         </header>
+      }
 
-        <main #mainContent id="main-content" tabindex="-1" class="flex-1 focus:outline-none">
+      <div
+        [class]="
+          isSplit() ? 'flex min-w-0 flex-col bg-surface min-[700px]:min-h-dvh' : 'contents'
+        "
+      >
+        <main
+          #mainContent
+          id="main-content"
+          tabindex="-1"
+          class="flex-1 focus:outline-none"
+          [class.flex]="isSplit()"
+          [class.flex-col]="isSplit()"
+        >
           <router-outlet />
         </main>
 
         <ng-container [ngTemplateOutlet]="footerTpl" />
-      }
+      </div>
 
       <ng-template #footerTpl>
         <footer class="border-t-[3px] border-ink bg-surface">
