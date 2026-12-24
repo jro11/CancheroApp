@@ -1,22 +1,94 @@
 {
+  "common": {
+    "emailLabel": "Email",
+    "emailPlaceholder": "you@email.com",
+    "passwordLabel": "Password",
+    "newPasswordLabel": "New password",
+    "confirmPasswordLabel": "Confirm new password",
+    "fullNameLabel": "Full name",
+    "fullNamePlaceholder": "e.g. Lucia Perez",
+    "phoneLabel": "Phone (optional)",
+    "phonePlaceholder": "e.g. +54 351 555-1234",
+    "passwordHelp": "Use at least 10 characters.",
+    "backToLogin": "Back to sign in",
+    "backToClubs": "Browse clubs",
+    "goToAccount": "Go to my account",
+    "validation": {
+      "emailRequired": "Enter your email.",
+      "emailInvalid": "Enter a valid email address.",
+      "emailMaxLength": "Email is too long.",
+      "passwordRequired": "Enter your password.",
+      "passwordMinLength": "Password must be at least 10 characters.",
+      "passwordMaxBytes": "That password is too long. Try a shorter one.",
+      "confirmPasswordRequired": "Confirm your new password.",
+      "passwordsMismatch": "Passwords do not match.",
+      "fullNameRequired": "Enter your full name.",
+      "fullNameMinLength": "Enter at least 2 characters.",
+      "fullNameMaxLength": "Name is too long.",
+      "phoneMaxLength": "Phone number is too long."
+    }
+  },
   "login": {
     "title": "Sign in",
-    "heading": "Sign in to your account"
+    "heading": "Sign in to your account",
+    "subtitle": "Access your bookings, favorites, and slot alerts.",
+    "submit": "Sign in",
+    "submitting": "Signing in...",
+    "forgotLink": "Forgot your password?",
+    "noAccount": "Don't have an account yet?",
+    "registerLink": "Create account"
   },
   "register": {
     "title": "Create account",
-    "heading": "Create your account"
+    "heading": "Create your account",
+    "subtitle": "Save your details to book faster and enable slot alerts.",
+    "submit": "Create account",
+    "submitting": "Creating account...",
+    "verificationSentToast": "Account created. We sent an email to verify your address.",
+    "hasAccount": "Already have an account?",
+    "loginLink": "Sign in",
+    "emailExistsHint": "You can sign in or reset your password.",
+    "recoverLink": "Reset password"
   },
   "forgotPassword": {
     "title": "Forgot password",
-    "heading": "Reset your password"
+    "heading": "Reset your password",
+    "subtitle": "Enter your account email to request a reset link.",
+    "submit": "Request link",
+    "submitting": "Sending...",
+    "sentTitle": "Check your inbox",
+    "sentBody": "If an account exists for that email, you will receive a link to choose a new password. Check your spam folder too.",
+    "sendAnother": "Try another email"
   },
   "resetPassword": {
     "title": "Set new password",
-    "heading": "Choose a new password"
+    "heading": "Choose a new password",
+    "subtitle": "Changing your password signs you out of all other sessions.",
+    "submit": "Save new password",
+    "submitting": "Saving...",
+    "missingTokenTitle": "Incomplete link",
+    "missingTokenBody": "This link does not contain a valid code. Request a new one to change your password.",
+    "invalidTokenTitle": "Expired or used link",
+    "invalidTokenBody": "This link has expired or has already been used. Request a new one to choose another password.",
+    "requestNewLink": "Request a new link",
+    "successTitle": "Password updated",
+    "successBody": "You can now sign in with your new password.",
+    "goToLogin": "Sign in now"
   },
   "verifyEmail": {
     "title": "Verify email",
-    "heading": "Email verification"
+    "heading": "Email verification",
+    "verifying": "Verifying your email address...",
+    "missingTokenTitle": "Incomplete link",
+    "missingTokenBody": "No verification code was found in this link. Open it from the email we sent you.",
+    "successTitle": "Email verified",
+    "successBody": "Your email address is now confirmed.",
+    "invalidTokenTitle": "Expired or used link",
+    "invalidTokenBody": "This verification link has expired or has already been used.",
+    "resendButton": "Resend verification email",
+    "resending": "Resending...",
+    "resentNotice": "We sent you a new verification link. Check your inbox.",
+    "retry": "Retry",
+    "signInHint": "Sign in to request a new link if you need one."
   }
 }

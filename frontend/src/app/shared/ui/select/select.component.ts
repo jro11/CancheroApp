@@ -157,7 +157,9 @@ export class SelectComponent<T = string> {
     () => this.id() || this.field?.controlId() || `doblepared-select-${this.uid}`,
   );
   protected readonly describedBy = computed(() => this.field?.describedBy() ?? null);
-  protected readonly isInvalid = computed(() => this.invalid() ?? this.field?.hasError() ?? false);
+  protected readonly isInvalid = computed(() =>
+    this.field ? this.field.hasError() : (this.invalid() ?? false),
+  );
 
   protected readonly selectedOption = computed(
     () => this.options().find((opt) => opt.value === this.value()) ?? null,

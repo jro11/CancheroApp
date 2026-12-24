@@ -1,16 +1,81 @@
 {
   "title": "Home",
   "heading": "Book your court in a minute",
+  "subtitle": "Pick a padel, 5-a-side football, or tennis club, choose your time slot, and pay the deposit without creating an account.",
+  "browseClubs": "Browse clubs",
+  "clubsSectionTitle": "Available clubs",
+  "seeAllClubs": "View all clubs",
+  "clubsLoading": "Loading available clubs",
+  "clubsErrorTitle": "We couldn't load the clubs",
+  "clubsErrorDescription": "Please try again in a moment.",
+  "clubsEmptyTitle": "No clubs available yet",
+  "clubsEmptyDescription": "Once a club is published, you will see it here.",
+  "fromPrice": "Slots from {{price}}",
+  "and": "and",
+  "sports": {
+    "PADEL": "Padel",
+    "FOOTBALL_5": "5-a-side football",
+    "TENNIS": "Tennis"
+  },
+  "regretBannerTitle": "Need to cancel a booking?",
+  "regretBannerBody": "Request your booking management link without signing in.",
+  "regretBannerLink": "Botón de arrepentimiento",
   "privacy": {
     "title": "Privacy policy",
-    "heading": "Privacy policy"
+    "heading": "Privacy policy",
+    "draftNotice": "Draft text pending legal review before operating with real payments.",
+    "updated": "Last draft revision: December 2026.",
+    "sections": {
+      "dataTitle": "1. Data we collect",
+      "dataBody": "To confirm a booking we store your name, email, and phone number. If you create an account, we store your email, encrypted password, preferred language, and your bookings or slot alerts. Payments are processed by Mercado Pago; {{appName}} does not store card numbers.",
+      "useTitle": "2. How we use it",
+      "useBody": "We use your data only to manage bookings, send confirmations, cancellation links, slot alerts, and operational notices from the club you chose.",
+      "sharingTitle": "3. Who we share it with",
+      "sharingBody": "We share each booking's details with the corresponding club so they can manage their schedule and welcome you, and with the payment provider to process deposits and refunds.",
+      "retentionTitle": "4. How long we keep it",
+      "retentionBody": "Bookings older than 24 months have their personal data (name, email, and phone number) removed and are kept only in anonymized form for statistics.",
+      "rightsTitle": "5. Your rights and account deletion (Ley 25.326)",
+      "rightsBody": "Under Argentina's Personal Data Protection Law (Ley 25.326), you can request access, correction, or deletion of your data or account by emailing the service operator (privacidad@example.com) from your registered address. We will confirm your request and delete or anonymize data that does not need to be retained by law."
+    }
   },
   "terms": {
     "title": "Terms of use",
-    "heading": "Terms of use"
+    "heading": "Terms of use",
+    "draftNotice": "Draft text pending legal review before operating with real payments.",
+    "updated": "Last draft revision: December 2026.",
+    "sections": {
+      "serviceTitle": "1. What {{appName}} provides",
+      "serviceBody": "{{appName}} lets players check availability and book time slots at participating sports clubs. Each club is responsible for its courts, prices, schedule, and on-site service.",
+      "paymentTitle": "2. Deposit and balance",
+      "paymentBody": "When confirming a slot you pay the deposit set by the club through Mercado Pago. The remaining balance is paid directly at the club under its terms.",
+      "cancelTitle": "3. Cancellations and refunds",
+      "cancelBody": "Before paying, the exact deadline for cancelling with an automatic deposit refund is shown. After that deadline, deposits are non-refundable unless the club cancels.",
+      "regretTitle": "4. Botón de arrepentimiento",
+      "regretBody": "You can view and cancel your booking using the link sent by email, or request it again through the Botón de arrepentimiento form without registering.",
+      "regretLink": "Go to Botón de arrepentimiento"
+    }
   },
   "regret": {
     "title": "Botón de arrepentimiento",
-    "heading": "Botón de arrepentimiento"
+    "heading": "Botón de arrepentimiento",
+    "subtitle": "Enter your booking reference and the email used to book. If they match, we will send the link to view or cancel it.",
+    "referenceLabel": "Booking reference",
+    "referencePlaceholder": "e.g. K7M2QX9P",
+    "referenceHelp": "You can find it in your confirmation email or on the post-payment screen.",
+    "emailLabel": "Booking email",
+    "emailPlaceholder": "you@email.com",
+    "submit": "Request booking link",
+    "submitting": "Sending...",
+    "sentTitle": "Request received",
+    "sentBody": "If the details match a booking, you will receive the link to view or cancel it at that email address. Check your spam folder too.",
+    "sendAnother": "Check another booking",
+    "backToClubs": "Browse clubs",
+    "validation": {
+      "referenceRequired": "Enter your booking reference.",
+      "referenceMaxLength": "Booking reference is too long.",
+      "emailRequired": "Enter your email.",
+      "emailInvalid": "Enter a valid email address.",
+      "emailMaxLength": "Email is too long."
+    }
   }
 }
