@@ -12,6 +12,7 @@ A multi-club court booking product for Argentina (padel, 5-a-side football, tenn
 2. The spec it names: `docs/specs/`.
 3. `docs/contracts/openapi.yaml` and `docs/contracts/schema.sql` for the parts you touch.
 4. `docs/02-architecture.md`, plus `docs/04-design-system.md` if you touch the UI.
+5. `docs/05-security.md` if you touch accounts, permissions, money, personal data or a public endpoint.
 
 Do not read every document. Your task lists what you need.
 
@@ -20,7 +21,7 @@ Do not read every document. Your task lists what you need.
 ## Boundaries
 
 - Edit only the paths listed under **Owns** in your task. Need something else changed? Ask the orchestrator.
-- These files belong to the orchestrator: `docs/**`, `AGENTS.md`, `pom.xml`, `package.json`, lock files, `app.routes.ts`, `SecurityConfig.java`, `application*.yml`, `.github/**`. A task may grant an exception by listing the path.
+- These files belong to the orchestrator: `docs/**`, `AGENTS.md`, `pom.xml`, `package.json`, lock files, `app.routes.ts`, `SecurityConfig.java`, `application*.yml`, `.github/**`, `.claude/skills/**`. A task may grant an exception by listing the path.
 - Never edit a Flyway migration that is already on `develop` or `main`. New ones are named `V<yyyyMMddHHmm>__description.sql`.
 - Never edit generated code: `backend/target/generated-sources`, `frontend/src/app/api`.
 - Never commit secrets. New configuration goes to `.env.example` with a dummy value.
@@ -66,6 +67,14 @@ Do not read every document. Your task lists what you need.
 - No `Thread.sleep` or fixed waits. Control time with the `Clock`, or wait for a condition.
 - While working, run the tests for what you changed. Run the full suite once at the end. Do not re-run passing tests, unless your task asks for repeated runs (concurrency, payments, end-to-end).
 
+## Verify before you say it is done
+
+Tests are not enough: use the application. Whatever your tool or model, open `.claude/skills/verify/SKILL.md` and follow it before you report a task as done. It starts the database, the backend and the frontend of your worktree, walks through the journey in a real browser at 390 and 1280 px in Spanish and English, and stops everything.
+
+- A task with a screen adds or updates the journey of its feature in `.claude/skills/verify/journeys/`. Every task may do that, although it is not under **Owns**. The rest of the skill belongs to the orchestrator.
+- A task without a screen runs the journeys that use what it changed.
+- Put the evidence in the pull request, as the skill explains. Without it, the task is not done.
+
 ## Commands
 
 | What | Command |
@@ -77,6 +86,7 @@ Do not read every document. Your task lists what you need.
 | Run the frontend | `cd frontend && npm start` |
 | Frontend against the mock API | `cd frontend && npm run start:mock` |
 | End-to-end tests | `cd e2e && npx playwright test` |
+| Start, walk through and stop the whole app | `.claude/skills/verify/SKILL.md` |
 
 Several agents work at once in separate worktrees. Backend tests bring their own containers on random ports. To run the app itself, set the ports in your worktree's `.env` (see `.env.example`) so you do not take someone else's.
 
@@ -102,6 +112,7 @@ We use Gitflow:
 
 - [ ] Every acceptance criterion in the task works, and I ran it, not only compiled it.
 - [ ] `./mvnw verify` and/or `npm run check` pass.
+- [ ] I followed `.claude/skills/verify/SKILL.md`, and its evidence is in the pull request.
 - [ ] No TODO, no commented-out code, no console noise.
 - [ ] Both languages are complete.
 - [ ] Only files under **Owns** changed.
