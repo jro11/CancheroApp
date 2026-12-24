@@ -25,11 +25,19 @@ On each pull request, in parallel, under 10 minutes:
 ## Security
 
 - Headers: a CSP without `unsafe-inline` for scripts, HSTS, `nosniff`, `frame-ancestors 'none'`, `Referrer-Policy: strict-origin-when-cross-origin`.
-- Limits per IP: 10 booking attempts per 10 minutes, plus those of specs 01 and 10. Bucket4j in memory is enough with one instance. The real IP comes only from our own proxy.
+- Limits per IP: 10 booking attempts per 10 minutes, plus those of specs 01 and 10. Bucket4j in memory is enough with one instance. The real IP comes only from our own proxy, never from a header the visitor can write.
 - At most 2 live holds per email and 10 per IP (mobile networks share addresses), so nobody can block the whole day without paying.
 - Logs without passwords, tokens, cookies, full emails or phones.
 - Input limits come from the contract, plus 64 KB per request.
 - Actuator shows only health to the outside.
+
+### Limits on bookings
+
+- They count for the whole installation, not for each club, and hold with parallel requests too. Above any of them, `RATE_LIMITED` and nothing is saved.
+- **Attempt:** a valid `createBooking` with a new `Idempotency-Key`, whatever happens later (`SLOT_TAKEN` counts). A repeated key that gets its first answer is not another attempt, and neither limit stops it.
+- **Live hold:** a booking in `PENDING_PAYMENT` whose `hold_expires_at` has not passed. One that ran out does not count, even if the job has not expired it yet.
+- Emails are compared without spaces around them and without case.
+- The IP is not stored in the database or in the logs.
 
 ## Privacy
 
@@ -60,3 +68,6 @@ Publish the real numbers with their conditions, also if they fall short.
 - **AC-11-05** A third live hold from the same email is rejected with `RATE_LIMITED`.
 - **AC-11-06** The performance goals are measured and written in the README.
 - **AC-11-07** A failed deployment goes back on its own.
+- **AC-11-08** The eleventh booking attempt from one IP within 10 minutes is rejected with `RATE_LIMITED`; another IP can still book, and the first one can again when the 10 minutes pass.
+- **AC-11-09** An eleventh live hold from the same IP, with different emails, is rejected with `RATE_LIMITED`; when one of them is paid, expires or is cancelled, the next one is accepted.
+- **AC-11-10** Requests that change `X-Forwarded-For` or `Forwarded` each time count as the same IP, directly and through the proxy.

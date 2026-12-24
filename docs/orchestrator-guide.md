@@ -7,10 +7,10 @@ Update *Where we are* at the end of each day and at each gate.
 ## Where we are
 
 - **Phase 0:** finished. Gate 0 approved by the owner on 2026-12-22.
-- **Phase 1:** merged T-101, T-103, T-104, T-106 and T-005 (from phase 0, the visual style). Open: see the board.
+- **Phase 1:** merged T-101, T-103, T-104, T-106 and T-005 (from phase 0, the visual style). Open: see the board. T-102, T-105, T-107 and T-109 are reviewed and wait for the owner's merge.
 - **Name:** the product is Doble Pared since 2026-12-23 (PR 23). The first migration changed with it, so a local database from before must be created again.
-- **Running since 2026-12-23:** T-102 and T-109 (Neon `medium`), T-105 and T-107 (Neon `high`), all four at the same time. Their files do not overlap. T-109 is proved with Docker on the local machine; nothing is deployed.
-- **Then:** T-108, when all the others are merged. Then prepare **Gate 1 and stop**.
+- **Order decided by the owner on 2026-12-23:** the bugs that `/code-review high` found in T-002, T-104 and T-106 are fixed and T-110 (limits on bookings) is merged; only then T-108. Nothing is deployed: T-109 is proved with Docker on the local machine.
+- **After T-108:** prepare **Gate 1 and stop**.
 - The screens are new for the owner: show T-102, T-105 and T-107 running before asking for the merge.
 - To suggest to the owner at gate 1: make `E2E` a required check of `develop`. Today it runs but does not block.
 

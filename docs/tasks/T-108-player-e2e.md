@@ -4,7 +4,7 @@
 |---|---|
 | Phase | 1 |
 | Specs | [03](../specs/03-availability-and-booking.md), [07](../specs/07-player-web.md) |
-| Depends on | T-101, T-102, T-104, T-105, T-106, T-107 |
+| Depends on | T-101, T-102, T-104, T-105, T-106, T-107, T-110 |
 | Unblocks | T-201, T-202, T-203, T-204, T-205 |
 | Model | strong |
 | Size | M |

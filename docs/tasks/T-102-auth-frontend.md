@@ -18,6 +18,7 @@ You may create and edit only these paths:
 - `frontend/src/app/features/home/**`
 - `frontend/public/i18n/auth/**`
 - `frontend/public/i18n/home/**`
+- `frontend/src/app/core/http/api-error.ts` and its test, `frontend/src/app/shared/ui/input/**`, `frontend/src/app/shared/ui/select/**` and `frontend/src/app/shared/ui/ui-components.spec.ts`, granted during the review
 
 ## Do
 

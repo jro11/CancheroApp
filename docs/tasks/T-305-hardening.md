@@ -22,16 +22,14 @@ You may create and edit only these paths:
 
 ## Do
 
-1. Limits (those on live holds and booking attempts live in `booking`), security headers, log masking, metrics, request size.
+1. Security headers, log masking, metrics, request size, and any limit of spec 11 that is still missing. Those on booking attempts and live holds are done in T-110.
 2. Text with the character U+0000 is rejected with `VALIDATION_FAILED` in every operation: PostgreSQL does not store it and today it ends in 500.
 3. Personal data removed from bookings older than 24 months.
 4. Go through the OWASP Top 10 and write what was checked in the PR.
 
 ## Acceptance criteria
 
-Each one has a test with its id in the name.
-
-- **AC-11-05** A third live hold from the same email is rejected with `RATE_LIMITED`.
+None of its own in spec 11 since AC-11-05 moved to T-110. Each point of *Do* still has its test.
 
 ## Verify
 

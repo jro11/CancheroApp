@@ -17,6 +17,7 @@ You may create and edit only these paths:
 - `frontend/src/app/features/club/**`
 - `frontend/public/i18n/club/**`
 - `frontend/src/app/shared/ui/slot-button/**`, only for the note about narrow slots
+- `frontend/src/app/shared/layouts/player-layout/**`, `frontend/src/app/shared/layouts/layouts.spec.ts` and `frontend/src/app/shared/ui/date-strip/**`, granted during the review
 - `e2e/tests/clubs.spec.ts`, only if the structure of `/clubes` changes. It keeps checking everything it checks now
 
 ## Do

@@ -35,7 +35,7 @@ We never have card data: the player types it at Mercado Pago.
 | Pay with the simulated provider in production | The application does not start with `prod` and `fake`, unless it is the demo | Now |
 | Two people book the same slot at once | Lock on the court and exclusion constraint ([ADR 0002](adr/0002-exclusion-constraint.md)) | Now |
 | Block a whole day with bookings that are never paid | A hold ends in minutes | Now |
-| | 2 live holds per email, 10 per IP, 10 attempts every 10 minutes per IP ([spec 11](specs/11-delivery-and-quality.md)) | **T-305, see question 1** |
+| | 2 live holds per email, 10 per IP, 10 attempts every 10 minutes per IP ([spec 11](specs/11-delivery-and-quality.md)) | T-110, before the demo is public |
 | Guess the link of a booking | Token signed with HMAC-SHA256, compared in constant time; a wrong one looks like a booking that does not exist. It never travels in the path, so it does not reach the logs ([spec 03](specs/03-availability-and-booking.md)) | Now |
 | Try passwords, or find out who has an account | BCrypt; 10 failures per email and 30 per IP every 15 minutes; same answer and similar time for a wrong email or password ([spec 01](specs/01-identity.md)) | Now |
 | Take over the earlier bookings of an email | They join an account only after verifying the email ([spec 09](specs/09-player-benefits.md)) | T-301 |
@@ -68,8 +68,8 @@ T-305 also goes through the OWASP Top 10.
 
 Nobody has decided these. Until there is an answer, they are not accepted risks.
 
-1. **Limits on holds before the first public deployment?** Today a script can block all the courts for free, again and again. The limits are in T-305 (phase 3), and the demo can be public before. *Proposal: move them to a small task before the first deployment.*
-2. **A limit for asking for the link of a booking again?** Whoever knows the reference and the email of someone can fill their inbox. No spec has a limit. *Proposal: 5 per hour and per IP, in the same task.*
+1. **Limits on holds before the first public deployment?** *Decided on 2026-12-23: yes, in T-110, which goes before T-108.*
+2. **A limit for asking for the link of a booking again?** Whoever knows the reference and the email of someone can fill their inbox. No spec has a limit. It is confirmed: 300 requests leave 300 emails in the queue. Nothing is sent until T-202. *Proposal: 5 per hour and per IP, before T-202.*
 3. **When does the link of a booking stop working?** Today, never, and one link cannot be cancelled without changing the secret, which cancels them all. *Proposal: 30 days after the match.*
 4. **How long do we keep the other personal data?** Only bookings have a term (24 months). Sent emails (`outbox_message` keeps the address), recurring bookings, notifications of payments and accounts without use have none, and the privacy page has to say it.
 5. **`demo` and `prod` on the same server?** Spec 11 says one VM with both. The demo is open to anyone and would share the machine with real data; also, both need ports 80 and 443. *Proposal: two servers, or no `prod` until there is a real club.*
