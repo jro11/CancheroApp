@@ -17,6 +17,8 @@ Which model for which task: the **Model** column of `docs/tasks/README.md`. Task
 
 **The reviewer should be a different model from the author** for T-002, T-104, T-106, T-201 and T-203. Two different models rarely make the same mistake.
 
+In those five tasks the reviewer also runs `/code-review high` on the pull request, besides reading it against the spec. **Nobody runs `/code-review ultra` without asking the owner first: it can cost money.** That goes for the orchestrator, the workers and the reviewers.
+
 ## Agents and models
 
 Decided by the owner on 2026-12-22. It takes precedence over the general advice above. Nobody replaces a model on their own: if one is not available, the orchestrator tells the owner.
@@ -57,7 +59,8 @@ Work through the plan wave by wave:
 2. Give each worker the worker prompt from docs/orchestration.md with its task id.
    Use the model tier from docs/tasks/README.md.
 3. When a worker finishes, review it with the checklist in docs/orchestration.md.
-   For T-002, T-104, T-106, T-201 and T-203, also start a reviewer with a different model.
+   For T-002, T-104, T-106, T-201 and T-203, also start a reviewer with a different model,
+   who also runs /code-review high. Never run "/code-review ultra" without asking me.
 4. If something is wrong, send it back to the same worker with the exact criterion that
    fails and how to reproduce it. After two failed rounds, stop and tell me.
 5. When it is right and CI is green, ask me to merge. After merging, tell the running
@@ -109,8 +112,9 @@ First tell me your plan in at most ten lines: files, order, and how you will tes
 acceptance criterion. Then do it, without waiting, unless you find a contradiction.
 
 If something is not clear or you need a file outside "Owns", ask the orchestrator instead
-of guessing. When you finish, run every step of "Verify", open the pull request with the
-content that AGENTS.md asks for, and report: what works, what does not, commands you ran
+of guessing. When you finish, run every step of "Verify", follow
+.claude/skills/verify/SKILL.md, open the pull request with the content that AGENTS.md asks
+for and the evidence of the skill, and report: what works, what does not, commands you ran
 and their real results.
 ```
 
@@ -124,6 +128,11 @@ For each acceptance criterion: is there a test with its id, and would it fail if
 were wrong? Break the code on purpose in two places and see if a test notices. Look for:
 races, money that is lost or refunded twice, access to another club's data, provider calls
 inside a transaction, times in the wrong zone, and tests that only check the mocks.
+Compare it also with docs/05-security.md.
+
+Then run /code-review high on the pull request and check each of its findings yourself: keep
+the ones you can reproduce. Never run "/code-review ultra": it can cost money, and only the
+owner can approve it.
 
 Report findings by severity with file, line and how to reproduce each one. Do not report
 matters of taste. If you find nothing serious, say what you checked.
@@ -157,6 +166,8 @@ orca orchestration gate-create --task <taskId> --question "Approve gate 1?" --op
 - [ ] CI is green, and nothing was skipped, disabled or made more tolerant
 - [ ] Follows the specs, also in what they leave out
 - [ ] No new dependency, no secret, no text without translation
+- [ ] The pull request has the evidence of `.claude/skills/verify/SKILL.md`, and the journey of the feature was added or updated
+- [ ] T-002, T-104, T-106, T-201 and T-203: the reviewer ran `/code-review high`
 - [ ] For screens: the four states, 360 px, keyboard, both languages, and it follows the design system
 
 ## When something goes wrong
