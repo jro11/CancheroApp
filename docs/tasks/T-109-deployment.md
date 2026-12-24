@@ -5,7 +5,7 @@
 | Phase | 1 |
 | Specs | [11](../specs/11-delivery-and-quality.md) |
 | Depends on | T-004 |
-| Unblocks | T-305 |
+| Unblocks | T-110, T-305 |
 | Model | standard |
 | Size | M |
 | Branch | `feature/T-109-deployment` |

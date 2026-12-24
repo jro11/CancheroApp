@@ -51,6 +51,7 @@ Selected day, sport and slot live in the URL, so refreshing or sharing keeps the
 - Cancellation policy in one sentence with the real date: "Podés cancelar con devolución hasta el sábado 9 a las 19:30." If that moment already passed: "Esta reserva no tiene devolución."
 - Button "Pagar seña de $ 9.600". It is busy while working and cannot be pressed twice; the same `Idempotency-Key` is used until the attempt ends.
 - `SLOT_TAKEN` → back to the club page with that day and sport, a clear message (a toast, which survives the change of page) and the details kept. They are kept only in memory: name, email and phone never go to the storage of the browser or to a URL.
+- `RATE_LIMITED` → stays on the page with the slot and the details. Next to the button: "Tenés reservas sin pagar o hiciste muchos intentos seguidos. Pagá las pendientes o esperá unos minutos y probá de nuevo." / "You have unpaid bookings or made too many attempts in a row. Pay for the pending ones, or wait a few minutes and try again."
 
 ## Return from checkout
 
@@ -90,3 +91,4 @@ The footer of every page, and the home page in a visible place, has a link calle
 - **AC-07-08** Loading, empty, error and success of each screen have a component test.
 - **AC-07-09** No horizontal scroll from 320 px, and nothing breaks with the text at 200 %.
 - **AC-07-10** Lighthouse mobile on the club page: Performance ≥ 90, Accessibility ≥ 95.
+- **AC-07-11** When a booking is rejected with `RATE_LIMITED`, the screen says why and what to do in both languages, and the slot and the typed details stay.

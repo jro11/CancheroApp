@@ -7,7 +7,7 @@ The whole product is specified from the start and built without stopping, in fiv
 | Phase | Result | Tasks | Gate |
 |---|---|---|---|
 | 0. Foundations | An empty product that builds, tests and runs from end to end | T-001 to T-005 | [Gate 0](review-gates.md#gate-0-foundations) |
-| 1. A player can book | Guest books, pays with the simulation, cancels, gets a refund | T-101 to T-109 | [Gate 1](review-gates.md#gate-1-a-player-can-book) |
+| 1. A player can book | Guest books, pays with the simulation, cancels, gets a refund | T-101 to T-110 | [Gate 1](review-gates.md#gate-1-a-player-can-book) |
 | 2. A club can work with it | Real Mercado Pago, emails, agenda, settings, recurring bookings, live updates | T-201 to T-208 | [Gate 2](review-gates.md#gate-2-a-club-can-work-with-it) |
 | 3. What makes it stand out | Player benefits, statistics, private demo, hardening | T-301 to T-305 | [Gate 3](review-gates.md#gate-3-what-makes-it-stand-out) |
 | 4. Ready to show | Accessibility, speed, measured numbers, README, case study | T-401 to T-403 | [Gate 4](review-gates.md#gate-4-ready-to-show) |
@@ -28,11 +28,13 @@ flowchart TD
     T106[106 Payments, fake]
     T107[107 Booking screens]
     T109[109 Deployment]
+    T110[110 Booking limits]
     T108[108 Player journey]
   end
   T004 --> T101 & T103 & T106 & T109
   T005 --> T102 & T105 & T107
-  T101 & T102 & T104 & T105 & T106 & T107 --> T108
+  T104 & T107 & T109 --> T110
+  T101 & T102 & T105 & T106 & T110 --> T108
   subgraph P2[Phase 2]
     T201[201 Mercado Pago]
     T202[202 Emails]
@@ -72,14 +74,15 @@ Tasks in the same row never touch the same files; it was checked by script again
 | 2 | T-002, T-003 | |
 | 3 | T-004 | Alone. Then **Gate 0** |
 | 4 | T-103, T-106, T-101, T-005 | The owner approves T-005 by looking at it |
-| 5 | T-104, T-105, T-107, T-102 | T-104 starts when T-103 is merged; the screens, when T-005 is |
-| 6 | T-109, T-108 | Then **Gate 1** |
-| 7 | T-203, T-204, T-201, T-202 | |
-| 8 | T-206, T-207, T-205 | |
-| 9 | T-208 | Then **Gate 2** |
-| 10 | T-301, T-302, T-303, T-304, T-305 | Then **Gate 3** |
-| 11 | T-401, T-402 | T-402 may ask for backend changes |
-| 12 | T-403 | Then **Gate 4** |
+| 5 | T-104, T-105, T-107, T-102, T-109 | T-104 starts when T-103 is merged; the screens, when T-005 is |
+| 6 | T-110 | Alone: it touches `booking` on both sides |
+| 7 | T-108 | Then **Gate 1** |
+| 8 | T-203, T-204, T-201, T-202 | |
+| 9 | T-206, T-207, T-205 | |
+| 10 | T-208 | Then **Gate 2** |
+| 11 | T-301, T-302, T-303, T-304, T-305 | Then **Gate 3** |
+| 12 | T-401, T-402 | T-402 may ask for backend changes |
+| 13 | T-403 | Then **Gate 4** |
 
 Start with 3 or 4 agents at once. The limit is not how many can write, but how much one person can review well. If pull requests pile up, start fewer.
 
