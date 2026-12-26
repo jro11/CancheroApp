@@ -37,7 +37,7 @@ Each one has a test with its id in the name.
 - **AC-05-05** Every template has both languages, and a test renders all of them with sample data.
 - **AC-05-06** Names with HTML (`<script>`) are escaped.
 - **AC-05-07** The `.ics` opens with the right time on a phone in another time zone.
-- **AC-05-08** Given a deposit returned from the provider's panel, then each owner of the club gets one email that says which booking it was and that it is still confirmed, and the player gets none.
+- **AC-05-08** Given a deposit returned from the provider's panel, then each owner of the club and the player get one email each, also with repeated notifications. Both say which booking it was and that it is still confirmed; the one of the player also says the amount.
 
 ## Verify
 

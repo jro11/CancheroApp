@@ -95,7 +95,7 @@ When the player returns from checkout, the page asks for the booking every 2 sec
 The club can return a deposit from the panel of Mercado Pago, without us. We learn it when the order of a `PAID` payment says `refunded` and we had not asked for it. Then, in one transaction:
 
 1. The refund is recorded as `SUCCEEDED`, with its amount, its date and the reason `PROVIDER_PANEL`. So the booking shows it, and nobody refunds it again.
-2. The owners of the club are told (`club-attention`, spec 05).
+2. The owners of the club (`club-attention`) and the player (`refund-succeeded`) are told, spec 05.
 3. **The booking stays as it is** and keeps its slot. Whoever returned the money decides whether the match is played; to free the court, the club cancels the booking.
 
 ## Acceptance criteria
@@ -110,4 +110,4 @@ The club can return a deposit from the panel of Mercado Pago, without us. We lea
 - **AC-04-08** Given `prod` with the fake provider and the demo disabled, then the application does not start.
 - **AC-04-09** Card data, tokens and secrets never appear in logs. A test checks the masking.
 - **AC-04-10** The same contract test suite passes for the fake adapter and for Mercado Pago against WireMock.
-- **AC-04-11** Given a paid booking whose deposit is returned from the provider's panel, then the refund is recorded once with the reason `PROVIDER_PANEL`, the owners of the club are told once, and the booking stays `CONFIRMED`, also with repeated notifications. If it is cancelled later, no second refund is sent.
+- **AC-04-11** Given a paid booking whose deposit is returned from the provider's panel, then the refund is recorded once with the reason `PROVIDER_PANEL`, the owners of the club and the player are told once, and the booking stays `CONFIRMED`, also with repeated notifications. If it is cancelled later, no second refund is sent.
