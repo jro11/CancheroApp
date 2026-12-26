@@ -24,6 +24,7 @@ You may create and edit only these paths:
 2. .ics attachment.
 3. Tests against Mailpit in a container.
 4. Remove the tokens of finished messages (rule 10), with a test for each final status.
+5. The event of the refund made from the provider's panel comes from T-201, which runs at the same time: agree its name with the orchestrator before starting.
 
 ## Acceptance criteria
 
@@ -36,6 +37,7 @@ Each one has a test with its id in the name.
 - **AC-05-05** Every template has both languages, and a test renders all of them with sample data.
 - **AC-05-06** Names with HTML (`<script>`) are escaped.
 - **AC-05-07** The `.ics` opens with the right time on a phone in another time zone.
+- **AC-05-08** Given a deposit returned from the provider's panel, then each owner of the club and the player get one email each, also with repeated notifications. Both say which booking it was and that it is still confirmed; the one of the player also says the amount.
 
 ## Verify
 

@@ -44,8 +44,22 @@ Selected day, sport and slot live in the URL, so refreshing or sharing keeps the
 
 **Real time.** An `EventSource` to the stream. When an event arrives for the visible day, ask again without flicker and without moving the scroll. If the selected slot stops being free, say it and clear the selection. If the stream drops, reconnect, and refresh when the tab becomes visible.
 
+## Going back
+
+An arrow at the top left of the content, always in the same place, with the name of where it goes. It is a real link to a fixed place, not the history of the browser: whoever opens a club from WhatsApp has no page before it, and after paying, "back" would be the payment.
+
+| Screen | Arrow |
+|---|---|
+| Club page | "Clubes" → `/clubes` |
+| `/reservar` | "Horarios" → the club page with the same day and sport. It replaces "Cambiar horario" |
+| `/reserva/:reference` | The name of the club → its page |
+| Log in, create account, recover the password | The page the player came from, if it is one of ours (`returnUrl`), or "Inicio" |
+
+The home page, the list of clubs and the screens after the payment do not have it.
+
 ## Details and payment
 
+- From 900 px, `/reservar` and the two pages of `/reserva` are centered, 1120 px at most, in two columns: the form or the state on the left and the summary of the booking on the right. Below that, one column.
 - Summary always visible: club, court, day and hour, price, **what is paid now** and **what is paid at the club**.
 - Name, email, phone. Filled in for registered players. The email says why it is needed.
 - Cancellation policy in one sentence with the real date: "Podés cancelar con devolución hasta el sábado 9 a las 19:30." If that moment already passed: "Esta reserva no tiene devolución."
@@ -61,9 +75,10 @@ The provider sends the player back without the manage token, and on a phone ofte
 
 | Booking | Shows |
 |---|---|
-| `PENDING_PAYMENT` | "Estamos confirmando tu pago", with the time left. After 60 s: "Está tardando más de lo normal. Te avisamos por mail", and a button to check again |
+| `PENDING_PAYMENT` | "Estamos confirmando tu pago", with the time left. After 60 s: "Está tardando más de lo normal. Te avisamos por mail", and a button to check again. Always "Cancelar y elegir otro horario", with "Si ya pagaste, te devolvemos la seña completa." It cancels with `unpaidOnly` and goes to the schedule of that day and sport. If the payment had just been approved, it shows the confirmation |
 | `CONFIRMED` | Confirmation: court lines drawn once, hour in large type, "Agregar al calendario", "Compartir por WhatsApp", offer to create an account |
-| `EXPIRED` | What happened and "Elegir otro horario". If there was a late payment, that the money is on its way back |
+| `EXPIRED`, nothing charged (rejected, abandoned or out of time) | Nothing: it goes straight to the club page with that day and sport, and the message "No se completó el pago. El horario volvió a quedar libre." |
+| `EXPIRED` or `CANCELLED` with a late payment | What happened, that the money is on its way back, and "Elegir otro horario", with that day and sport |
 
 ## Booking page
 
@@ -92,3 +107,6 @@ The footer of every page, and the home page in a visible place, has a link calle
 - **AC-07-09** No horizontal scroll from 320 px, and nothing breaks with the text at 200 %.
 - **AC-07-10** Lighthouse mobile on the club page: Performance ≥ 90, Accessibility ≥ 95.
 - **AC-07-11** When a booking is rejected with `RATE_LIMITED`, the screen says why and what to do in both languages, and the slot and the typed details stay.
+- **AC-07-12** Each screen of the table *Going back* has the arrow with the name of its destination, and it leads there also when the page was opened from a link. From `/reservar`, the day and the sport are kept.
+- **AC-07-13** After a rejected payment the player is on the schedule of that day and sport, with the message, without pressing anything else.
+- **AC-07-14** From the waiting screen, "Cancelar y elegir otro horario" leaves the player on the schedule of that day and sport, with the slot free. If the payment was approved in the meantime, the confirmation is shown.

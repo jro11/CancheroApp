@@ -4,7 +4,7 @@
 |---|---|
 | Phase | 3 |
 | Specs | [10](../specs/10-demo.md) |
-| Depends on | T-208 |
+| Depends on | T-113, T-208 |
 | Unblocks | T-401, T-402 |
 | Model | standard |
 | Size | M |
@@ -19,11 +19,13 @@ You may create and edit only these paths:
 - `frontend/src/app/features/demo/**`
 - `frontend/public/i18n/demo/**`
 - `frontend/src/app/features/home/**` and `frontend/public/i18n/home/**`, only for the access to the demo
+- `infra/**`, `docs/runbook.md` and `backend/src/main/java/com/courtbooking/seed/**` with its tests, only to remove what T-113 added
 
 ## Do
 
 1. Template, `startDemo`, cleanup, limits.
-2. Demo bar, change of role, "Simular otra reserva".
+2. Remove what T-113 added: the password of the proxy and the sample data in the demo environment. AC-10-07 and AC-10-08 go with them.
+3. Demo bar, change of role, "Simular otra reserva".
 
 ## Acceptance criteria
 

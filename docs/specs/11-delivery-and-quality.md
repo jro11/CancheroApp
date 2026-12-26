@@ -14,8 +14,8 @@ On each pull request, in parallel, under 10 minutes:
 
 ## Deployment
 
-- One Linux VM with Docker Compose: Caddy (automatic TLS, static files, proxy), the backend and PostgreSQL. Two environments, `demo` and `prod`, with separate databases, secrets and domains.
-- Merging to `main`, which happens with a release or a hotfix, builds amd64 and arm64 images and deploys `demo`. `prod` is manual with approval.
+- One Linux VM with Docker Compose: Caddy (automatic TLS, static files, proxy), the backend and PostgreSQL. **One server, with the environment `demo` only.** There is no `prod` until there is a real club; then it gets a server, a database, secrets and a domain of its own, because the demo is open to anyone. The deployment of `prod` is prepared and stays off.
+- Merging to `main`, which happens with a release or a hotfix, builds amd64 and arm64 images and deploys `demo`. `prod`, when it exists, is manual with approval.
 - After deploying, a health check and a smoke test; if they fail, back to the previous image.
 - Database changes are compatible with the previous version of the code (expand, then contract).
 - Caddy does not buffer `text/event-stream`.
@@ -25,7 +25,7 @@ On each pull request, in parallel, under 10 minutes:
 ## Security
 
 - Headers: a CSP without `unsafe-inline` for scripts, HSTS, `nosniff`, `frame-ancestors 'none'`, `Referrer-Policy: strict-origin-when-cross-origin`.
-- Limits per IP: 10 booking attempts per 10 minutes, plus those of specs 01 and 10. Bucket4j in memory is enough with one instance. The real IP comes only from our own proxy, never from a header the visitor can write.
+- Limits per IP: 10 booking attempts per 10 minutes, plus those of specs 01, 03 and 10. Bucket4j in memory is enough with one instance. The real IP comes only from our own proxy, never from a header the visitor can write.
 - At most 2 live holds per email and 10 per IP (mobile networks share addresses), so nobody can block the whole day without paying.
 - Logs without passwords, tokens, cookies, full emails or phones.
 - Input limits come from the contract, plus 64 KB per request.
@@ -42,7 +42,16 @@ On each pull request, in parallel, under 10 minutes:
 ## Privacy
 
 - Data is what is needed for a booking: name, email, phone. The privacy page says what, why, how long, and how to see, correct or delete it (Ley 25.326).
-- Bookings older than 24 months lose their personal data and stay for the statistics.
+- How long each thing is kept. A job deletes what is older, and the privacy page says the same:
+
+| Data | Kept |
+|---|---|
+| Bookings | 24 months after the match. Then they lose their personal data and stay for the statistics |
+| Recurring bookings | 24 months after the last date. Then they lose their personal data |
+| Emails sent or discarded, notifications of payments | 6 months |
+| Accounts of players without use: no login and no booking | 24 months. **An email warns 30 days before** (`account-expiring`); logging in keeps the account. The members of a club are not deleted |
+
+- Whoever writes about their data or about a security problem reaches the owner of the product. The address is a value the owner fills in (`docs/human-checklist.md`).
 - Registering the database with the AAIP and the terms of use are the owner's responsibility before real customers. See `docs/human-checklist.md`.
 
 ## Observability
@@ -71,3 +80,6 @@ Publish the real numbers with their conditions, also if they fall short.
 - **AC-11-08** The eleventh booking attempt from one IP within 10 minutes is rejected with `RATE_LIMITED`; another IP can still book, and the first one can again when the 10 minutes pass.
 - **AC-11-09** An eleventh live hold from the same IP, with different emails, is rejected with `RATE_LIMITED`; when one of them is paid, expires or is cancelled, the next one is accepted.
 - **AC-11-10** Requests that change `X-Forwarded-For` or `Forwarded` each time count as the same IP, directly and through the proxy.
+- **AC-11-11** Each kind of data of the table in *Privacy* is deleted when its term passes and not before.
+- **AC-11-12** An unused account gets one warning 30 days before; if the player logs in, it is kept; if not, it is deleted, and its bookings stay without personal data. Without a warning that was sent, nothing is deleted.
+- **AC-11-13** Given a server's `.env` where any secret keeps its example value, then the deployment stops, names the variable, and what was running stays as it was.

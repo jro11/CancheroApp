@@ -24,11 +24,12 @@
 | `booking-confirmed` | Player | Confirmed. Hour, court, address with a map link, balance to pay at the club, cancellation deadline, manage link, `.ics` attached | booking id |
 | `booking-link` | Player | Asked for the manage link again | request id |
 | `booking-reminder` | Player | 24 h before | booking id |
-| `booking-cancelled` | Player | Cancelled. Says who cancelled and whether there is a refund | booking id |
+| `booking-cancelled` | Player | Cancelled after it was confirmed. Says who cancelled and whether there is a refund | booking id |
 | `late-payment-refunded` | Player | Paid late and the slot was gone | booking id |
-| `refund-succeeded` | Player | Refund completed | refund id |
+| `refund-succeeded` | Player | Refund completed. If the club made it from the provider's panel and the booking is still confirmed, it says so, with the phone of the club for any question: the player must not believe it was cancelled | refund id |
 | `club-new-booking` | Owners | Online booking confirmed | booking id + user |
-| `club-attention` | Owners | Refund failed, chargeback | entity id |
+| `club-attention` | Owners | Refund failed, chargeback, deposit returned from the provider's panel. The last one says that the booking is still confirmed and how to cancel it | entity id |
+| `account-expiring` | Registered player | 30 days before an unused account is deleted (spec 11). Says the date and that logging in is enough to keep it | user id + date |
 | `slot-freed` | Registered player | Spec 09 | alert id |
 
 ## Acceptance criteria
@@ -40,3 +41,4 @@
 - **AC-05-05** Every template has both languages, and a test renders all of them with sample data.
 - **AC-05-06** Names with HTML (`<script>`) are escaped.
 - **AC-05-07** The `.ics` opens with the right time on a phone in another time zone.
+- **AC-05-08** Given a deposit returned from the provider's panel, then each owner of the club and the player get one email each, also with repeated notifications. Both say which booking it was and that it is still confirmed; the one of the player also says the amount.

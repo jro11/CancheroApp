@@ -7,7 +7,7 @@ The whole product is specified from the start and built without stopping, in fiv
 | Phase | Result | Tasks | Gate |
 |---|---|---|---|
 | 0. Foundations | An empty product that builds, tests and runs from end to end | T-001 to T-005 | [Gate 0](review-gates.md#gate-0-foundations) |
-| 1. A player can book | Guest books, pays with the simulation, cancels, gets a refund | T-101 to T-110 | [Gate 1](review-gates.md#gate-1-a-player-can-book) |
+| 1. A player can book | Guest books, pays with the simulation, cancels, gets a refund | T-101 to T-113 | [Gate 1](review-gates.md#gate-1-a-player-can-book) |
 | 2. A club can work with it | Real Mercado Pago, emails, agenda, settings, recurring bookings, live updates | T-201 to T-208 | [Gate 2](review-gates.md#gate-2-a-club-can-work-with-it) |
 | 3. What makes it stand out | Player benefits, statistics, private demo, hardening | T-301 to T-305 | [Gate 3](review-gates.md#gate-3-what-makes-it-stand-out) |
 | 4. Ready to show | Accessibility, speed, measured numbers, README, case study | T-401 to T-403 | [Gate 4](review-gates.md#gate-4-ready-to-show) |
@@ -28,13 +28,19 @@ flowchart TD
     T106[106 Payments, fake]
     T107[107 Booking screens]
     T109[109 Deployment]
+    T112[112 Review fixes]
     T110[110 Booking limits]
+    T111[111 Back and leaving the payment]
+    T113[113 Closed demo]
     T108[108 Player journey]
   end
   T004 --> T101 & T103 & T106 & T109
   T005 --> T102 & T105 & T107
-  T104 & T107 & T109 --> T110
-  T101 & T102 & T105 & T106 & T110 --> T108
+  T104 & T106 --> T112
+  T107 & T109 & T112 --> T110
+  T102 & T105 & T110 --> T111
+  T101 & T111 --> T108
+  T109 --> T113
   subgraph P2[Phase 2]
     T201[201 Mercado Pago]
     T202[202 Emails]
@@ -58,6 +64,7 @@ flowchart TD
   end
   T208 --> T301 & T302 & T303 & T304 & T305
   T109 --> T305
+  T113 --> T304
   subgraph P4[Phase 4]
     T401[401 Accessibility and speed] & T402[402 Load tests] --> T403[403 README and case study]
   end
@@ -75,7 +82,7 @@ Tasks in the same row never touch the same files; it was checked by script again
 | 3 | T-004 | Alone. Then **Gate 0** |
 | 4 | T-103, T-106, T-101, T-005 | The owner approves T-005 by looking at it |
 | 5 | T-104, T-105, T-107, T-102, T-109 | T-104 starts when T-103 is merged; the screens, when T-005 is |
-| 6 | T-110 | Alone: it touches `booking` on both sides |
+| 6 | T-112, T-113, then T-110, then T-111 | T-112, T-110 and T-111 one after another: they touch the same files of `booking` |
 | 7 | T-108 | Then **Gate 1** |
 | 8 | T-203, T-204, T-201, T-202 | |
 | 9 | T-206, T-207, T-205 | |

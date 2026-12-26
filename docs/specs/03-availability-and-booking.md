@@ -55,9 +55,16 @@ The email link is `/reserva/{reference}#{token}`. The token goes in the fragment
 
 `resendBookingLink` takes reference and email. If they match a booking, the link is emailed again. The answer is always 204, so it reveals nothing.
 
+- At most 3 emails per hour for each booking. Above that the answer is still 204 and nothing is sent, so it reveals nothing.
+- At most 20 requests per hour from each IP, whether they match or not. Above that, `RATE_LIMITED`.
+
+**The link expires 30 days after the end of the match.** From then on its token is like a wrong one, and `resendBookingLink` answers 204 and sends nothing. The registered owner of the booking still sees it with the session.
+
 ## Cancellation
 
-1. The player may cancel a `CONFIRMED` booking that has not started.
+1. The player may cancel a `CONFIRMED` booking that has not started, or one in `PENDING_PAYMENT`.
+   - Cancelling before paying leaves it `CANCELLED`, by the customer, and frees the slot at once. There is nothing to refund yet. If the money arrives afterwards, it goes back in full: the booking is not confirmed again.
+   - The screen that offers it sends `unpaidOnly=true`. If the payment was approved a moment before, the answer is `CANCELLATION_NOT_ALLOWED` and nothing changes: nobody loses a deposit by cancelling something they believed unpaid.
 2. At or before the `refundable_until` of the booking: full refund of the deposit. Later: cancelled without refund. The interface says which one applies **before** confirming. It was fixed when the booking was created: a later change of the rule of the club does not move it.
 3. If the club cancels, the deposit is always refunded in full.
 4. Cancelling and creating the refund are one transaction. Sending the refund to the provider comes later (spec 04).
@@ -90,6 +97,10 @@ Every 30 seconds, in batches with `FOR UPDATE SKIP LOCKED`.
 
 - **AC-03-15** Given a reference and an email that do not match, when asking for the link, then 204 and no email.
 - **AC-03-16** Given a club that changes its cancellation deadline, then bookings created before keep the moment they were shown.
+- **AC-03-17** Given 3 requests for the link of a booking within an hour, when asking again, then 204 and no email; an hour later it is sent again. Given 20 requests from one IP within an hour, whatever they ask for, then the next one is `RATE_LIMITED`, also with a forged `X-Forwarded-For`; another IP can still ask.
+- **AC-03-18** Given a match that ended more than 30 days ago, then its token gives the same answer as a wrong one, and asking for the link answers 204 and sends nothing. The registered owner of the booking still sees it when logged in.
+- **AC-03-19** Given a booking waiting for its payment, when the player cancels it, then it is `CANCELLED`, the slot is free at once and there is no refund; if the money arrives later, it is refunded in full and the booking stays `CANCELLED`.
+- **AC-03-20** Given `unpaidOnly` and a payment that was approved just before, then `CANCELLATION_NOT_ALLOWED`, and the booking stays `CONFIRMED`. Cancelling and approving at the same moment never leave money without a booking or a refund.
 
 ## Out of scope
 

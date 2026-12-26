@@ -19,15 +19,18 @@ One file per task, written so an agent can work with it alone. The orchestrator 
 | Task | Title | Depends on | Model | Size | Status |
 |---|---|---|---|---|---|
 | [T-101](T-101-identity-backend.md) | Accounts and session | T-004 | strong | M | done |
-| [T-102](T-102-auth-frontend.md) | Account screens, home and legal pages | T-005 | standard | M | in progress |
+| [T-102](T-102-auth-frontend.md) | Account screens, home and legal pages | T-005 | standard | M | done |
 | [T-103](T-103-club-backend.md) | Club settings and prices | T-004 | standard | M | done |
 | [T-104](T-104-booking-core.md) | Availability, holds and bookings | T-103 | strong | L | done |
-| [T-105](T-105-club-page.md) | Club page | T-005 | strong | L | in progress |
+| [T-105](T-105-club-page.md) | Club page | T-005 | strong | L | done |
 | [T-106](T-106-payment-core.md) | Payments with the fake provider | T-004 | strong | L | done |
-| [T-107](T-107-booking-frontend.md) | Booking, payment and cancellation screens | T-005 | strong | L | in progress |
-| [T-108](T-108-player-e2e.md) | Complete journey of a player | T-101, T-102, T-104, T-105, T-106, T-107, T-110 | strong | M | todo |
-| [T-109](T-109-deployment.md) | Deployment | T-004 | standard | M | in progress |
-| [T-110](T-110-booking-limits.md) | Limits on bookings | T-104, T-107, T-109 | strong | S | todo |
+| [T-107](T-107-booking-frontend.md) | Booking, payment and cancellation screens | T-005 | strong | L | review |
+| [T-108](T-108-player-e2e.md) | Complete journey of a player | T-101, T-102, T-104, T-105, T-106, T-107, T-110, T-111 | strong | M | todo |
+| [T-109](T-109-deployment.md) | Deployment | T-004 | standard | M | review |
+| [T-110](T-110-booking-limits.md) | Limits on bookings | T-104, T-107, T-109, T-112 | strong | S | todo |
+| [T-111](T-111-back-and-leaving-the-payment.md) | Going back, and leaving the payment | T-102, T-105, T-107, T-110, T-112 | strong | M | todo |
+| [T-112](T-112-review-fixes.md) | Fixes of the review, and the link of a booking | T-002, T-104, T-106 | strong | M | in progress |
+| [T-113](T-113-closed-demo.md) | Demo behind a password | T-109 | strong | S | todo |
 
 ## Phase 2. A club can work with it
 
@@ -49,7 +52,7 @@ One file per task, written so an agent can work with it alone. The orchestrator 
 | [T-301](T-301-benefits-backend.md) | Benefits for players: backend | T-208 | standard | M | todo |
 | [T-302](T-302-benefits-frontend.md) | Benefits for players: screens | T-208 | standard | M | todo |
 | [T-303](T-303-stats.md) | Statistics | T-208 | standard | M | todo |
-| [T-304](T-304-demo.md) | Public demo | T-208 | standard | M | todo |
+| [T-304](T-304-demo.md) | Public demo | T-113, T-208 | standard | M | todo |
 | [T-305](T-305-hardening.md) | Hardening and observability | T-109, T-208 | strong | M | todo |
 
 ## Phase 4. Ready to show

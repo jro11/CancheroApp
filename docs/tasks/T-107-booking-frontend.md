@@ -5,7 +5,7 @@
 | Phase | 1 |
 | Specs | [07](../specs/07-player-web.md) |
 | Depends on | T-005 |
-| Unblocks | T-108, T-110 |
+| Unblocks | T-108, T-110, T-111 |
 | Model | strong |
 | Size | L |
 | Branch | `feature/T-107-booking-frontend` |
@@ -42,6 +42,8 @@ Run it and paste the result in the pull request.
 - [ ] The *Definition of done* in `AGENTS.md`
 
 ## Notes
+
+- From 900 px, two centered columns (spec 07, *Details and payment*). The owner asked for it on 2026-12-23 and sees the screenshots before the merge.
 
 - The same `Idempotency-Key` is used until the attempt ends. `PAYMENT_PROVIDER_UNAVAILABLE` ends it: the next try sends a new key (spec 03, "Repeated key later").
 - Before paying there is no booking yet: `/reservar` works out the moment from the start of the slot and `cancellationDeadlineHours`. Once the booking exists, show the `refundableUntil` of the server, which is fixed.

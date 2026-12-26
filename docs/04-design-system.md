@@ -136,8 +136,8 @@ The reference shows only the logo and the language in the header. The product al
 | List of clubs | As in the second part of `docs/design/ball-and-list.html`, which replaces the cards of `clubs-list.html`. Each club is a place: its court seen from inside, the same drawing as on its page, and below the near line the floor with the name in `text-hero` style, city, sports and price in white. A club with two sports shows both courts beside each other with a white line between them; one chosen in the tabs shows only that court. The whole club is one link; with the mouse over it the ball bounces once |
 | Home | `PageHero` like the list, with one main button. Then the clubs. No slogans |
 | Login, register, forms | White page, `text-title`, one column of at most 440 px, main button in `ink`. No drawings |
-| Details and payment | White page. The chosen slot stays on top in the yellow bar, with what is paid now and at the club |
-| Confirmation | `court` background, the lines of the court drawn once, hour in `text-hero`, white text |
+| Details and payment | White page. The chosen slot, with what is paid now and at the club, is the yellow block: on top on phones, the right column from 900 px, where it stays in view while the form scrolls |
+| Confirmation | `court` background over the whole width, the lines of the court drawn once, hour in `text-hero`, white text. From 900 px, the state and its actions on the left and the summary on the right, centered like the other booking screens |
 | Expired, errors, empty | White page, a clear sentence and one button. An empty day may use a `CourtPlan` without color, in `line` |
 | Admin | The quiet version: `bg` page, white panels, `ink` navigation, no drawings, `text-title` as the largest size. Blocks of the agenda in `court`; the "now" line in `ball` with an `ink` edge |
 
