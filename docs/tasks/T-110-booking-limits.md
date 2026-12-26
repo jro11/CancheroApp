@@ -4,8 +4,8 @@
 |---|---|
 | Phase | 1 |
 | Specs | [11](../specs/11-delivery-and-quality.md), [07](../specs/07-player-web.md) |
-| Depends on | T-104, T-107, T-109 |
-| Unblocks | T-108 |
+| Depends on | T-104, T-107, T-109, T-112 |
+| Unblocks | T-108, T-111 |
 | Model | strong |
 | Size | S |
 | Branch | `feature/T-110-booking-limits` |
@@ -18,8 +18,6 @@ You may create and edit only these paths:
 
 - `backend/src/main/java/com/courtbooking/booking/**`, except `booking/internal/terms/**` (T-301)
 - `backend/src/test/java/com/courtbooking/booking/**`, except `booking/internal/terms/**` (T-301)
-- `backend/src/main/java/com/courtbooking/shared/**` and its tests, only for the one place that gives the IP of the client
-- `backend/src/main/java/com/courtbooking/identity/internal/HttpSessionManager.java`, only to use that place
 - `backend/src/main/resources/application-dev.yml`, only to raise the limits per IP on a development machine
 - `frontend/src/app/features/booking/**`
 - `frontend/public/i18n/booking/**`
@@ -31,7 +29,7 @@ You may create and edit only these paths:
 1. The three limits of spec 11, *Limits on bookings*, in `createBooking`. All of them answer `RATE_LIMITED` and leave nothing behind: no booking, no payment, no order at the provider.
 2. They hold with parallel requests too, on different courts and clubs. Any new lock is always taken in the same order as the others, and never while waiting for the provider.
 3. The numbers are validated properties whose default values are those of the spec. Only the profile `dev` may raise them, and only those per IP: there, everything comes from one address.
-4. One single place gives the IP of the client, from `request.getRemoteAddr()`, and T-101's limits use it too. The code never reads `X-Forwarded-For`, `Forwarded` or any similar header: T-109 configures which proxy is trusted.
+4. The IP of the client comes from the one place that T-112 made, which reads `request.getRemoteAddr()`. The code never reads `X-Forwarded-For`, `Forwarded` or any similar header: T-109 configures which proxy is trusted.
 5. The IP is never written in the database or in a log.
 6. The message of spec 07 in `/reservar`, in both languages.
 
@@ -60,4 +58,4 @@ Run it and paste the result in the pull request.
 - With AC-11-08 at its default value, AC-11-09 needs more than 10 minutes of the test clock or a higher value of attempts in that test: move the `Clock` and keep the holds alive, or set the property for that test only, and say which.
 - The existing concurrency tests send 50 and more requests at once. They are 50 people: give each one its own address. Do not raise the limits for them or remove a request.
 - A limit in memory starts again from zero when the application restarts. That risk is accepted (`docs/05-security.md`).
-- Asking for the link of a booking again has no limit yet. It is not part of this task.
+- The limits on asking for the link of a booking are done in T-112.

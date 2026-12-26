@@ -66,7 +66,7 @@ One method, `PaymentProcessor.process(providerOrderId)`, used by the webhook, th
 | `processed` / `accredited` | `PAID` | `PaymentApproved` |
 | `failed`, `canceled` | `FAILED` | `PaymentRejected` |
 | `expired` | `EXPIRED` | `PaymentRejected` |
-| `refunded` | `REFUNDED` | |
+| `refunded` | `REFUNDED` | See *Refund made from the provider's panel* |
 | `charged_back` | `CHARGED_BACK` | Email to the owners |
 | Anything else | No change | Warning in the log |
 
@@ -90,6 +90,14 @@ When the player returns from checkout, the page asks for the booking every 2 sec
 4. A payment has one refund at most (unique in the database).
 5. Only a `PAID` payment is refunded. After a chargeback, a pending refund is closed without sending it.
 
+### Refund made from the provider's panel
+
+The club can return a deposit from the panel of Mercado Pago, without us. We learn it when the order of a `PAID` payment says `refunded` and we had not asked for it. Then, in one transaction:
+
+1. The refund is recorded as `SUCCEEDED`, with its amount, its date and the reason `PROVIDER_PANEL`. So the booking shows it, and nobody refunds it again.
+2. The owners of the club are told (`club-attention`, spec 05).
+3. **The booking stays as it is** and keeps its slot. Whoever returned the money decides whether the match is played; to free the court, the club cancels the booking.
+
 ## Acceptance criteria
 
 - **AC-04-01** Given the same valid notification 5 times, also in parallel, then one confirmation and one email.
@@ -102,3 +110,4 @@ When the player returns from checkout, the page asks for the booking every 2 sec
 - **AC-04-08** Given `prod` with the fake provider and the demo disabled, then the application does not start.
 - **AC-04-09** Card data, tokens and secrets never appear in logs. A test checks the masking.
 - **AC-04-10** The same contract test suite passes for the fake adapter and for Mercado Pago against WireMock.
+- **AC-04-11** Given a paid booking whose deposit is returned from the provider's panel, then the refund is recorded once with the reason `PROVIDER_PANEL`, the owners of the club are told once, and the booking stays `CONFIRMED`, also with repeated notifications. If it is cancelled later, no second refund is sent.

@@ -1,6 +1,6 @@
 # 05. Security
 
-What we protect, who could attack it and how, what protects it, and which risks we accept in version 1. It gathers what the specs and the ADRs already decided: if they differ, the spec is right. Reviewed on 2026-12-23. What nobody has decided is at the end, as questions for the owner.
+What we protect, who could attack it and how, what protects it, and which risks we accept in version 1. It gathers what the specs and the ADRs already decided: if they differ, the spec is right. Reviewed on 2026-12-23. What the owner decided about it is at the end.
 
 ## What we protect
 
@@ -37,6 +37,8 @@ We never have card data: the player types it at Mercado Pago.
 | Block a whole day with bookings that are never paid | A hold ends in minutes | Now |
 | | 2 live holds per email, 10 per IP, 10 attempts every 10 minutes per IP ([spec 11](specs/11-delivery-and-quality.md)) | T-110, before the demo is public |
 | Guess the link of a booking | Token signed with HMAC-SHA256, compared in constant time; a wrong one looks like a booking that does not exist. It never travels in the path, so it does not reach the logs ([spec 03](specs/03-availability-and-booking.md)) | Now |
+| Fill the inbox of someone by asking for their link again and again | 3 per hour for each booking and 20 per hour for each IP ([spec 03](specs/03-availability-and-booking.md)) | T-112 |
+| Use an old link of a booking that was forwarded or lost | It expires 30 days after the match | T-112 |
 | Try passwords, or find out who has an account | BCrypt; 10 failures per email and 30 per IP every 15 minutes; same answer and similar time for a wrong email or password ([spec 01](specs/01-identity.md)) | Now |
 | Take over the earlier bookings of an email | They join an account only after verifying the email ([spec 09](specs/09-player-benefits.md)) | T-301 |
 | Steal the session with a script | HttpOnly, Secure and SameSite cookie, no token of the session in the browser ([ADR 0005](adr/0005-session-cookie.md)) | Now |
@@ -64,13 +66,17 @@ T-305 also goes through the OWASP Top 10.
 | All the clubs collect in one Mercado Pago account | Only valid for the demo or for **one** club with its own account. Not for a second one | Vision |
 | `localStorage` keeps the link of a booking for 24 hours. Whoever uses that same browser can open it | The player comes back from paying without the link | Spec 07 |
 
-## Questions for the owner
+## Decided by the owner
 
-Nobody has decided these. Until there is an answer, they are not accepted risks.
+On 2026-12-23. They were open questions of this document.
 
-1. **Limits on holds before the first public deployment?** *Decided on 2026-12-23: yes, in T-110, which goes before T-108.*
-2. **A limit for asking for the link of a booking again?** Whoever knows the reference and the email of someone can fill their inbox. No spec has a limit. It is confirmed: 300 requests leave 300 emails in the queue. Nothing is sent until T-202. *Proposal: 5 per hour and per IP, before T-202.*
-3. **When does the link of a booking stop working?** Today, never, and one link cannot be cancelled without changing the secret, which cancels them all. *Proposal: 30 days after the match.*
-4. **How long do we keep the other personal data?** Only bookings have a term (24 months). Sent emails (`outbox_message` keeps the address), recurring bookings, notifications of payments and accounts without use have none, and the privacy page has to say it.
-5. **`demo` and `prod` on the same server?** Spec 11 says one VM with both. The demo is open to anyone and would share the machine with real data; also, both need ports 80 and 443. *Proposal: two servers, or no `prod` until there is a real club.*
-6. **Who answers when something goes wrong?** Missing: a real address for security and privacy, who tells the clubs and the players about a leak, and who keeps a copy of the secrets outside the server.
+| Question | Decision | Where |
+|---|---|---|
+| Limits on holds before the first public deployment | Yes, before T-108 | T-110 |
+| Limit on asking for the link of a booking | 3 per hour for each booking, without saying so, and 20 per hour for each IP | Spec 03, T-112 |
+| When the link of a booking stops working | 30 days after the match | Spec 03, T-112 |
+| How long the other personal data is kept | The table of spec 11, with a warning 30 days before deleting an account | Spec 11, T-305 |
+| `demo` and `prod` on the same server | One server, only for the demo. No production until there is a real club | Spec 11 |
+| Who answers when something goes wrong | The owner of the product: receives the reports, tells the clubs and the players about a leak, and keeps a copy of the secrets outside the server | Here |
+
+**Contact for security and privacy:** `TO BE FILLED IN BY THE OWNER`. The privacy page shows `privacidad@example.com` until then.

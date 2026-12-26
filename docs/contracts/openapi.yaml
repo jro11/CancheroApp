@@ -852,7 +852,7 @@ paths:
       operationId: resendBookingLink
       tags:
       - bookings
-      summary: Email the manage link again. Always 204, so it reveals nothing
+      summary: Email the manage link again. 204 whether it matched or not, so it reveals nothing
       requestBody:
         required: true
         content:
@@ -2591,6 +2591,12 @@ paths:
                 $ref: '#/components/schemas/Problem'
         '404':
           description: NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: CONFLICT. The order already ended in another way
           content:
             application/problem+json:
               schema:

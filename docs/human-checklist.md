@@ -12,10 +12,12 @@
 The owner decided on 2026-12-22 to get the VM and the domain once the MVP works. Until then, T-109 is proved with Docker on the local machine, and nothing is deployed.
 
 - [ ] A VM for the demo (2 cores and 4 GB are enough) and SSH access. Oracle Always Free and Azure for Students were the free options found in December 2026; check their conditions again.
-- [ ] The domain `doblepared.com.ar` (chosen on 2026-12-23) with two subdomains, `demo.` and the main one, pointing to the VM. Ports 80 and 443 open.
+- [ ] The domain `doblepared.com.ar` (chosen on 2026-12-23) with `demo.` pointing to the VM. Ports 80 and 443 open.
+- [ ] The contact address for security and privacy: in `docs/05-security.md` and instead of `privacidad@example.com` in `frontend/public/i18n/home/es.json` and `en.json`.
+- [ ] The password of the demo, only as a hash in the server's `.env` (the runbook of T-113 says how).
 - [ ] A place outside the VM for the encrypted backups, and an external monitor for the health check.
 - [ ] The secrets of the server, in its own `.env` and with a copy in a password manager: database, signature of the links, passphrase of the backups. The runbook says how to make each one.
-- [ ] In GitHub, the environments `demo` and `prod` (`prod` with approval) with the SSH secrets of the runbook. Last of all, the variable `DEPLOY_ENABLED=true`: until it exists, no merge publishes anything.
+- [ ] In GitHub, the environment `demo` with the SSH secrets of the runbook. `prod` waits for a real club and its own server. Last of all, the variable `DEPLOY_ENABLED=true`: until it exists, no merge publishes anything.
 - [x] Confirm the player benefits of spec 09. Accepted on 2026-12-22.
 
 ## Before phase 2

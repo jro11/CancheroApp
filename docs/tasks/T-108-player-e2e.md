@@ -4,7 +4,7 @@
 |---|---|
 | Phase | 1 |
 | Specs | [03](../specs/03-availability-and-booking.md), [07](../specs/07-player-web.md) |
-| Depends on | T-101, T-102, T-104, T-105, T-106, T-107, T-110 |
+| Depends on | T-101, T-102, T-104, T-105, T-106, T-107, T-110, T-111 |
 | Unblocks | T-201, T-202, T-203, T-204, T-205 |
 | Model | strong |
 | Size | M |
@@ -21,7 +21,7 @@ You may create and edit only these paths:
 ## Do
 
 1. Playwright, without mocks: guest books, pays, gets confirmed, cancels and is refunded.
-2. Rejected payment, hold that expires, two browsers fighting for a slot, and going back from checkout without paying.
+2. Rejected payment, hold that expires, two browsers fighting for a slot, going back from checkout without paying, and cancelling before paying.
 3. Fix the small mismatches between modules through the orchestrator, who assigns them to their owner.
 
 ## Acceptance criteria
