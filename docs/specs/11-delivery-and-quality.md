@@ -82,3 +82,4 @@ Publish the real numbers with their conditions, also if they fall short.
 - **AC-11-10** Requests that change `X-Forwarded-For` or `Forwarded` each time count as the same IP, directly and through the proxy.
 - **AC-11-11** Each kind of data of the table in *Privacy* is deleted when its term passes and not before.
 - **AC-11-12** An unused account gets one warning 30 days before; if the player logs in, it is kept; if not, it is deleted, and its bookings stay without personal data. Without a warning that was sent, nothing is deleted.
+- **AC-11-13** Given a server's `.env` where any secret keeps its example value, then the deployment stops, names the variable, and what was running stays as it was.
