@@ -622,6 +622,29 @@ describe('BookingCheckoutPageComponent', () => {
     expect(button.disabled).toBe(false);
     expect(button.getAttribute('aria-busy')).toBeNull();
   });
+
+  it('renders summary and primary areas once each in DOM order across loading and ready states', async () => {
+    harness = await RouterTestingHarness.create(VALID_URL);
+    harness.detectChanges();
+
+    const loadingAreas = Array.from(rootEl().querySelectorAll('[data-booking-area]')).map((el) =>
+      el.getAttribute('data-booking-area'),
+    );
+    expect(loadingAreas).toEqual(['summary', 'primary']);
+
+    httpMock.expectOne('/api/v1/clubs/club-demo').flush(CLUB_DETAIL);
+    httpMock.expectOne('/api/v1/clubs/club-demo/availability?date=2027-01-10').flush(AVAILABILITY);
+    await settle();
+
+    const readyAreas = Array.from(rootEl().querySelectorAll('[data-booking-area]')).map((el) =>
+      el.getAttribute('data-booking-area'),
+    );
+    expect(readyAreas).toEqual(['summary', 'primary']);
+
+    const primary = rootEl().querySelector('[data-booking-area="primary"]') as HTMLElement;
+    expect(primary.className).toContain('max-w-[27.5rem]');
+    expect(rootEl().querySelector('.court-container')).not.toBeNull();
+  });
 });
 
 describe('BookingCheckoutPageComponent cold-start i18n loading', () => {

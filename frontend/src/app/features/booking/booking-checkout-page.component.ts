@@ -96,110 +96,151 @@ interface TranslatedKey {
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    @if (state() === 'ready' && selection(); as sel) {
-      <section
-        class="border-b-[3px] border-ink bg-ball text-ink"
-        [attr.aria-label]="'booking.checkout.summaryRegion' | transloco"
-      >
-        <div class="court-container flex flex-col gap-4 py-5">
-          <div class="flex flex-wrap items-start justify-between gap-3">
-            <div class="min-w-0 space-y-1">
-              <p class="text-small font-bold tracking-wide text-ink uppercase">
-                {{ sel.club.name }} · {{ 'ui.sports.' + sel.court.sport | transloco }}
-              </p>
-              <p class="text-lead text-ink">
-                {{ sel.court.name }} ·
-                {{ sel.slot.startsAt | clubTime: sel.club.timezone : 'datetime' }} –
-                {{ sel.slot.endsAt | clubTime: sel.club.timezone : 'time' }}
-              </p>
-            </div>
-
-            <a
-              [routerLink]="['/c', sel.clubSlug]"
-              [queryParams]="{ dia: sel.day, deporte: sportParam(sel.court) }"
-              class="inline-flex min-h-[2.75rem] items-center border-2 border-ink bg-surface px-3.5 text-small font-bold text-ink no-underline transition-colors duration-[var(--motion-fast)] hover:bg-ink hover:text-surface"
-            >
-              {{ 'booking.checkout.backToClub' | transloco }}
-            </a>
-          </div>
-
-          <dl
-            class="grid grid-cols-1 gap-3 border-t-2 border-ink pt-4 sm:grid-cols-3"
-          >
-            <div class="min-w-0">
-              <dt class="text-small font-semibold text-ink">
-                {{ 'booking.checkout.payNowLabel' | transloco }}
-              </dt>
-              <dd class="mt-0.5 text-hour text-ink">
-                {{ sel.slot.depositCents | money }}
-              </dd>
-            </div>
-
-            <div class="min-w-0">
-              <dt class="text-small font-semibold text-ink">
-                {{ 'booking.checkout.payAtClubLabel' | transloco }}
-              </dt>
-              <dd class="mt-0.5 text-price text-ink">
-                {{ balanceCents() | money }}
-              </dd>
-            </div>
-
-            <div class="min-w-0">
-              <dt class="text-small font-semibold text-ink">
-                {{ 'booking.checkout.totalPriceLabel' | transloco }}
-              </dt>
-              <dd class="mt-0.5 text-price text-ink">
-                {{ sel.slot.priceCents | money }}
-              </dd>
-            </div>
-          </dl>
-        </div>
-      </section>
-    }
-
     <div class="court-container py-8 pb-12">
-      <div class="max-w-[27.5rem] min-w-0">
-        <h1 class="text-title text-ink max-w-full min-w-0 [overflow-wrap:anywhere]">
-          {{ 'booking.checkout.heading' | transloco }}
-        </h1>
-
-        <div class="mt-6">
-          @switch (state()) {
-            @case ('loading') {
+      @switch (state()) {
+        @case ('loading') {
+          <div
+            class="grid grid-cols-1 gap-8 min-[900px]:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] min-[900px]:items-start min-[1100px]:gap-12"
+          >
+            <section
+              data-booking-area="summary"
+              class="min-w-0 border-[3px] border-line bg-surface p-5 min-[900px]:col-start-2 min-[900px]:row-start-1"
+            >
               <app-skeleton
                 variant="line"
-                [count]="5"
+                [count]="4"
                 [label]="'booking.checkout.loading' | transloco"
               />
-            }
+            </section>
 
-            @case ('empty') {
+            <div
+              data-booking-area="primary"
+              class="min-w-0 max-w-[27.5rem] min-[900px]:col-start-1 min-[900px]:row-start-1"
+            >
+              <h1 class="text-title text-ink max-w-full min-w-0 [overflow-wrap:anywhere]">
+                {{ 'booking.checkout.heading' | transloco }}
+              </h1>
+              <div class="mt-6">
+                <app-skeleton
+                  variant="line"
+                  [count]="5"
+                  [label]="'booking.checkout.loading' | transloco"
+                />
+              </div>
+            </div>
+          </div>
+        }
+
+        @case ('empty') {
+          <div class="max-w-[27.5rem] min-w-0">
+            <h1 class="text-title text-ink max-w-full min-w-0 [overflow-wrap:anywhere]">
+              {{ 'booking.checkout.heading' | transloco }}
+            </h1>
+            <div class="mt-6">
               <app-empty-state
                 [title]="'booking.checkout.emptyTitle' | transloco"
                 [description]="'booking.checkout.emptyDescription' | transloco"
               >
                 <a
                   routerLink="/clubes"
-                  class="inline-flex min-h-[2.75rem] items-center bg-ink px-5 py-2.5 text-body font-bold text-surface no-underline transition-colors duration-[var(--motion-fast)] hover:bg-court-strong"
+                  class="inline-flex min-h-[2.75rem] max-w-full items-center bg-ink px-5 py-2.5 text-body font-bold break-words text-surface no-underline transition-colors duration-[var(--motion-fast)] hover:bg-court-strong"
                 >
                   {{ 'booking.checkout.browseClubs' | transloco }}
                 </a>
               </app-empty-state>
-            }
+            </div>
+          </div>
+        }
 
-            @case ('error') {
+        @case ('error') {
+          <div class="max-w-[27.5rem] min-w-0">
+            <h1 class="text-title text-ink max-w-full min-w-0 [overflow-wrap:anywhere]">
+              {{ 'booking.checkout.heading' | transloco }}
+            </h1>
+            <div class="mt-6">
               <app-error-state
                 [title]="'booking.checkout.errorTitle' | transloco"
                 [message]="loadErrorKey() | transloco"
                 (retry)="retryLoad()"
               />
-            }
+            </div>
+          </div>
+        }
 
-            @case ('ready') {
-              @if (selection(); as sel) {
+        @case ('ready') {
+          @if (selection(); as sel) {
+            <div
+              class="grid grid-cols-1 gap-8 min-[900px]:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] min-[900px]:items-start min-[1100px]:gap-12"
+            >
+              <aside
+                data-booking-area="summary"
+                class="min-w-0 border-[3px] border-ink bg-ball p-5 text-ink min-[900px]:sticky min-[900px]:top-6 min-[900px]:col-start-2 min-[900px]:row-start-1"
+                [attr.aria-label]="'booking.checkout.summaryRegion' | transloco"
+              >
+                <div class="space-y-4">
+                  <div class="min-w-0 space-y-1">
+                    <p class="text-small font-bold tracking-wide text-ink uppercase break-words">
+                      {{ sel.club.name }} · {{ 'ui.sports.' + sel.court.sport | transloco }}
+                    </p>
+                    <p class="text-lead text-ink break-words">
+                      {{ sel.court.name }} ·
+                      {{ sel.slot.startsAt | clubTime: sel.club.timezone : 'datetime' }} –
+                      {{ sel.slot.endsAt | clubTime: sel.club.timezone : 'time' }}
+                    </p>
+                  </div>
+
+                  <dl class="space-y-3 border-t-2 border-ink pt-4">
+                    <div class="min-w-0">
+                      <dt class="text-small font-semibold text-ink">
+                        {{ 'booking.checkout.payNowLabel' | transloco }}
+                      </dt>
+                      <dd class="mt-0.5 text-hour text-ink">
+                        {{ sel.slot.depositCents | money }}
+                      </dd>
+                    </div>
+
+                    <div class="flex flex-wrap items-baseline justify-between gap-2 border-t border-ink/25 pt-3">
+                      <dt class="text-small font-semibold text-ink">
+                        {{ 'booking.checkout.payAtClubLabel' | transloco }}
+                      </dt>
+                      <dd class="text-price text-ink">
+                        {{ balanceCents() | money }}
+                      </dd>
+                    </div>
+
+                    <div class="flex flex-wrap items-baseline justify-between gap-2">
+                      <dt class="text-small font-semibold text-ink">
+                        {{ 'booking.checkout.totalPriceLabel' | transloco }}
+                      </dt>
+                      <dd class="text-price text-ink">
+                        {{ sel.slot.priceCents | money }}
+                      </dd>
+                    </div>
+                  </dl>
+
+                  <div class="border-t-2 border-ink pt-4">
+                    <a
+                      [routerLink]="['/c', sel.clubSlug]"
+                      [queryParams]="{ dia: sel.day, deporte: sportParam(sel.court) }"
+                      class="inline-flex min-h-[2.75rem] max-w-full items-center border-2 border-ink bg-surface px-3.5 text-small font-bold break-words text-ink no-underline transition-colors duration-[var(--motion-fast)] hover:bg-ink hover:text-surface"
+                    >
+                      {{ 'booking.checkout.backToClub' | transloco }}
+                    </a>
+                  </div>
+                </div>
+              </aside>
+
+              <div
+                data-booking-area="primary"
+                class="min-w-0 max-w-[27.5rem] min-[900px]:col-start-1 min-[900px]:row-start-1"
+              >
+                <h1 class="text-title text-ink max-w-full min-w-0 [overflow-wrap:anywhere]">
+                  {{ 'booking.checkout.heading' | transloco }}
+                </h1>
+
                 <form
                   novalidate
-                  class="flex flex-col gap-5"
+                  class="mt-6 flex flex-col gap-5"
                   (submit)="onSubmit($event)"
                 >
                   @if (submitErrorMessage(); as submitErrMsg) {
@@ -293,11 +334,11 @@ interface TranslatedKey {
                     }
                   </app-button>
                 </form>
-              }
-            }
+              </div>
+            </div>
           }
-        </div>
-      </div>
+        }
+      }
     </div>
   `,
 })

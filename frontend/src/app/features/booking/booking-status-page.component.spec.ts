@@ -477,7 +477,43 @@ describe('BookingStatusPageComponent', () => {
         expect(headerBlock.classList.contains('gap-3'), `gap between tag and h1 on ${status}`).toBe(true);
         expect(tag.classList.contains('self-start'), `self-start on tag for ${status}`).toBe(true);
       }
+
+      const areas = Array.from(rootEl().querySelectorAll('[data-booking-area]')).map((el) =>
+        el.getAttribute('data-booking-area'),
+      );
+      expect(areas, `two areas in order for ${status}`).toEqual(['primary', 'summary']);
     }
+  });
+
+  it('renders primary and summary areas once each in DOM order during loading and slow pending states', async () => {
+    vi.useFakeTimers();
+    TestBed.inject(ManageTokenStore).save('K7M2QX9P', 'tok-areas');
+
+    harness = await RouterTestingHarness.create('/reserva/K7M2QX9P/estado');
+    await flushMicrotasks();
+
+    const loadingAreas = Array.from(rootEl().querySelectorAll('[data-booking-area]')).map((el) =>
+      el.getAttribute('data-booking-area'),
+    );
+    expect(loadingAreas).toEqual(['primary', 'summary']);
+
+    httpMock.expectOne('/api/v1/bookings/K7M2QX9P').flush(
+      makeBooking({
+        status: 'PENDING_PAYMENT',
+        holdExpiresAt: new Date(nowMs + 10 * 60 * 1000).toISOString(),
+        canCancel: false,
+      }),
+    );
+    await flushMicrotasks();
+
+    nowMs += 60_000;
+    await vi.advanceTimersByTimeAsync(2_000);
+    await flushMicrotasks();
+
+    const slowAreas = Array.from(rootEl().querySelectorAll('[data-booking-area]')).map((el) =>
+      el.getAttribute('data-booking-area'),
+    );
+    expect(slowAreas).toEqual(['primary', 'summary']);
   });
 });
 

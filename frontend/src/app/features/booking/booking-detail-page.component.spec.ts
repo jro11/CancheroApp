@@ -441,4 +441,52 @@ describe('BookingDetailPageComponent', () => {
     expect(dialog.textContent).toContain('This booking can no longer be cancelled.');
     expect(dialog.textContent).not.toContain('CANCELLATION_NOT_ALLOWED');
   });
+
+  it('renders primary and summary areas once each in DOM order across loading and every booking state', async () => {
+    harness = await RouterTestingHarness.create();
+
+    const cases: readonly (readonly [string, Partial<Booking>])[] = [
+      ['DETCNF01', { status: 'CONFIRMED', canCancel: true }],
+      ['DETPEN01', { status: 'PENDING_PAYMENT', canCancel: false }],
+      [
+        'DETCAN01',
+        {
+          status: 'CANCELLED',
+          canCancel: false,
+          cancelledBy: 'CUSTOMER',
+          refund: { amountCents: 960_000, status: 'PENDING', completedAt: null },
+        },
+      ],
+      [
+        'DETCAN02',
+        {
+          status: 'CANCELLED',
+          canCancel: false,
+          cancelledBy: 'CUSTOMER',
+          refund: null,
+        },
+      ],
+      ['DETEXP01', { status: 'EXPIRED', canCancel: false, refund: null }],
+      ['DETCMP01', { status: 'COMPLETED', canCancel: false }],
+    ];
+
+    for (const [ref, overrides] of cases) {
+      TestBed.inject(ManageTokenStore).save(ref, `tok-${ref}`);
+      await harness.navigateByUrl(`/reserva/${ref}`);
+      await settle();
+
+      const loadingAreas = Array.from(rootEl().querySelectorAll('[data-booking-area]')).map((el) =>
+        el.getAttribute('data-booking-area'),
+      );
+      expect(loadingAreas, `loading areas for ${ref}`).toEqual(['primary', 'summary']);
+
+      httpMock.expectOne(`/api/v1/bookings/${ref}`).flush(makeBooking({ reference: ref, ...overrides }));
+      await settle();
+
+      const readyAreas = Array.from(rootEl().querySelectorAll('[data-booking-area]')).map((el) =>
+        el.getAttribute('data-booking-area'),
+      );
+      expect(readyAreas, `ready areas for ${ref}`).toEqual(['primary', 'summary']);
+    }
+  });
 });

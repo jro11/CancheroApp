@@ -88,15 +88,30 @@ const COUNTDOWN_TICK_MS = 1_000;
     @switch (state()) {
       @case ('loading') {
         <section class="court-container py-8 pb-12">
-          <div class="max-w-xl min-w-0 space-y-6">
-            <h1 class="text-title text-ink max-w-full min-w-0 [overflow-wrap:anywhere]">
-              {{ 'booking.status.heading' | transloco }}
-            </h1>
-            <app-skeleton
-              variant="line"
-              [count]="4"
-              [label]="'booking.status.loading' | transloco"
-            />
+          <div
+            class="grid grid-cols-1 gap-8 min-[900px]:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] min-[900px]:items-start min-[1100px]:gap-12"
+          >
+            <div data-booking-area="primary" class="min-w-0 space-y-6">
+              <h1 class="text-title text-ink max-w-full min-w-0 [overflow-wrap:anywhere]">
+                {{ 'booking.status.heading' | transloco }}
+              </h1>
+              <app-skeleton
+                variant="line"
+                [count]="4"
+                [label]="'booking.status.loading' | transloco"
+              />
+            </div>
+
+            <aside
+              data-booking-area="summary"
+              class="min-w-0 border-[3px] border-line bg-surface p-5"
+            >
+              <app-skeleton
+                variant="line"
+                [count]="4"
+                [label]="'booking.status.loading' | transloco"
+              />
+            </aside>
           </div>
         </section>
       }
@@ -231,281 +246,348 @@ const COUNTDOWN_TICK_MS = 1_000;
               </section>
 
               <section class="court-container py-8 pb-12">
-                <div class="max-w-2xl space-y-6">
-                  <dl
-                    class="grid grid-cols-1 gap-4 border-2 border-ink bg-surface p-5 sm:grid-cols-3"
-                  >
-                    <div class="min-w-0">
-                      <dt class="text-small text-muted">
-                        {{ 'booking.detail.depositPaidLabel' | transloco }}
-                      </dt>
-                      <dd class="mt-0.5 text-price text-ink">
-                        {{ current.depositCents | money }}
-                      </dd>
-                    </div>
-                    <div class="min-w-0">
-                      <dt class="text-small text-muted">
-                        {{ 'booking.detail.balanceAtClubLabel' | transloco }}
-                      </dt>
-                      <dd class="mt-0.5 text-price text-ink">
-                        {{ balanceCents(current) | money }}
-                      </dd>
-                    </div>
-                    <div class="min-w-0">
-                      <dt class="text-small text-muted">
-                        {{ 'booking.detail.totalPriceLabel' | transloco }}
-                      </dt>
-                      <dd class="mt-0.5 text-price text-ink">
-                        {{ current.priceCents | money }}
-                      </dd>
-                    </div>
-                  </dl>
+                <div
+                  class="grid grid-cols-1 gap-8 min-[900px]:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] min-[900px]:items-start min-[1100px]:gap-12"
+                >
+                  <div data-booking-area="primary" class="min-w-0 space-y-6">
+                    <p class="border-l-4 border-ink bg-taken px-4 py-3 text-body break-words text-ink">
+                      @if (isRefundableNow(current)) {
+                        {{
+                          'booking.detail.policyRefundable'
+                            | transloco
+                              : {
+                                  deadline:
+                                    (current.refundableUntil
+                                      | clubTime: current.club.timezone : 'datetime'),
+                                }
+                        }}
+                      } @else {
+                        {{
+                          'booking.detail.policyNonRefundable'
+                            | transloco
+                              : {
+                                  deadline:
+                                    (current.refundableUntil
+                                      | clubTime: current.club.timezone : 'datetime'),
+                                }
+                        }}
+                      }
+                    </p>
 
-                  <p class="border-l-4 border-ink bg-taken px-4 py-3 text-body text-ink">
-                    @if (isRefundableNow(current)) {
-                      {{
-                        'booking.detail.policyRefundable'
-                          | transloco
-                            : {
-                                deadline:
-                                  (current.refundableUntil
-                                    | clubTime: current.club.timezone : 'datetime'),
-                              }
-                      }}
-                    } @else {
-                      {{
-                        'booking.detail.policyNonRefundable'
-                          | transloco
-                            : {
-                                deadline:
-                                  (current.refundableUntil
-                                    | clubTime: current.club.timezone : 'datetime'),
-                              }
-                      }}
+                    <div class="flex flex-wrap items-center gap-3">
+                      <app-button variant="primary" (click)="downloadCalendar(current)">
+                        {{ 'booking.status.addToCalendar' | transloco }}
+                      </app-button>
+
+                      <a
+                        [href]="whatsappHref()"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="inline-flex min-h-[2.75rem] max-w-full items-center border-2 border-ink bg-surface px-5 py-2.5 text-body font-bold break-words text-ink no-underline transition-colors duration-[var(--motion-fast)] hover:bg-taken"
+                      >
+                        {{ 'booking.status.shareWhatsApp' | transloco }}
+                      </a>
+
+                      <a
+                        [routerLink]="['/reserva', current.reference]"
+                        [fragment]="fragmentForNavigation()"
+                        class="inline-flex min-h-[2.75rem] max-w-full items-center px-2 text-body font-bold break-words text-court underline decoration-2 underline-offset-4 hover:text-court-strong"
+                      >
+                        {{
+                          (current.canCancel
+                            ? 'booking.status.viewBooking'
+                            : 'booking.status.viewDetails') | transloco
+                        }}
+                      </a>
+                    </div>
+
+                    @if (!session.authenticated()) {
+                      <aside class="border-2 border-line bg-surface p-5 space-y-3">
+                        <h2 class="text-lead text-ink">
+                          {{ 'booking.status.createAccountTitle' | transloco }}
+                        </h2>
+                        <p class="text-body text-muted">
+                          {{ 'booking.status.createAccountDescription' | transloco }}
+                        </p>
+                        <a
+                          routerLink="/crear-cuenta"
+                          class="inline-flex min-h-[2.75rem] max-w-full items-center border-2 border-ink bg-surface px-5 py-2.5 text-body font-bold break-words text-ink no-underline transition-colors duration-[var(--motion-fast)] hover:bg-ink hover:text-surface"
+                        >
+                          {{ 'booking.status.createAccountAction' | transloco }}
+                        </a>
+                      </aside>
                     }
-                  </p>
-
-                  <div class="flex flex-wrap items-center gap-3">
-                    <app-button variant="primary" (click)="downloadCalendar(current)">
-                      {{ 'booking.status.addToCalendar' | transloco }}
-                    </app-button>
-
-                    <a
-                      [href]="whatsappHref()"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      class="inline-flex min-h-[2.75rem] max-w-full items-center border-2 border-ink bg-surface px-5 py-2.5 text-body font-bold break-words text-ink no-underline transition-colors duration-[var(--motion-fast)] hover:bg-taken"
-                    >
-                      {{ 'booking.status.shareWhatsApp' | transloco }}
-                    </a>
-
-                    <a
-                      [routerLink]="['/reserva', current.reference]"
-                      [fragment]="fragmentForNavigation()"
-                      class="inline-flex min-h-[2.75rem] max-w-full items-center px-2 text-body font-bold break-words text-court underline decoration-2 underline-offset-4 hover:text-court-strong"
-                    >
-                      {{
-                        (current.canCancel
-                          ? 'booking.status.viewBooking'
-                          : 'booking.status.viewDetails') | transloco
-                      }}
-                    </a>
                   </div>
 
-                  @if (!session.authenticated()) {
-                    <aside class="border-2 border-line bg-surface p-5 space-y-3">
-                      <h2 class="text-lead text-ink">
-                        {{ 'booking.status.createAccountTitle' | transloco }}
-                      </h2>
-                      <p class="text-body text-muted">
-                        {{ 'booking.status.createAccountDescription' | transloco }}
+                  <aside
+                    data-booking-area="summary"
+                    class="min-w-0 border-[3px] border-ink bg-surface p-5 space-y-4 min-[900px]:sticky min-[900px]:top-6"
+                  >
+                    <div class="space-y-1">
+                      <p class="text-small font-bold text-muted uppercase">
+                        {{
+                          'booking.status.confirmedReference'
+                            | transloco: { reference: current.reference }
+                        }}
                       </p>
-                      <a
-                        routerLink="/crear-cuenta"
-                        class="inline-flex min-h-[2.75rem] items-center border-2 border-ink bg-surface px-5 py-2.5 text-body font-bold text-ink no-underline transition-colors duration-[var(--motion-fast)] hover:bg-ink hover:text-surface"
-                      >
-                        {{ 'booking.status.createAccountAction' | transloco }}
-                      </a>
-                    </aside>
-                  }
+                      <p class="text-lead text-ink break-words">
+                        {{ current.club.name }} · {{ current.court.name }}
+                      </p>
+                      <p class="text-body text-ink break-words">
+                        {{ current.startsAt | clubTime: current.club.timezone : 'datetime' }} –
+                        {{ current.endsAt | clubTime: current.club.timezone : 'time' }}
+                      </p>
+                    </div>
+
+                    <dl class="space-y-3 border-t-2 border-line pt-4">
+                      <div class="flex flex-wrap items-baseline justify-between gap-2">
+                        <dt class="text-small text-muted">
+                          {{ 'booking.detail.depositPaidLabel' | transloco }}
+                        </dt>
+                        <dd class="text-price text-ink">
+                          {{ current.depositCents | money }}
+                        </dd>
+                      </div>
+                      <div class="flex flex-wrap items-baseline justify-between gap-2">
+                        <dt class="text-small text-muted">
+                          {{ 'booking.detail.balanceAtClubLabel' | transloco }}
+                        </dt>
+                        <dd class="text-price text-ink">
+                          {{ balanceCents(current) | money }}
+                        </dd>
+                      </div>
+                      <div class="flex flex-wrap items-baseline justify-between gap-2 border-t border-line pt-3">
+                        <dt class="text-small font-semibold text-ink">
+                          {{ 'booking.detail.totalPriceLabel' | transloco }}
+                        </dt>
+                        <dd class="text-price text-ink">
+                          {{ current.priceCents | money }}
+                        </dd>
+                      </div>
+                    </dl>
+                  </aside>
                 </div>
               </section>
             }
 
             @case ('PENDING_PAYMENT') {
               <section class="court-container py-8 pb-12">
-                <div class="max-w-xl min-w-0 space-y-6">
-                  <div class="flex min-w-0 flex-col gap-3">
-                    <app-status-tag class="self-start" bookingStatus="PENDING_PAYMENT" />
+                <div
+                  class="grid grid-cols-1 gap-8 min-[900px]:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] min-[900px]:items-start min-[1100px]:gap-12"
+                >
+                  <div data-booking-area="primary" class="min-w-0 space-y-6">
+                    <div class="flex min-w-0 flex-col gap-3">
+                      <app-status-tag class="self-start" bookingStatus="PENDING_PAYMENT" />
 
-                    <h1 class="text-title text-ink max-w-full min-w-0 [overflow-wrap:anywhere]">
-                      @if (pollingTimedOut()) {
-                        {{ 'booking.status.pendingSlowHeading' | transloco }}
-                      } @else {
-                        {{ 'booking.status.pendingHeading' | transloco }}
-                      }
-                    </h1>
+                      <h1 class="text-title text-ink max-w-full min-w-0 [overflow-wrap:anywhere]">
+                        @if (pollingTimedOut()) {
+                          {{ 'booking.status.pendingSlowHeading' | transloco }}
+                        } @else {
+                          {{ 'booking.status.pendingHeading' | transloco }}
+                        }
+                      </h1>
 
-                    <p role="status" aria-live="polite" class="text-body text-muted break-words">
-                      @if (pollingTimedOut()) {
-                        {{ 'booking.status.pendingSlowDescription' | transloco }}
-                      } @else {
-                        {{ 'booking.status.pendingDescription' | transloco }}
-                      }
-                    </p>
-
-                    @if (holdRemainingLabel(); as remaining) {
-                      <p class="border-2 border-warn bg-held px-4 py-3 text-body font-bold break-words text-warn">
-                        {{ 'booking.status.pendingTimeLeft' | transloco: { time: remaining } }}
+                      <p role="status" aria-live="polite" class="text-body text-muted break-words">
+                        @if (pollingTimedOut()) {
+                          {{ 'booking.status.pendingSlowDescription' | transloco }}
+                        } @else {
+                          {{ 'booking.status.pendingDescription' | transloco }}
+                        }
                       </p>
-                    }
-                  </div>
 
-                  <div class="border-2 border-line bg-surface p-5 space-y-2">
-                    <p class="text-lead text-ink">
-                      {{ current.club.name }} · {{ current.court.name }}
-                    </p>
-                    <p class="text-body text-ink">
-                      {{ current.startsAt | clubTime: current.club.timezone : 'datetime' }} –
-                      {{ current.endsAt | clubTime: current.club.timezone : 'time' }}
-                    </p>
-                    <p class="text-small text-muted">
-                      {{ 'booking.detail.depositPendingLabel' | transloco }}:
-                      <strong class="text-ink">{{ current.depositCents | money }}</strong> ·
-                      {{ 'booking.detail.balanceAtClubLabel' | transloco }}:
-                      <strong class="text-ink">{{ balanceCents(current) | money }}</strong>
-                    </p>
-                  </div>
-
-                  <div class="flex flex-wrap items-center gap-3">
-                    @if (pollingTimedOut()) {
-                      <app-button variant="primary" [busy]="checking()" (click)="checkAgain()">
-                        {{ 'booking.status.checkAgain' | transloco }}
-                      </app-button>
-                    }
-
-                    @if (safeCheckoutUrl(current); as checkout) {
-                      @if (checkout.kind === 'internal') {
-                        <a
-                          [routerLink]="checkout.pathname"
-                          [queryParams]="checkout.queryParams"
-                          class="inline-flex min-h-[2.75rem] items-center border-2 border-ink bg-surface px-5 py-2.5 text-body font-bold text-ink no-underline transition-colors duration-[var(--motion-fast)] hover:bg-taken"
-                        >
-                          {{ 'booking.status.continuePayment' | transloco }}
-                        </a>
-                      } @else {
-                        <a
-                          [href]="checkout.href"
-                          rel="noopener noreferrer"
-                          class="inline-flex min-h-[2.75rem] items-center border-2 border-ink bg-surface px-5 py-2.5 text-body font-bold text-ink no-underline transition-colors duration-[var(--motion-fast)] hover:bg-taken"
-                        >
-                          {{ 'booking.status.continuePayment' | transloco }}
-                        </a>
+                      @if (holdRemainingLabel(); as remaining) {
+                        <p class="border-2 border-warn bg-held px-4 py-3 text-body font-bold break-words text-warn">
+                          {{ 'booking.status.pendingTimeLeft' | transloco: { time: remaining } }}
+                        </p>
                       }
-                    }
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-3">
+                      @if (pollingTimedOut()) {
+                        <app-button variant="primary" [busy]="checking()" (click)="checkAgain()">
+                          {{ 'booking.status.checkAgain' | transloco }}
+                        </app-button>
+                      }
+
+                      @if (safeCheckoutUrl(current); as checkout) {
+                        @if (checkout.kind === 'internal') {
+                          <a
+                            [routerLink]="checkout.pathname"
+                            [queryParams]="checkout.queryParams"
+                            class="inline-flex min-h-[2.75rem] max-w-full items-center border-2 border-ink bg-surface px-5 py-2.5 text-body font-bold break-words text-ink no-underline transition-colors duration-[var(--motion-fast)] hover:bg-taken"
+                          >
+                            {{ 'booking.status.continuePayment' | transloco }}
+                          </a>
+                        } @else {
+                          <a
+                            [href]="checkout.href"
+                            rel="noopener noreferrer"
+                            class="inline-flex min-h-[2.75rem] max-w-full items-center border-2 border-ink bg-surface px-5 py-2.5 text-body font-bold break-words text-ink no-underline transition-colors duration-[var(--motion-fast)] hover:bg-taken"
+                          >
+                            {{ 'booking.status.continuePayment' | transloco }}
+                          </a>
+                        }
+                      }
+                    </div>
                   </div>
+
+                  <aside
+                    data-booking-area="summary"
+                    class="min-w-0 border-[3px] border-ink bg-surface p-5 space-y-4 min-[900px]:sticky min-[900px]:top-6"
+                  >
+                    <div class="space-y-1">
+                      <p class="text-lead text-ink break-words">
+                        {{ current.club.name }} · {{ current.court.name }}
+                      </p>
+                      <p class="text-body text-ink break-words">
+                        {{ current.startsAt | clubTime: current.club.timezone : 'datetime' }} –
+                        {{ current.endsAt | clubTime: current.club.timezone : 'time' }}
+                      </p>
+                    </div>
+
+                    <dl class="space-y-2 border-t-2 border-line pt-4">
+                      <div class="flex flex-wrap items-baseline justify-between gap-2">
+                        <dt class="text-small text-muted">
+                          {{ 'booking.detail.depositPendingLabel' | transloco }}
+                        </dt>
+                        <dd class="text-price text-ink">
+                          {{ current.depositCents | money }}
+                        </dd>
+                      </div>
+                      <div class="flex flex-wrap items-baseline justify-between gap-2">
+                        <dt class="text-small text-muted">
+                          {{ 'booking.detail.balanceAtClubLabel' | transloco }}
+                        </dt>
+                        <dd class="text-price text-ink">
+                          {{ balanceCents(current) | money }}
+                        </dd>
+                      </div>
+                      <div class="flex flex-wrap items-baseline justify-between gap-2 border-t border-line pt-2">
+                        <dt class="text-small font-semibold text-ink">
+                          {{ 'booking.detail.totalPriceLabel' | transloco }}
+                        </dt>
+                        <dd class="text-price text-ink">
+                          {{ current.priceCents | money }}
+                        </dd>
+                      </div>
+                    </dl>
+                  </aside>
                 </div>
               </section>
             }
 
             @case ('EXPIRED') {
               <section class="court-container py-8 pb-12">
-                <div class="max-w-xl min-w-0 space-y-6">
-                  <div class="flex min-w-0 flex-col gap-3">
-                    <app-status-tag class="self-start" bookingStatus="EXPIRED" />
-                    <h1 class="text-title text-ink max-w-full min-w-0 [overflow-wrap:anywhere]">
-                      {{ 'booking.status.expiredHeading' | transloco }}
-                    </h1>
-                    <p class="text-body text-muted break-words">
-                      {{ 'booking.status.expiredDescription' | transloco }}
-                    </p>
+                <div
+                  class="grid grid-cols-1 gap-8 min-[900px]:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] min-[900px]:items-start min-[1100px]:gap-12"
+                >
+                  <div data-booking-area="primary" class="min-w-0 space-y-6">
+                    <div class="flex min-w-0 flex-col gap-3">
+                      <app-status-tag class="self-start" bookingStatus="EXPIRED" />
+                      <h1 class="text-title text-ink max-w-full min-w-0 [overflow-wrap:anywhere]">
+                        {{ 'booking.status.expiredHeading' | transloco }}
+                      </h1>
+                      <p class="text-body text-muted break-words">
+                        {{ 'booking.status.expiredDescription' | transloco }}
+                      </p>
+                    </div>
+
+                    @if (current.refund; as refund) {
+                      <div
+                        role="status"
+                        class="border-2 px-4 py-3.5 text-body font-semibold break-words"
+                        [class.border-turf]="refund.status !== 'FAILED'"
+                        [class.bg-turf-tint]="refund.status !== 'FAILED'"
+                        [class.text-turf]="refund.status !== 'FAILED'"
+                        [class.border-warn]="refund.status === 'FAILED'"
+                        [class.bg-held]="refund.status === 'FAILED'"
+                        [class.text-warn]="refund.status === 'FAILED'"
+                      >
+                        {{
+                          latePaymentKey(refund.status)
+                            | transloco: { amount: (refund.amountCents | money) }
+                        }}
+                      </div>
+                    }
+
+                    <div class="flex flex-wrap items-center gap-3">
+                      <a
+                        [routerLink]="['/c', current.club.slug]"
+                        class="inline-flex min-h-[3.375rem] max-w-full items-center bg-ink px-6 py-3 text-action break-words text-surface no-underline transition-colors duration-[var(--motion-fast)] hover:bg-court-strong"
+                      >
+                        {{ 'booking.status.pickAnotherSlot' | transloco }}
+                      </a>
+
+                      <a
+                        [routerLink]="['/reserva', current.reference]"
+                        [fragment]="fragmentForNavigation()"
+                        class="inline-flex min-h-[2.75rem] max-w-full items-center border-2 border-ink bg-surface px-5 py-2.5 text-body font-bold break-words text-ink no-underline transition-colors duration-[var(--motion-fast)] hover:bg-taken"
+                      >
+                        {{ 'booking.status.viewDetails' | transloco }}
+                      </a>
+                    </div>
                   </div>
 
-                  @if (current.refund; as refund) {
-                    <div
-                      role="status"
-                      class="border-2 px-4 py-3.5 text-body font-semibold"
-                      [class.border-turf]="refund.status !== 'FAILED'"
-                      [class.bg-turf-tint]="refund.status !== 'FAILED'"
-                      [class.text-turf]="refund.status !== 'FAILED'"
-                      [class.border-warn]="refund.status === 'FAILED'"
-                      [class.bg-held]="refund.status === 'FAILED'"
-                      [class.text-warn]="refund.status === 'FAILED'"
-                    >
-                      {{
-                        latePaymentKey(refund.status)
-                          | transloco: { amount: (refund.amountCents | money) }
-                      }}
-                    </div>
-                  }
-
-                  <div class="border-2 border-line bg-surface p-5 space-y-1">
-                    <p class="text-lead text-ink">
+                  <aside
+                    data-booking-area="summary"
+                    class="min-w-0 border-[3px] border-ink bg-surface p-5 space-y-2 min-[900px]:sticky min-[900px]:top-6"
+                  >
+                    <p class="text-lead text-ink break-words">
                       {{ current.club.name }} · {{ current.court.name }}
                     </p>
-                    <p class="text-body text-muted">
+                    <p class="text-body text-muted break-words">
                       {{ current.startsAt | clubTime: current.club.timezone : 'datetime' }}
                     </p>
-                  </div>
-
-                  <div class="flex flex-wrap items-center gap-3">
-                    <a
-                      [routerLink]="['/c', current.club.slug]"
-                      class="inline-flex min-h-[3.375rem] max-w-full items-center bg-ink px-6 py-3 text-action break-words text-surface no-underline transition-colors duration-[var(--motion-fast)] hover:bg-court-strong"
-                    >
-                      {{ 'booking.status.pickAnotherSlot' | transloco }}
-                    </a>
-
-                    <a
-                      [routerLink]="['/reserva', current.reference]"
-                      [fragment]="fragmentForNavigation()"
-                      class="inline-flex min-h-[2.75rem] max-w-full items-center border-2 border-ink bg-surface px-5 py-2.5 text-body font-bold break-words text-ink no-underline transition-colors duration-[var(--motion-fast)] hover:bg-taken"
-                    >
-                      {{ 'booking.status.viewDetails' | transloco }}
-                    </a>
-                  </div>
+                  </aside>
                 </div>
               </section>
             }
 
             @default {
               <section class="court-container py-8 pb-12">
-                <div class="max-w-xl min-w-0 space-y-6">
-                  <div class="flex min-w-0 flex-col gap-3">
-                    <app-status-tag class="self-start" [bookingStatus]="current.status" />
-                    <h1 class="text-title text-ink max-w-full min-w-0 [overflow-wrap:anywhere]">
-                      {{ 'booking.status.otherStatusHeading' | transloco }}
-                    </h1>
-                    <p class="text-body text-muted break-words">
-                      {{ 'booking.status.otherStatusDescription' | transloco }}
-                    </p>
+                <div
+                  class="grid grid-cols-1 gap-8 min-[900px]:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] min-[900px]:items-start min-[1100px]:gap-12"
+                >
+                  <div data-booking-area="primary" class="min-w-0 space-y-6">
+                    <div class="flex min-w-0 flex-col gap-3">
+                      <app-status-tag class="self-start" [bookingStatus]="current.status" />
+                      <h1 class="text-title text-ink max-w-full min-w-0 [overflow-wrap:anywhere]">
+                        {{ 'booking.status.otherStatusHeading' | transloco }}
+                      </h1>
+                      <p class="text-body text-muted break-words">
+                        {{ 'booking.status.otherStatusDescription' | transloco }}
+                      </p>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-3">
+                      <a
+                        [routerLink]="['/reserva', current.reference]"
+                        [fragment]="fragmentForNavigation()"
+                        class="inline-flex min-h-[3.375rem] max-w-full items-center bg-ink px-6 py-3 text-action break-words text-surface no-underline transition-colors duration-[var(--motion-fast)] hover:bg-court-strong"
+                      >
+                        {{ 'booking.status.viewDetails' | transloco }}
+                      </a>
+
+                      <a
+                        [routerLink]="['/c', current.club.slug]"
+                        class="inline-flex min-h-[2.75rem] max-w-full items-center border-2 border-ink bg-surface px-5 py-2.5 text-body font-bold break-words text-ink no-underline transition-colors duration-[var(--motion-fast)] hover:bg-taken"
+                      >
+                        {{ 'booking.status.pickAnotherSlot' | transloco }}
+                      </a>
+                    </div>
                   </div>
 
-                  <div class="border-2 border-line bg-surface p-5 space-y-1">
-                    <p class="text-lead text-ink">
+                  <aside
+                    data-booking-area="summary"
+                    class="min-w-0 border-[3px] border-ink bg-surface p-5 space-y-2 min-[900px]:sticky min-[900px]:top-6"
+                  >
+                    <p class="text-lead text-ink break-words">
                       {{ current.club.name }} · {{ current.court.name }}
                     </p>
-                    <p class="text-body text-muted">
+                    <p class="text-body text-muted break-words">
                       {{ current.startsAt | clubTime: current.club.timezone : 'datetime' }}
                     </p>
-                  </div>
-
-                  <div class="flex flex-wrap items-center gap-3">
-                    <a
-                      [routerLink]="['/reserva', current.reference]"
-                      [fragment]="fragmentForNavigation()"
-                      class="inline-flex min-h-[3.375rem] max-w-full items-center bg-ink px-6 py-3 text-action break-words text-surface no-underline transition-colors duration-[var(--motion-fast)] hover:bg-court-strong"
-                    >
-                      {{ 'booking.status.viewDetails' | transloco }}
-                    </a>
-
-                    <a
-                      [routerLink]="['/c', current.club.slug]"
-                      class="inline-flex min-h-[2.75rem] max-w-full items-center border-2 border-ink bg-surface px-5 py-2.5 text-body font-bold break-words text-ink no-underline transition-colors duration-[var(--motion-fast)] hover:bg-taken"
-                    >
-                      {{ 'booking.status.pickAnotherSlot' | transloco }}
-                    </a>
-                  </div>
+                  </aside>
                 </div>
               </section>
             }
