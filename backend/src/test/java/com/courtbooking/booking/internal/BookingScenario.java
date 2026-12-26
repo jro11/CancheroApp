@@ -37,7 +37,6 @@ import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
 import org.springframework.context.event.EventListener;
 import org.springframework.http.MediaType;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -85,10 +84,6 @@ abstract class BookingScenario extends IntegrationTest {
             return new RecordedEvents();
         }
     }
-
-    /** Replaced so the scheduled jobs never run behind the back of a test. */
-    @MockitoBean
-    BookingJobs jobs;
 
     @Autowired
     MockMvc mvc;

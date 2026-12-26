@@ -22,7 +22,6 @@ import org.springframework.context.ApplicationContext;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.TestPropertySource;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
@@ -41,10 +40,6 @@ class BookingWithPaymentsTest extends IntegrationTest {
             return new BookingScenario.RecordedEvents();
         }
     }
-
-    /** Replaced so the scheduled jobs never run behind the back of a test. */
-    @MockitoBean
-    BookingJobs jobs;
 
     @Autowired
     private MockMvc mvc;
