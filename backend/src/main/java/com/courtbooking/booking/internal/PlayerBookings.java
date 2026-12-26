@@ -11,6 +11,7 @@ import com.courtbooking.club.CourtInfo;
 import com.courtbooking.payment.PaymentView;
 import com.courtbooking.payment.Payments;
 import com.courtbooking.shared.ApiException;
+import com.courtbooking.shared.ClientIp;
 import com.courtbooking.shared.Ids;
 import com.courtbooking.shared.Outbox;
 import com.courtbooking.shared.OutboxMessage;
@@ -43,12 +44,14 @@ class PlayerBookings {
     private final ManageTokens tokens;
     private final Outbox outbox;
     private final SignedInUser signedInUser;
+    private final ClientIp clientIp;
+    private final BookingLinkRateLimiter linkRateLimiter;
     private final Clock clock;
     private final TransactionTemplate transaction;
 
     PlayerBookings(BookingStore store, BookingLifecycle lifecycle, ClubDirectory directory, Payments payments,
-            ManageTokens tokens, Outbox outbox, SignedInUser signedInUser, Clock clock,
-            PlatformTransactionManager transactionManager) {
+            ManageTokens tokens, Outbox outbox, SignedInUser signedInUser, ClientIp clientIp,
+            BookingLinkRateLimiter linkRateLimiter, Clock clock, PlatformTransactionManager transactionManager) {
         this.store = store;
         this.lifecycle = lifecycle;
         this.directory = directory;
@@ -56,6 +59,8 @@ class PlayerBookings {
         this.tokens = tokens;
         this.outbox = outbox;
         this.signedInUser = signedInUser;
+        this.clientIp = clientIp;
+        this.linkRateLimiter = linkRateLimiter;
         this.clock = clock;
         this.transaction = new TransactionTemplate(transactionManager);
     }
@@ -89,10 +94,13 @@ class PlayerBookings {
 
     /** Says nothing about whether the reference and the email matched. */
     void resendLink(String reference, String email) {
+        linkRateLimiter.consumeIp(clientIp.current());
         if (email.indexOf('\0') >= 0) {
             return;
         }
         transaction.executeWithoutResult(status -> store.findByReferenceAndEmail(reference, email.strip())
+                .filter(booking -> booking.kind() != BookingKind.BLOCK)
+                .filter(booking -> linkRateLimiter.tryConsumeBooking(booking.id()))
                 .ifPresent(booking -> outbox.enqueue(new OutboxMessage("booking-link", booking.customerEmail(),
                         booking.locale(), "booking-link:" + Ids.next(), clock.instant(),
                         Map.of("bookingId", booking.id().toString())))));

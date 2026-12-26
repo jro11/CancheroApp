@@ -92,6 +92,9 @@ abstract class BookingScenario extends IntegrationTest {
     FakePayments payments;
 
     @Autowired
+    BookingLinkRateLimiter linkRateLimiter;
+
+    @Autowired
     RecordedEvents events;
 
     @Autowired
@@ -106,6 +109,7 @@ abstract class BookingScenario extends IntegrationTest {
     @BeforeEach
     void openTheClub() {
         payments.reset();
+        linkRateLimiter.clear();
         events.all.clear();
         club = data.club().slug(SLUG).name("Club Test").insert();
         court = data.court(club).name("Cancha 1").insert();
