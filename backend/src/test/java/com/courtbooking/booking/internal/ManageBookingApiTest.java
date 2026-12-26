@@ -340,6 +340,57 @@ class ManageBookingApiTest extends BookingScenario {
                 && "RATE_LIMITED".equals(answer.code())).count()).isEqualTo(10);
     }
 
+    @Test
+    void ac_03_18_manageLinkExpiresThirtyDaysAfterTheMatchEnds() {
+        UUID owner = data.user("player@example.com");
+        UUID someoneElse = data.user("other@example.com");
+        Answer created = send(bookingRequest(UUID.randomUUID(),
+                body(court, SIX_PM, "Pablo", "player@example.com")).with(user(owner.toString())));
+        assertThat(created.status()).isEqualTo(201);
+        String reference = created.read("$.reference");
+        String token = created.read("$.manageToken");
+        UUID id = jdbc.sql("SELECT id FROM booking WHERE reference = :reference")
+                .param("reference", reference).query(UUID.class).single();
+        approve(id);
+        Held held = new Held(id, reference, token);
+        Instant endsAt = SIX_PM.plus(Duration.ofMinutes(90));
+
+        // Exactly 30 days after the match ended: still valid.
+        clock.set(endsAt.plus(Duration.ofDays(30)));
+        assertThat(view(held).status()).isEqualTo(200);
+        assertThat(resend(reference, "player@example.com").status()).isEqualTo(204);
+        assertThat(count("outbox_message")).isEqualTo(1);
+
+        // More than 30 days after the match ended: expired.
+        clock.set(endsAt.plus(Duration.ofDays(30)).plusSeconds(1));
+        Answer expiredGet = view(held);
+        Answer wrongTokenGet = view(new Held(id, reference, "wrong"));
+        Answer unknownRefGet = view(new Held(id, "ZZZZZZZZ", token));
+        Answer expiredCancel = cancel(held);
+        assertThat(List.of(expiredGet, wrongTokenGet, unknownRefGet, expiredCancel)).allSatisfy(answer -> {
+            assertThat(answer.status()).isEqualTo(404);
+            assertThat(answer.code()).isEqualTo("NOT_FOUND");
+            assertThat(answer.body().replaceAll("\"(requestId|instance)\":\"[^\"]*\"", ""))
+                    .isEqualTo(wrongTokenGet.body().replaceAll("\"(requestId|instance)\":\"[^\"]*\"", ""));
+        });
+
+        // Asking for the link answers 204 and sends nothing.
+        assertThat(resend(reference, "player@example.com").status()).isEqualTo(204);
+        assertThat(count("outbox_message")).isEqualTo(1);
+
+        // The registered owner still sees the booking when logged in.
+        assertThat(send(get("/api/v1/bookings/{reference}", reference).with(user(owner.toString()))).status())
+                .isEqualTo(200);
+        assertThat(send(get("/api/v1/bookings/{reference}", reference)
+                .header("X-Manage-Token", token)
+                .with(user(owner.toString()))).status())
+                .isEqualTo(200);
+        assertThat(send(get("/api/v1/bookings/{reference}", reference)
+                .header("X-Manage-Token", token)
+                .with(user(someoneElse.toString()))).status())
+                .isEqualTo(404);
+    }
+
     private void deadlineOfTheClub(int hours) {
         jdbc.sql("UPDATE club SET cancellation_deadline_hours = :hours").param("hours", hours).update();
     }

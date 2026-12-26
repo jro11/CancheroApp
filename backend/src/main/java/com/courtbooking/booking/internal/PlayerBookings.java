@@ -17,6 +17,7 @@ import com.courtbooking.shared.Outbox;
 import com.courtbooking.shared.OutboxMessage;
 import com.courtbooking.shared.SignedInUser;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Map;
 import java.util.Optional;
@@ -36,6 +37,9 @@ class PlayerBookings {
     }
 
     private static final Logger log = LoggerFactory.getLogger(PlayerBookings.class);
+
+    /** Spec 03: the guest manage link expires 30 days after the end of the match. */
+    private static final Duration LINK_VALIDITY = Duration.ofDays(30);
 
     private final BookingStore store;
     private final BookingLifecycle lifecycle;
@@ -100,18 +104,24 @@ class PlayerBookings {
         }
         transaction.executeWithoutResult(status -> store.findByReferenceAndEmail(reference, email.strip())
                 .filter(booking -> booking.kind() != BookingKind.BLOCK)
+                .filter(booking -> !isLinkExpired(booking))
                 .filter(booking -> linkRateLimiter.tryConsumeBooking(booking.id()))
                 .ifPresent(booking -> outbox.enqueue(new OutboxMessage("booking-link", booking.customerEmail(),
                         booking.locale(), "booking-link:" + Ids.next(), clock.instant(),
                         Map.of("bookingId", booking.id().toString())))));
     }
 
-    /** A wrong token looks exactly like a reference that does not exist. */
+    /** A wrong or expired token looks exactly like a reference that does not exist. */
     private BookingRow authorized(String reference, @Nullable String token) {
         return store.findByReference(reference)
                 .filter(booking -> booking.kind() != BookingKind.BLOCK)
-                .filter(booking -> tokens.matches(booking.id(), token) || isOwner(booking))
+                .filter(booking -> (!isLinkExpired(booking) && tokens.matches(booking.id(), token))
+                        || isOwner(booking))
                 .orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND));
+    }
+
+    private boolean isLinkExpired(BookingRow booking) {
+        return clock.instant().isAfter(booking.endsAt().plus(LINK_VALIDITY));
     }
 
     private boolean isOwner(BookingRow booking) {
