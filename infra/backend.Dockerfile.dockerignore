@@ -1,0 +1,6 @@
+**
+!docs/contracts/**
+!backend/.mvn/**
+!backend/mvnw
+!backend/pom.xml
+!backend/src/**
